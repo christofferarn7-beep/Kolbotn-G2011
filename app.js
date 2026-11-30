@@ -88,7 +88,8 @@ const IKON = {
   uke: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   meny: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
   vekt: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
-  lyspaere: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/></svg>'
+  lyspaere: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/></svg>',
+  liste: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>'
 };
 
 /* ---------- Hjelpefunksjoner ---------- */
@@ -916,7 +917,7 @@ function visLastFeil() {
 
 /* Undersider markerer fanen de hører til. */
 const FANE_FOR = {
-  plan: 'mer', spillmodell: 'mer', egentrening: 'mer', inspirasjon: 'hjem',
+  plan: 'mer', spillmodell: 'mer', egentrening: 'mer', treningsbank: 'mer', inspirasjon: 'hjem',
   logg: 'meg', mal: 'meg', okt: 'trener', spiller: 'trener', oppforing: 'kalender', hendelse: 'kalender'
 };
 
@@ -964,7 +965,7 @@ function hendelseFakta(h) {
   if (h.opponent) rader.push(faktaRad(IKON.motstander, 'Motstander', '<span>' + esc(h.opponent) + '</span>'));
   if (h.theme) rader.push(faktaRad(IKON.tema, 'Tema', '<span>' + esc(h.theme) + '</span>'));
   if (h.why) rader.push(faktaRad(IKON.hvorfor, 'Hvorfor', '<span>' + esc(h.why) + '</span>'));
-  if (h.details) rader.push(faktaRad(IKON.info, 'Opplegg', '<div class="tekst-md">' + md(h.details) + '</div>'));
+  if (h.details) rader.push(faktaRad(IKON.info, 'Opplegg', '<div class="tekst-md">' + oppleggHtml(h.details) + '</div>'));
   return rader;
 }
 
@@ -1422,6 +1423,7 @@ function visHjem() {
 function visMer() {
   const bokser = [
     ['egentrening', 'Egentrening', 'Programmer du kan gjøre selv: ball, sprint og styrke.', IKON.vekt],
+    ['treningsbank', 'Treningsbank', 'Øvelsene vi bruker på trening.', IKON.liste],
     ['spillmodell', 'Spillmodell', 'Hvordan vi spiller med og uten ball.', IKON.bane],
     ['plan', 'Utviklingsplan 2027', 'Planen for neste sesong.', IKON.tavle]
   ];
@@ -1805,6 +1807,84 @@ function visProgram(id) {
     + '<a class="knapp sekundar" href="#/egentrening">Alle programmer</a>';
 }
 
+/* ---------- Treningsbank ---------- */
+
+/*
+ * Øvelsene ligger i pages med slug treningsbank, som markdown med én ## per øvelse:
+ * «## Øvelse 07 – 1v1 feilvendt». Linjene **Type:**, **Bane:**, **Video:** og **Lenke:**
+ * blir overlinje, undertekst og knapp. Første avsnitt («Vi trener …») blir ingressen.
+ * I «Opplegg» på en økt blir «Øvelse 07» en lenke til øvelsen.
+ */
+const OVELSE_META = /^\*\*(Type|Bane|Video|Lenke):\*\*\s*(.+)$/i;
+
+function ovelser() {
+  const side = S.sider && S.sider.treningsbank;
+  if (!side || !side.body) return [];
+  const liste = [];
+  for (const d of seksjoner(side.body)) {
+    const m = d.tittel.match(/^Øvelse\s+(\d{1,3})\s*[–-]\s*(.+)$/i);
+    if (!m) continue;
+    const meta = {};
+    const rest = [];
+    for (const linje of d.tekst.split('\n')) {
+      const t = linje.trim().match(OVELSE_META);
+      if (t) meta[t[1].toLowerCase()] = t[2].trim();
+      else rest.push(linje);
+    }
+    const tekst = rest.join('\n').trim();
+    const forste = (tekst.split(/\n\s*\n/)[0] || '').trim();
+    const ingress = forste && !/^[-*|#]/.test(forste) ? forste : '';
+    liste.push({
+      nr: m[1].padStart(2, '0'), navn: m[2].trim(), type: meta.type || '', bane: meta.bane || '',
+      video: meta.video || '', lenke: meta.lenke || '', ingress,
+      tekst: ingress ? tekst.slice(forste.length).trim() : tekst
+    });
+  }
+  return liste.sort((a, b) => Number(a.nr) - Number(b.nr));
+}
+
+function visTreningsbank() {
+  const liste = ovelser();
+  const nr = ruteParam('nr');
+  if (nr) return visOvelse(liste, nr);
+  const html = '<div class="overskrift"><h1>Treningsbank</h1><p class="dempet">Øvelsene vi bruker på trening. Trykk på en øvelse for å se hvordan den gjøres.</p></div>';
+  if (!liste.length) return html + '<section class="kort tomt"><p class="dempet">Øvelsene kommer her.</p></section>';
+  return html + '<section class="uke"><div class="programliste">'
+    + liste.map((o) => '<a class="program-boks" href="#/treningsbank?nr=' + esc(o.nr) + '">'
+      + '<span class="program-meta">' + esc(['Øvelse ' + o.nr, o.type].filter(Boolean).join(' · ')) + '</span>'
+      + '<span class="program-navn">' + esc(o.navn) + '</span>'
+      + (o.ingress ? '<span class="program-tekst">' + esc(o.ingress.replace(/\s*\n\s*/g, ' ')) + '</span>' : '')
+      + '<span class="pil" aria-hidden="true">›</span></a>').join('')
+    + '</div></section>';
+}
+
+function visOvelse(liste, nr) {
+  const o = liste.find((x) => x.nr === String(nr).padStart(2, '0'));
+  if (!o) return '<div class="overskrift"><h1>Fant ikke øvelsen</h1></div><a class="knapp sekundar" href="#/treningsbank">Til treningsbanken</a>';
+  const url = (o.video || o.lenke).match(/https?:\/\/[^\s)<>"]+/);
+  return '<div class="overskrift"><p class="overlinje">' + esc(['Treningsbank', 'Øvelse ' + o.nr, o.type].filter(Boolean).join(' · ')) + '</p>'
+    + '<h1>' + esc(o.navn) + '</h1>' + (o.bane ? '<p class="dempet">' + esc(o.bane) + '</p>' : '') + '</div>'
+    + (o.ingress ? '<section class="kort tips"><p class="overlinje">Dette trener vi</p><p>' + mdInline(esc(o.ingress.replace(/\s*\n\s*/g, ' '))) + '</p></section>' : '')
+    + (o.tekst ? '<section class="kort tekst-md program">' + md(o.tekst) + '</section>' : '')
+    + (url ? '<a class="knapp" href="' + esc(url[0]) + '" target="_blank" rel="noopener noreferrer">' + (o.video ? 'Se videoen' : 'Åpne lenken') + '</a>' : '')
+    + '<a class="knapp sekundar" href="#/treningsbank">Alle øvelser</a>';
+}
+
+/* «Øvelse 07» i opplegget blir en lenke til øvelsen, når den finnes i treningsbanken. */
+function lenkOvelser(html) {
+  const finnes = new Set(ovelser().map((o) => o.nr));
+  if (!finnes.size) return html;
+  return html.replace(/(Øvelse) (\d{2})\b/gi, (hel, ord, n) => (finnes.has(n) ? '<a href="#/treningsbank?nr=' + n + '">' + hel + '</a>' : hel));
+}
+
+/* Opplegget skrives ofte med én del per linje. Er det ikke markdown, blir hver linje et eget punkt. */
+function oppleggHtml(tekst) {
+  const linjer = String(tekst || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const erMarkdown = linjer.some((l) => /^([-*]\s|#{2,3}\s|\|)/.test(l));
+  const html = erMarkdown || linjer.length < 2 ? md(tekst) : '<ul>' + linjer.map((l) => '<li>' + mdInline(esc(l)) + '</li>').join('') + '</ul>';
+  return lenkOvelser(html);
+}
+
 /* ---------- Feed: det trenerne deler ---------- */
 
 /* Kilde, knappetekst og innebygd spiller for en delt lenke. Spilleren lastes først når noen trykker på videoen. */
@@ -1868,7 +1948,7 @@ function feedHode(kilde, tidspunkt) {
 
 /* Sider en beskjed i feeden kan lenke til. Samme mønster som i databasen. */
 const RUTE_RE = /^[a-z]+(\?[a-z0-9=&_.-]+)?$/;
-const RUTE_NAVN = { egentrening: 'Egentrening', kalender: 'Kalender', uke: 'Denne uka', spillmodell: 'Spillmodell', plan: 'Utviklingsplan 2027', mer: 'Mer', meg: 'Meg', samtale: 'Spillersamtale' };
+const RUTE_NAVN = { egentrening: 'Egentrening', treningsbank: 'Treningsbank', kalender: 'Kalender', uke: 'Denne uka', spillmodell: 'Spillmodell', plan: 'Utviklingsplan 2027', mer: 'Mer', meg: 'Meg', samtale: 'Spillersamtale' };
 
 /* Beskjed fra trenerne: bilde, tekst og en knapp til en side i appen. */
 function beskjedKort(i) {
@@ -3433,6 +3513,7 @@ const SIDER = {
   hjem: ['Hjem', visHjem],
   mer: ['Mer', visMer],
   egentrening: ['Egentrening', visEgentrening],
+  treningsbank: ['Treningsbank', visTreningsbank],
   inspirasjon: ['Hjem', visHjem],
   oppforing: ['Min kalender', visOppforing],
   hendelse: ['Økt', visHendelse],
