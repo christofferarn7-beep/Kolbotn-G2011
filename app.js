@@ -63,6 +63,11 @@ const UKEDAG_KORT = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
 /* Egentrening */
 const PROGRAM_GRUPPER = [['ball', 'Med ball'], ['sprint', 'Sprint'], ['styrke', 'Styrke'], ['annet', 'Annet']];
 
+/* 3D-demoer: en linje «[3D: id | Knappetekst]» i en programtekst blir en knapp. Innholdet ligger i
+ * tabellen demos, motoren (demo3d.js) lastes først når noen åpner en demo. */
+const DEMO_MOTOR = 'demo3d.js?v=477c2f8ac1';
+const DEMO_RE = /^\[3D:\s*([a-z0-9-]{2,60})\s*(?:\|\s*(.+?))?\]$/;
+
 /* Lagets kalender: typer og status slik databasen tillater dem, og det en ny økt starter med. */
 const HENDELSE_TYPE = { trening: 'Trening', kamp: 'Kamp', cup: 'Cup', fysisk: 'Fysisk', 'møte': 'Møte', fri: 'Fri', annet: 'Annet' };
 const HENDELSE_STATUS = { bekreftet: 'Bekreftet', planlagt: 'Planlagt', avlyst: 'Avlyst' };
@@ -89,7 +94,8 @@ const IKON = {
   meny: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
   vekt: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
   lyspaere: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/></svg>',
-  liste: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>'
+  liste: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
+  spill: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
 };
 
 /* ---------- Hjelpefunksjoner ---------- */
@@ -152,7 +158,14 @@ function md(tekst) {
       lukkListe();
       continue;
     }
-    let m = t.match(/^(#{2,3})\s+(.*)$/);
+    let m = t.match(DEMO_RE);
+    if (m) {
+      skrivAvsnitt();
+      lukkListe();
+      html += demoKnapp(m[1], m[2]);
+      continue;
+    }
+    m = t.match(/^(#{2,3})\s+(.*)$/);
     if (m) {
       skrivAvsnitt();
       lukkListe();
@@ -177,6 +190,14 @@ function md(tekst) {
   skrivAvsnitt();
   lukkListe();
   return html;
+}
+
+/* Knapp som åpner en 3D-demo. Teksten er allerede escapet av md(). */
+function demoKnapp(id, tekst) {
+  return '<button type="button" class="demo-knapp" data-handling="demo3d" data-id="' + esc(id) + '">'
+    + '<span class="demo-ikon">' + IKON.spill + '</span>'
+    + '<span class="demo-tekst">' + mdInline(tekst || 'Se øvelsen i 3D') + '</span>'
+    + '<span class="demo-merke">' + (id === 'fargerop' ? 'Lyd' : '3D') + '</span></button>';
 }
 
 /* Deler en markdown-tekst i seksjoner etter ## overskrifter. */
@@ -1790,6 +1811,7 @@ function visEgentrening() {
         + '<span class="program-meta">' + esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · ')) + '</span>'
         + '<span class="program-navn">' + esc(p.title) + '</span>'
         + (p.purpose ? '<span class="program-tekst">' + esc(p.purpose) + '</span>' : '')
+        + (/^\[3D:/m.test(p.body || '') ? '<span class="program-3d">Med 3D-demoer</span>' : '')
         + '<span class="pil" aria-hidden="true">›</span></a>').join('')
       + '</div></section>';
   }
@@ -1805,6 +1827,80 @@ function visProgram(id) {
     + (p.purpose ? '<section class="kort tips"><p class="overlinje">Hensikt</p><p>' + esc(p.purpose) + '</p></section>' : '')
     + '<section class="kort tekst-md program">' + md(p.body) + '</section>'
     + '<a class="knapp sekundar" href="#/egentrening">Alle programmer</a>';
+}
+
+/* ---------- 3D-demoer ---------- */
+
+const DEMO = { motor: null, spec: {}, aapen: null };
+
+function lastDemoMotor() {
+  if (window.Demo3D) return Promise.resolve();
+  if (!DEMO.motor) {
+    DEMO.motor = new Promise((ok, feil) => {
+      const s = document.createElement('script');
+      s.src = DEMO_MOTOR;
+      s.onload = () => ok();
+      s.onerror = () => {
+        DEMO.motor = null;
+        s.remove();
+        feil(new Error('Fikk ikke lastet 3D-visningen. Sjekk nettet og prøv igjen.'));
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return DEMO.motor;
+}
+
+/* Åpner demoen over siden. Tilbake-knappen på mobilen lukker den (egen historikk-oppføring). */
+async function apneDemo(id, knapp) {
+  if (DEMO.aapen || !id) return;
+  const feil = knapp && knapp.nextElementSibling && knapp.nextElementSibling.classList.contains('demo-feil') ? knapp.nextElementSibling : null;
+  if (feil) feil.remove();
+  if (knapp) knapp.disabled = true;
+  try {
+    if (!DEMO.spec[id]) {
+      const rader = await api.rest('demos?select=id,title,spec&id=eq.' + encodeURIComponent(id));
+      if (!rader || !rader[0]) throw new Error('Fant ikke demoen.');
+      DEMO.spec[id] = rader[0].spec;
+    }
+    await lastDemoMotor();
+  } catch (e) {
+    if (knapp) {
+      knapp.disabled = false;
+      const p = document.createElement('p');
+      p.className = 'varsel feil demo-feil';
+      p.textContent = feiltekst(e);
+      knapp.after(p);
+    }
+    return;
+  }
+  if (knapp) knapp.disabled = false;
+  const lag = document.createElement('div');
+  lag.className = 'demo-lag';
+  lag.setAttribute('role', 'dialog');
+  lag.setAttribute('aria-modal', 'true');
+  lag.setAttribute('aria-label', DEMO.spec[id].title || 'Øvelse');
+  const indre = document.createElement('div');
+  indre.className = 'demo-lag-indre';
+  lag.appendChild(indre);
+  document.body.appendChild(lag);
+  document.body.classList.add('demo-apen');
+  DEMO.aapen = { lag, spiller: null };
+  history.pushState({ demo: id }, '', location.href);
+  DEMO.aapen.spiller = window.Demo3D.vis(indre, DEMO.spec[id], { lukk: () => history.back() });
+}
+
+function lukkDemo() {
+  const a = DEMO.aapen;
+  if (!a) return;
+  DEMO.aapen = null;
+  try {
+    if (a.spiller && a.spiller.stopp) a.spiller.stopp();
+  } catch (e) {
+    /* lukkes uansett */
+  }
+  a.lag.remove();
+  document.body.classList.remove('demo-apen');
 }
 
 /* ---------- Treningsbank ---------- */
@@ -3251,6 +3347,8 @@ async function vedKlikk(e) {
     ramme.className = 'feed-media spiller ' + k.type + ' ' + k.format;
     ramme.innerHTML = '<iframe src="' + esc(k.innbygg) + '" title="' + esc(i.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
     el.replaceWith(ramme);
+  } else if (h === 'demo3d') {
+    apneDemo(el.dataset.id, el);
   } else if (h === 'vis-som') {
     startVisning(el.dataset.rolle);
   } else if (h === 'avslutt-visning') {
@@ -3591,6 +3689,7 @@ async function last() {
 function start() {
   api.hentLagret();
   window.addEventListener('hashchange', tegn);
+  window.addEventListener('popstate', () => { if (DEMO.aapen) lukkDemo(); });
   document.addEventListener('click', vedKlikk);
   document.addEventListener('submit', vedSkjema);
   document.addEventListener('visibilitychange', () => {

@@ -948,3 +948,46 @@ button.rad { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--skil
   .periodekort img { height: 180px; }
 }
 .tre-kol input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+
+/* 3D-demoer i Egentrening */
+
+.program-3d { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--bla); background: #E3EEF8; border-radius: 999px; padding: 2px 8px; }
+.demo-knapp { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px 8px 8px; border-radius: 12px; border: 1.5px solid var(--kant-felt); background: #F5F9FC; color: var(--bla); font: 600 16px/1.25 var(--brodtekst); text-align: left; cursor: pointer; }
+.demo-knapp:hover { border-color: var(--bla); }
+.demo-knapp:disabled { opacity: 0.6; cursor: progress; }
+.demo-ikon { flex: none; width: 36px; height: 36px; border-radius: 999px; background: var(--bla); color: var(--hvit); display: inline-flex; align-items: center; justify-content: center; }
+.demo-tekst { flex: 1; }
+.demo-merke { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; color: var(--dempet); border: 1px solid var(--kant-felt); border-radius: 999px; padding: 2px 8px; background: var(--hvit); }
+.demo-lag { position: fixed; inset: 0; z-index: 30; background: var(--is); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.demo-lag-indre { max-width: 760px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+body.demo-apen { overflow: hidden; }
+/* 3D-demoer av øvelser */
+.d3d { display: flex; flex-direction: column; gap: 10px; color: #0B2A45; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.d3d-scene { position: relative; width: 100%; aspect-ratio: 4 / 3.5; border-radius: 14px; overflow: hidden; background: #CCE0EF; box-shadow: 0 1px 3px rgba(11, 42, 69, 0.18); }
+@media (min-width: 700px) { .d3d-scene { aspect-ratio: 16 / 10; } }
+.d3d-gl, .d3d-ov { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.d3d-ov { touch-action: none; cursor: grab; }
+.d3d-ov:active { cursor: grabbing; }
+.d3d-topp { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 10px 24px 14px; pointer-events: none; background: linear-gradient(rgba(11, 42, 69, 0.62), rgba(11, 42, 69, 0)); }
+.d3d-tittel { color: #FFFFFF; font-weight: 700; font-size: 17px; line-height: 1.2; padding-top: 6px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+.d3d-lukk { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.92); color: #0B2A45; cursor: pointer; flex: none; }
+.d3d-tekst { background: #0B2A45; color: #FFFFFF; padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; min-height: 64px; }
+.d3d-nr { display: inline-block; font-weight: 700; font-size: 12px; background: #FFFFFF; color: #0B2A45; border-radius: 999px; padding: 1px 8px; margin-right: 8px; vertical-align: 1px; }
+.d3d-start { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px 13px 18px; border-radius: 999px; border: 0; background: #00528A; color: #FFFFFF; font-size: 17px; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 40, 80, 0.35); }
+.d3d-start[hidden] { display: none; }
+.d3d-kontroll { display: flex; flex-wrap: wrap; gap: 8px; }
+.d3d-k { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid #C5D6E4; background: #FFFFFF; color: #0B2A45; font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.d3d-k-spill { background: #00528A; border-color: #00528A; color: #FFFFFF; min-width: 56px; }
+.d3d-k[aria-pressed="true"] { background: #E3EEF8; border-color: #00528A; }
+.d3d-steg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: d3dsteg; }
+.d3d-steg li { counter-increment: d3dsteg; }
+.d3d-steg button { display: flex; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid #D3E1EC; background: #FFFFFF; color: #0B2A45; font: 400 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.d3d-steg button::before { content: counter(d3dsteg); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: #EEF3F8; color: #00528A; font-weight: 700; font-size: 12px; }
+.d3d-steg li.naa button { border-color: #00528A; background: #E3EEF8; }
+.d3d-steg li.naa button::before { background: #00528A; color: #FFFFFF; }
+.d3d-merk { margin: 0; font-size: 13px; color: #4A6175; }
+.d3d-merk:empty { display: none; }
+.d3d-feil { aspect-ratio: auto; min-height: 80px; }
+.d3d-rop { min-height: 70vh; }
+.d3d-ropflate { flex: 1; min-height: 55vh; border-radius: 16px; background: #0B2A45; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.d3d-ropord { font: 800 clamp(48px, 16vw, 120px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #FFFFFF; text-transform: uppercase; letter-spacing: 1px; text-align: center; padding: 20px; }
