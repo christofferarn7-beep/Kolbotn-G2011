@@ -707,7 +707,9 @@ const UI = {
   fase: null,
   kodeResultat: null,
   melding: '',
-  forrigeRute: '',
+  forrigeRute: null,
+  forrigeHash: '',
+  forrigeFane: '',
   visSom: null,
   ekte: null
 };
@@ -3294,6 +3296,9 @@ async function vedSkjema(e) {
       if (feilfelt) {
         feilfelt.textContent = feiltekst(feil);
         feilfelt.hidden = false;
+        /* Feilmeldingen står nederst i skjemaet: sørg for at den synes over tastaturet og menyen. */
+        feilfelt.scrollIntoView({ block: 'nearest', behavior: bevegelse() ? 'smooth' : 'auto' });
+        if (bevegelse()) gsap.from(feilfelt, { autoAlpha: 0, y: -4, duration: 0.2, ease: 'power3.out', clearProps: 'opacity,visibility,transform' });
       }
       if (knapp) {
         knapp.disabled = false;
@@ -3603,6 +3608,51 @@ function visOppdatering() {
   el.innerHTML = '<p><strong>Siden er oppdatert</strong>Last inn på nytt for å få det nyeste.</p>'
     + '<button type="button" data-handling="oppdater">Last inn</button>';
   document.body.appendChild(el);
+  if (bevegelse()) gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.35, ease: 'power3.out', clearProps: 'opacity,visibility,transform' });
+}
+
+/* ---------- Bevegelse ----------
+ * Korte overganger med GSAP (vendor/gsap.min.js): en ny side glir inn, ukene skifter med et lite
+ * dytt i den retningen man blar, og meldinger dukker opp. Når samme side tegnes på nytt etter en
+ * handling, står den stille. Ingenting beveger seg hvis telefonen er satt til redusert bevegelse,
+ * eller hvis GSAP ikke er lastet.
+ */
+
+function bevegelse() {
+  return typeof gsap !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function ukeFra(hash) {
+  const funnet = /[?&]uke=(\d{4}-\d{2}-\d{2})/.exec(hash || '');
+  return funnet ? funnet[1] : '';
+}
+
+function animerVisning(nySide) {
+  const forrigeHash = UI.forrigeHash;
+  UI.forrigeHash = location.hash;
+  const fane = document.querySelector('.fane[aria-current="page"]');
+  const faneAdresse = fane ? fane.getAttribute('href') : '';
+  const nyFane = faneAdresse !== UI.forrigeFane;
+  UI.forrigeFane = faneAdresse;
+  if (!bevegelse()) return;
+  const inn = { autoAlpha: 0, ease: 'power3.out', clearProps: 'opacity,visibility,transform' };
+  if (nySide) {
+    const innhold = document.querySelector('#innhold, .inngang-innhold');
+    if (innhold) gsap.from(Array.from(innhold.children).slice(0, 8), { ...inn, y: 12, duration: 0.32, stagger: 0.035 });
+    const merke = document.querySelector('.logo-merke');
+    if (merke) gsap.from(merke, { ...inn, scale: 0.9, duration: 0.4 });
+    if (fane && nyFane) gsap.from(fane.querySelector('svg'), { scale: 0.6, duration: 0.25, ease: 'power3.out', clearProps: 'transform' });
+    return;
+  }
+  if (forrigeHash !== location.hash) {
+    const fra = ukeFra(forrigeHash);
+    const til = ukeFra(location.hash);
+    const retning = fra && til ? (til > fra ? 1 : -1) : 0;
+    const uker = document.querySelectorAll('#innhold .ukeplan, #innhold .uke');
+    if (uker.length) gsap.from(uker, { ...inn, x: 16 * retning, duration: 0.24 });
+  }
+  const varsel = document.querySelector('#innhold > .varsel.ok, .inngang-innhold > .varsel.ok');
+  if (varsel) gsap.from(varsel, { ...inn, y: -8, duration: 0.25 });
 }
 
 /* ---------- Tegning og oppstart ---------- */
@@ -3660,10 +3710,12 @@ function tegn() {
   visBilder();
   /* Til toppen ved ny side, men ikke når man bare blar mellom uker. */
   const sti = location.hash.replace(/[?&]uke=[^&]*/, '');
-  if (sti !== UI.forrigeRute) {
+  const nySide = sti !== UI.forrigeRute;
+  if (nySide) {
     UI.forrigeRute = sti;
     window.scrollTo(0, 0);
   }
+  animerVisning(nySide);
   UI.melding = '';
 }
 

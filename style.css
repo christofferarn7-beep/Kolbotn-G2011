@@ -1,6 +1,21 @@
 /* Kolbotn G2011 – lagets nettside (TG1) */
 
+/* Overskriftene bruker Barlow Condensed (SIL OFL, fonts/OFL.txt). Filen ligger på siden selv,
+ * så ingenting hentes fra andre nettsteder. Den dekker vekt 600–900. */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow-condensed-700.woff") format("woff");
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  color-scheme: light;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --skygge: 0 1px 2px rgba(11, 42, 69, 0.05), 0 4px 14px rgba(11, 42, 69, 0.05);
+  --skygge-hevet: 0 2px 4px rgba(11, 42, 69, 0.08), 0 10px 24px rgba(11, 42, 69, 0.12);
+  --fane-aktiv: #E3EEF8;
   --bla: #00528A;
   --bla-mork: #003A63;
   --marine: #0B2A45;
@@ -42,7 +57,10 @@ body {
 a { color: var(--bla); }
 a:hover { color: var(--bla-mork); }
 
-:focus-visible { outline: 3px solid #8CC0EA; outline-offset: 2px; }
+a, button, summary, label, input, select, textarea { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+:focus-visible { outline: 3px solid var(--bla); outline-offset: 2px; }
+.topp :focus-visible, .oppdatering :focus-visible, .visning :focus-visible { outline-color: #8CC0EA; }
 
 h1, h2, h3 {
   font-family: var(--overskrift);
@@ -50,7 +68,11 @@ h1, h2, h3 {
   font-weight: 700;
   line-height: 1.05;
   margin: 0;
+  text-wrap: balance;
 }
+
+/* Tall som står under hverandre skal ha like brede sifre. */
+.tid-stor, .dato-blokk .dato, .tall, .tall-rad b, .hoyde-tall, .kode, .samtale-tid .tid, .tabell td, .post .tid { font-variant-numeric: tabular-nums; }
 
 h1 { font-size: 32px; }
 h2 { font-size: 24px; }
@@ -59,6 +81,20 @@ h3 { font-size: 20px; }
 p { margin: 0; }
 
 .laster { padding: 40px 20px; text-align: center; color: var(--dempet); }
+
+/* Mens siden laster: lagets striper som glir. */
+#app > .laster::after {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 6px;
+  margin: 14px auto 0;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--bla) 0 12px, var(--kant) 12px 24px);
+  animation: striper 0.9s linear infinite;
+}
+
+@keyframes striper { to { background-position: 24px 0; } }
 
 /* Topp og meny */
 
@@ -157,7 +193,8 @@ p { margin: 0; }
   bottom: 0;
   z-index: 5;
   background: var(--hvit);
-  border-top: 1px solid var(--kant);
+  border-top: 1px solid var(--skille);
+  box-shadow: 0 -6px 20px rgba(11, 42, 69, 0.06);
   padding-bottom: env(safe-area-inset-bottom);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -171,14 +208,24 @@ p { margin: 0; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   color: var(--dempet);
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
 }
 
+/* Aktiv fane får en pille bak ikonet. Alle ikoner har samme luft, så ingenting flytter seg. */
+.fane svg {
+  box-sizing: content-box;
+  padding: 4px 16px;
+  border-radius: 999px;
+  transition: background-color 200ms ease, transform 160ms var(--ease-out);
+}
+
 .fane[aria-current="page"] { color: var(--bla); font-weight: 700; }
+.fane[aria-current="page"] svg { background: var(--fane-aktiv); }
+.fane:active svg { transform: scale(0.92); }
 
 /* Tekst */
 
@@ -210,6 +257,10 @@ p { margin: 0; }
 
 .kort.tomt { border-style: dashed; border-color: #B7CADB; }
 
+/* Litt dybde på flatene, så kortene løfter seg fra bakgrunnen. */
+.kort, .liste, .boks, .program-boks, .feed-kort, .dagblokk, .tall-rad > div { box-shadow: var(--skygge); }
+.kort.tomt, .kort.tips { box-shadow: none; }
+
 .kort-topp { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 .periodekort {
@@ -217,6 +268,7 @@ p { margin: 0; }
   overflow: hidden;
   background: var(--bla);
   color: var(--hvit);
+  box-shadow: var(--skygge-hevet);
 }
 
 .periodekort img { width: 100%; height: 120px; object-fit: cover; object-position: center 40%; display: block; }
@@ -315,13 +367,27 @@ details[open] > summary.rad { background: #F7FAFC; }
   text-decoration: none;
   cursor: pointer;
   width: 100%;
+  box-shadow: 0 1px 2px rgba(0, 58, 99, 0.2), 0 4px 12px rgba(0, 82, 138, 0.18);
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease;
 }
 
-.knapp:hover { background: var(--bla-mork); color: var(--hvit); }
+.knapp:active:not(:disabled) { transform: scale(0.97); box-shadow: 0 1px 2px rgba(0, 58, 99, 0.2); }
 .knapp:disabled { opacity: 0.6; cursor: default; }
 
-.knapp.sekundar { background: var(--hvit); color: var(--bla); border: 1.5px solid var(--kant-felt); }
-.knapp.sekundar:hover { background: #F5F9FC; }
+.knapp.sekundar { background: var(--hvit); color: var(--bla); border: 1.5px solid var(--kant-felt); box-shadow: none; }
+
+@media (hover: hover) {
+  .knapp:hover { background: var(--bla-mork); color: var(--hvit); }
+  .knapp.sekundar:hover { background: #F5F9FC; }
+}
+
+/* Alt man kan trykke på svarer med en liten bevegelse. */
+.chip, .valg span, .ukepil, .boks, .program-boks, a.lenkerad, button.rad, .demo-knapp, .feed-lenke, .segment a, .lenkeknapp {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.chip:active, .ukepil:active, .demo-knapp:active, .segment a:active, .valg:active span { transform: scale(0.96); }
+.boks:active, .program-boks:active, .feed-lenke:active { transform: scale(0.98); }
+a.lenkerad:active, button.rad:active:not(:disabled) { background: #EEF4F9; }
 
 .knapp.liten-knapp { min-height: 44px; font-size: 17px; width: auto; }
 
@@ -359,6 +425,21 @@ details[open] > summary.rad { background: #F7FAFC; }
 
 .felt textarea { padding: 12px 14px; min-height: 120px; resize: vertical; line-height: 1.4; }
 .felt input::placeholder { color: #5A7186; }
+
+.felt input, .felt select, .felt textarea { transition: border-color 150ms ease, background-color 150ms ease; }
+.felt input:focus, .felt select:focus, .felt textarea:focus { border-color: var(--bla); background: var(--hvit); }
+
+/* Dato og klokkeslett på iPhone: venstrejustert og samme høyde som de andre feltene. */
+.felt input[type="date"], .felt input[type="time"] { -webkit-appearance: none; appearance: none; }
+.felt input::-webkit-date-and-time-value { text-align: left; min-height: 1.45em; }
+
+/* Feltet man skriver i skal ikke havne under toppen eller menyen. */
+input, select, textarea, fieldset { scroll-margin-top: 84px; scroll-margin-bottom: 96px; }
+
+/* På mobil skjules menyen nederst mens man skriver, så den ikke legger seg over feltet. */
+@media (hover: none) and (pointer: coarse) {
+  body:has(.innhold :is(input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]), textarea, select):focus) .fanebar { display: none; }
+}
 
 .to-kol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
@@ -546,7 +627,7 @@ details > summary.lenkeknapp::-webkit-details-marker { display: none; }
 
 /* Logg etter økt */
 
-.kort.uthevet { border-color: var(--bla); box-shadow: inset 4px 0 0 var(--bla); }
+.kort.uthevet { border-color: var(--bla); box-shadow: inset 4px 0 0 var(--bla), var(--skygge); }
 
 fieldset.felt { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.felt legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
@@ -569,7 +650,7 @@ fieldset.felt legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-wei
   user-select: none;
 }
 .valg input:checked + span { background: var(--bla); border-color: var(--bla); color: var(--hvit); }
-.valg input:focus-visible + span { outline: 3px solid #7FB3D9; outline-offset: 2px; }
+.valg input:focus-visible + span { outline: 3px solid var(--bla); outline-offset: 2px; }
 .valg-rad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .valg-rad .valg span { font-size: 15px; padding: 0 4px; }
 .valg-rad.fire { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -600,7 +681,7 @@ fieldset.felt legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-wei
 /* Trenervisninger */
 
 a.lenkerad { color: inherit; text-decoration: none; }
-a.lenkerad:hover { background: #F7FAFC; color: inherit; }
+@media (hover: hover) { a.lenkerad:hover { background: #F7FAFC; color: inherit; } }
 .pil { flex: none; font-size: 24px; line-height: 1; color: var(--dempet); }
 .tall { flex: none; font-family: var(--overskrift); font-stretch: condensed; font-weight: 700; font-size: 22px; }
 
@@ -649,8 +730,8 @@ a.lenkerad:hover { background: #F7FAFC; color: inherit; }
   color: var(--bla);
 }
 .boks:first-child .boks-ikon { background: rgba(255, 255, 255, 0.12); color: var(--hvit); }
-.boks-navn { font-weight: 700; font-size: 17px; color: var(--marine); }
-.boks:first-child .boks-navn { color: var(--hvit); font-size: 20px; }
+.boks-navn { font-family: var(--overskrift); font-stretch: condensed; font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--marine); }
+.boks:first-child .boks-navn { color: var(--hvit); font-size: 25px; }
 .boks-tekst { font-size: 13px; line-height: 1.35; color: var(--dempet); }
 .boks:first-child .boks-tekst { color: #CFE0EE; font-size: 14px; }
 
@@ -726,6 +807,7 @@ a.lenkerad:hover { background: #F7FAFC; color: inherit; }
   border-right: 2px solid var(--hvit);
   border-bottom: 2px solid var(--hvit);
   transform: rotate(45deg);
+  transition: transform 220ms var(--ease-out), top 220ms var(--ease-out);
 }
 .forklaring[open] .forklaring-pil::after { top: 12px; transform: rotate(-135deg); }
 .forklaring-liste { list-style: none; margin: 0; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -848,7 +930,7 @@ a.lenkerad:hover { background: #F7FAFC; color: inherit; }
 
 .ukeplan { display: flex; flex-direction: column; gap: 10px; }
 .dagblokk { padding: 12px 14px; border-radius: 16px; background: var(--hvit); border: 1px solid var(--kant); }
-.dagblokk.idag { border-color: var(--bla); box-shadow: inset 4px 0 0 var(--bla); }
+.dagblokk.idag { border-color: var(--bla); box-shadow: inset 4px 0 0 var(--bla), var(--skygge); }
 .dagblokk h3 { margin: 0 0 8px; font-size: 15px; }
 .dagblokk h3 span { font-weight: 500; color: var(--dempet); }
 .dagblokk > p { margin: 0; }
@@ -934,7 +1016,7 @@ a.lenkerad:hover { background: #F7FAFC; color: inherit; }
 /* Spillersamtaler */
 button.rad { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--skille); background: var(--hvit); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .samtale-tid .tid { flex: none; min-width: 112px; white-space: nowrap; font-family: var(--overskrift); font-stretch: condensed; font-weight: 700; font-size: 19px; }
-.samtale-tid.ledig:hover { background: #F7FAFC; }
+@media (hover: hover) { .samtale-tid.ledig:hover { background: #F7FAFC; } }
 .samtale-tid.ledig:disabled { opacity: 0.6; cursor: default; }
 .samtale-tid.tatt .tid, .samtale-tid.tom .tid { color: var(--dempet); font-weight: 600; }
 .samtale-tid.pause { min-height: 44px; background: #F7FAFC; }
@@ -953,7 +1035,7 @@ button.rad { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--skil
 
 .program-3d { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--bla); background: #E3EEF8; border-radius: 999px; padding: 2px 8px; }
 .demo-knapp { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px 8px 8px; border-radius: 12px; border: 1.5px solid var(--kant-felt); background: #F5F9FC; color: var(--bla); font: 600 16px/1.25 var(--brodtekst); text-align: left; cursor: pointer; }
-.demo-knapp:hover { border-color: var(--bla); }
+@media (hover: hover) { .demo-knapp:hover { border-color: var(--bla); } }
 .demo-knapp:disabled { opacity: 0.6; cursor: progress; }
 .demo-ikon { flex: none; width: 36px; height: 36px; border-radius: 999px; background: var(--bla); color: var(--hvit); display: inline-flex; align-items: center; justify-content: center; }
 .demo-tekst { flex: 1; }
@@ -991,3 +1073,13 @@ body.demo-apen { overflow: hidden; }
 .d3d-rop { min-height: 70vh; }
 .d3d-ropflate { flex: 1; min-height: 55vh; border-radius: 16px; background: #0B2A45; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
 .d3d-ropord { font: 800 clamp(48px, 16vw, 120px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #FFFFFF; text-transform: uppercase; letter-spacing: 1px; text-align: center; padding: 20px; }
+
+/* Redusert bevegelse: overganger og animasjoner stopper (GSAP-delen sjekker det samme i app.js). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
