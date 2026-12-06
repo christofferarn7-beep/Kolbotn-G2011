@@ -65,7 +65,7 @@ const PROGRAM_GRUPPER = [['ball', 'Med ball'], ['sprint', 'Sprint'], ['styrke', 
 
 /* 3D-demoer: en linje «[3D: id | Knappetekst]» i en programtekst blir en knapp. Innholdet ligger i
  * tabellen demos, motoren (demo3d.js) lastes først når noen åpner en demo. */
-const DEMO_MOTOR = 'demo3d.js?v=477c2f8ac1';
+const DEMO_MOTOR = 'demo3d.js?v=e70520086b';
 const DEMO_RE = /^\[3D:\s*([a-z0-9-]{2,60})\s*(?:\|\s*(.+?))?\]$/;
 
 /* Lagets kalender: typer og status slik databasen tillater dem, og det en ny økt starter med. */
@@ -78,24 +78,33 @@ const DATO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TID_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 const IKON = {
-  hus: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
-  kalender: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-  bane: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/></svg>',
-  person: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-  tavle: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
-  klokke: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  sted: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
-  tema: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
-  hvorfor: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>',
-  motstander: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg>',
-  info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
-  sjekk: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  uke: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  meny: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
-  vekt: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
-  lyspaere: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/></svg>',
-  liste: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
-  spill: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
+  hus: ikon('<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.2v10c0 .7.6 1.3 1.3 1.3H10v-5.8h4v5.8h3.2c.7 0 1.3-.6 1.3-1.3v-10"/>'),
+  kalender: ikon('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="17.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="17.4" r="1.1" fill="currentColor" stroke="none"/>'),
+  uke: ikon('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="6.5" y="13" width="11" height="4" rx="1.3" fill="currentColor" stroke="none"/>'),
+  person: ikon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.3-3.7 4.2-5.7 7.5-5.7s6.2 2 7.5 5.7"/>'),
+  meny: ikon('<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>'),
+  tavle: ikon('<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5v-1h6v1M9 10h6M9 13.8h6M9 17.5h3.5"/>'),
+  klokke: ikon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  sted: ikon('<path d="M12 21s-6.5-6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
+  tema: ikon('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'),
+  hvorfor: ikon('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1.1.9-1.1 1.6v.6"/><circle cx="12" cy="16.9" r="1" fill="currentColor" stroke="none"/>'),
+  motstander: ikon('<path d="M12 3.2l7 3v5.1c0 4.8-3.4 8.2-7 9.5-3.6-1.3-7-4.7-7-9.5V6.2z"/>'),
+  info: ikon('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/>'),
+  sjekk: ikon('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>'),
+  spill: ikon('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>'),
+  ball: ikon('<circle cx="12" cy="12" r="8.5"/><path d="M12 8.3l3.1 2.2-1.2 3.7h-3.8l-1.2-3.7z"/><path d="M12 3.5v4.8M15.1 10.5l4.4-1.5M13.9 14.2l2.7 3.8M10.1 14.2 7.4 18M8.9 10.5 4.5 9"/>'),
+  lyn: ikon('<path d="M13.4 2.8 5.6 13.3h6l-1 7.9 7.8-10.6h-6z"/>'),
+  vekt: ikon('<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
+  balanse: ikon('<path d="M4 16h16"/><path d="M9.2 16a2.8 2.8 0 0 0 5.6 0"/><path d="M12 13V8.2"/><path d="M8.2 10.4 12 8.2l3.8 2.2"/><circle cx="12" cy="5.2" r="1.7"/>'),
+  liste: ikon('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.1" fill="currentColor" stroke="none"/>'),
+  bane: ikon('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M12 4.5v15"/><circle cx="12" cy="12" r="3"/><path d="M3.5 9h3v6h-3M20.5 9h-3v6h3"/>'),
+  lyspaere: ikon('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/>'),
+  pokal: ikon('<path d="M7.5 4.5h9v4.2a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3.4M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3.4"/><path d="M12 13.2v3.3M9.3 16.5h5.4l.6 4H8.7z"/>'),
+  linjal: ikon('<rect x="8" y="2.8" width="8" height="18.4" rx="1.6"/><path d="M8 6.5h3M8 10h4.5M8 13.5h3M8 17h4.5"/>'),
+  pil: ikon('<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>'),
+  pluss: ikon('<path d="M12 5.5v13M5.5 12h13"/>'),
+  blyant: ikon('<path d="M4.5 19.5l1-4.5L15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9 18.5z"/><path d="M13.8 6.7l3.5 3.5"/>'),
+  samtale: ikon('<path d="M5 19V7.2A2.7 2.7 0 0 1 7.7 4.5h8.6A2.7 2.7 0 0 1 19 7.2v6.1a2.7 2.7 0 0 1-2.7 2.7H8.5z"/><path d="M9 9.5h6M9 12.5h3.5"/>')
 };
 
 /* ---------- Hjelpefunksjoner ---------- */
@@ -711,7 +720,15 @@ const UI = {
   forrigeHash: '',
   forrigeFane: '',
   visSom: null,
-  ekte: null
+  ekte: null,
+  programFilter: 'alle',
+  ovelseFilter: 'alle',
+  formasjon: null,
+  faseSpilt: null,
+  pille: null,
+  animert: {},
+  animerListe: false,
+  tent: false
 };
 
 function nullstill() {
@@ -740,6 +757,11 @@ function nullstill() {
   UI.melding = '';
   UI.visSom = null;
   UI.ekte = null;
+  UI.programFilter = 'alle';
+  UI.ovelseFilter = 'alle';
+  UI.formasjon = null;
+  UI.faseSpilt = null;
+  UI.animert = {};
 }
 
 async function lastAlt() {
@@ -869,11 +891,10 @@ function skjemafeil() {
 }
 
 function inngang(innhold) {
-  return '<div class="inngang">'
-    + '<div class="inngang-bilde"><img src="img/lag-samling.jpg" alt="TG1 samlet i ring">'
-    + '<div class="striper" aria-hidden="true"></div>'
-    + '<div class="logo-merke"><img src="img/kolbotn-logo.png" alt="Kolbotn IL"></div></div>'
-    + '<div class="inngang-innhold">' + innhold + '</div></div>';
+  return '<div class="inngang">' + inngangLys()
+    + '<div class="inngang-innhold"><div class="inngang-merke"><img src="img/kolbotn-logo.png" alt="Kolbotn IL" width="64" height="77">'
+    + stripeteller(Array.from({ length: 13 }, (_, i) => (i % 2 ? 'fram' : 'pa')), '', false) + '</div>'
+    + innhold + '</div></div>';
 }
 
 function visInnlogging() {
@@ -940,7 +961,7 @@ function visLastFeil() {
 
 /* Undersider markerer fanen de hører til. */
 const FANE_FOR = {
-  plan: 'mer', spillmodell: 'mer', egentrening: 'mer', treningsbank: 'mer', inspirasjon: 'hjem',
+  plan: 'mer', spillmodell: 'mer', egentrening: 'mer', treningsbank: 'mer', sesong: 'mer', inspirasjon: 'hjem',
   logg: 'meg', mal: 'meg', okt: 'trener', spiller: 'trener', oppforing: 'kalender', hendelse: 'kalender'
 };
 
@@ -951,6 +972,7 @@ function faneFor(aktiv) {
   return FANE_FOR[aktiv] || aktiv;
 }
 
+/* ---------- Rammen ---------- */
 function ramme(aktiv, innhold) {
   const faner = [
     ['hjem', 'Hjem', IKON.hus],
@@ -960,15 +982,15 @@ function ramme(aktiv, innhold) {
     ['mer', 'Mer', IKON.meny]
   ];
   const fane = faneFor(aktiv);
-  const meny = faner.map(([rute, navn, ikon]) => '<a class="fane" href="#/' + rute + '"'
-    + (rute === fane ? ' aria-current="page"' : '') + '>' + ikon + esc(navn) + '</a>').join('');
+  const meny = faner.map(([rute, navn, ikonSvg]) => '<a class="fane" href="#/' + rute + '"'
+    + (rute === fane ? ' aria-current="page"' : '') + '>' + ikonSvg + esc(navn) + '</a>').join('');
   const melding = UI.melding ? '<p class="varsel ok" role="status">' + esc(UI.melding) + '</p>' : '';
-  return '<header class="topp"><a class="merke" href="#/hjem"><img src="img/kolbotn-logo.png" alt="" width="26" height="32"><span>Kolbotn G2011</span></a>'
-    + '<a class="ikonknapp" href="#/meg" aria-label="Min side">' + IKON.person + '</a></header>'
-    + '<div class="striper" aria-hidden="true"></div>'
+  return '<header class="topp"><a class="merke" href="#/hjem" aria-label="Kolbotn G2011, til Hjem">'
+    + '<img src="img/kolbotn-logo.png" alt="" width="24" height="29"><span class="merke-tekst"><b>Kolbotn</b><small>G2011 · TG1</small></span></a>'
+    + '<a class="profilknapp' + (aktiv === 'meg' ? ' aktiv' : '') + '" href="#/meg" aria-label="Min side"><span>' + esc(initialer(S.profil.full_name)) + '</span></a></header>'
     + visningsBanner()
     + '<main class="innhold" id="innhold">' + melding + innhold + '</main>'
-    + '<nav class="fanebar' + (faner.length === 5 ? ' fem' : '') + '" aria-label="Hovedmeny">' + meny + '</nav>';
+    + '<nav class="fanebar' + (faner.length === 5 ? ' fem' : '') + '" aria-label="Hovedmeny"><span class="fane-pille" aria-hidden="true"></span>' + meny + '</nav>';
 }
 
 function merkelapp(h) {
@@ -994,6 +1016,7 @@ function hendelseFakta(h) {
 
 /* ---------- Denne uka ---------- */
 
+/* ---------- Denne uka ---------- */
 function visUke() {
   const naa = new Date();
   const kommende = S.hendelser.filter((h) => sluttTid(h) >= naa);
@@ -1001,64 +1024,37 @@ function visUke() {
   const ref = neste ? new Date(neste.starts_at) : naa;
   const mandag = mandagFor(ref);
   const sammeUke = mandag.getTime() === mandagFor(naa).getTime();
-  const ukas = S.hendelser.filter((h) => {
-    const m = mandagFor(new Date(h.starts_at));
-    return m.getTime() === mandag.getTime();
-  });
+  const ukas = S.hendelser.filter((h) => mandagFor(new Date(h.starts_at)).getTime() === mandag.getTime());
   const resten = ukas.filter((h) => h !== neste && sluttTid(h) >= naa);
   const periode = periodeFor(S.perioder, osloDatoStr(ref));
   const kamp = kommende.find((h) => (h.kind === 'kamp' || h.kind === 'cup') && h.status !== 'avlyst');
-  let html = '<div class="overskrift"><p class="overlinje">' + (sammeUke ? 'Denne uka' : 'Neste uke med aktivitet') + '</p>'
-    + '<h1>Uke ' + isoUke(mandag) + ' · ' + esc(ukeTekst(mandag)) + '</h1></div>';
-
-  if (periode) {
-    const pn = periodeNavn(periode);
-    html += '<section class="periodekort"><img src="img/lag-feiring.jpg" alt="Laget feirer med pokal">'
-      + '<div class="tekst"><p class="overlinje">' + esc(pn.kort) + ' · ' + esc(periodeKortTekst(periode)) + '</p>'
-      + '<h2>' + esc(pn.navn) + '</h2>'
-      + (periode.focus ? '<p>' + esc(periode.focus) + '</p>' : '')
-      + (periode.why ? '<p>' + esc(periode.why) + '</p>' : '')
-      + '</div></section>';
-  }
-
-  html += samtaleKort();
-  if (S.profil.role === 'spiller' && harSamtykke(S.profil.player_id)) html += loggPaaminnelse() + hoydePaaminnelse();
-
-  if (neste) {
-    const d = dagInfo(neste.starts_at);
-    const fakta = hendelseFakta(neste);
-    html += '<section class="kort"><div class="kort-topp"><p class="overlinje">Neste</p>' + merkelapp(neste) + '</div>'
-      + '<p><strong>' + esc(d.lang) + '</strong></p>'
-      + '<p class="tid-stor">' + esc(tidTekst(neste)) + '</p>'
-      + '<p>' + esc(neste.title) + '</p>'
-      + (fakta.length ? '<div class="fakta">' + fakta.join('') + '</div>' : '')
-      + (erTrener() ? endreLenke(neste) : '')
-      + '</section>';
-  } else {
-    html += '<section class="kort tomt"><p><strong>Ingen aktiviteter lagt inn</strong></p><p class="dempet liten">Treninger og kamper kommer her når tidene er klare.</p></section>';
-  }
-
+  let html = '<header class="sidehode"><h1>' + (sammeUke ? 'Denne uka' : 'Neste uke') + '</h1>'
+    + '<p class="sidehode-meta">Uke ' + isoUke(mandag) + ' · ' + esc(ukeTekst(mandag)) + '</p></header>'
+    + ukestripe(mandag)
+    + tavle(neste, true)
+    + samtaleKort();
+  if (personligVisning()) html += loggPaaminnelse() + hoydePaaminnelse();
   if (resten.length) {
     html += '<section class="uke"><h2>' + (sammeUke ? 'Resten av uka' : 'Resten av den uka') + '</h2>'
       + '<div class="liste">' + resten.map(hendelseRad).join('') + '</div></section>';
   }
-
-  html += '<section class="kort"><p class="overlinje">Neste kamp</p>'
-    + (kamp
-      ? '<p><strong>' + esc(kamp.title) + '</strong></p><p class="dempet">' + esc(dagInfo(kamp.starts_at).lang + ' · ' + tidTekst(kamp))
-        + (kamp.location ? ' · ' + esc(kamp.location) : '') + '</p>'
-      : '<p class="dempet">Ingen kamper lagt inn ennå</p>')
-    + '</section>';
-
+  if (periode) html += periodeKort(periode, true);
+  if (kamp && kamp !== neste) {
+    html += '<section class="kort"><h2>Neste kamp</h2><p><strong>' + esc(kamp.title) + '</strong></p>'
+      + '<p class="dempet">' + esc(dagInfo(kamp.starts_at).lang + ' · ' + tidTekst(kamp)) + (kamp.location ? ' · ' + esc(kamp.location) : '') + '</p></section>';
+  } else if (!kamp) {
+    html += '<section class="kort tomt"><p><strong>Ingen kamper lagt inn ennå</strong></p><p class="dempet liten">Kampene kommer her når terminlista er klar.</p></section>';
+  }
   return html;
 }
 
 function hendelseRad(h) {
   const d = dagInfo(h.starts_at);
   const avlyst = h.status === 'avlyst';
-  const topp = '<div class="dato-blokk"><span class="dag">' + esc(d.kort) + '</span><span class="dato">' + esc(d.dato) + '</span></div>'
+  const idag = osloDatoStr(new Date(h.starts_at)) === idagStr();
+  const topp = '<div class="dato-blokk' + (idag ? ' idag' : '') + '"><span class="dag">' + esc(d.kort) + '</span><span class="dato">' + esc(d.dato) + '</span></div>'
     + '<div class="rad-tekst"><span class="navn' + (avlyst ? ' avlyst-tekst' : '') + '">' + esc(h.title) + '</span>'
-    + '<span class="under">' + esc(tidTekst(h)) + (h.location ? ' · ' + esc(h.location) : '') + '</span></div>'
+    + '<span class="under">' + esc(tidTekst(h)) + (h.location ? ' · ' + esc(h.location) : '') + (avlyst && h.why ? ' · ' + esc(h.why) : '') + '</span></div>'
     + merkelapp(h);
   const fakta = hendelseFakta(h);
   if (erTrener()) fakta.push(endreLenke(h));
@@ -1084,10 +1080,10 @@ function loggPaaminnelse() {
   if (!ulogget.length) return '';
   const h = ulogget[0];
   const flere = ulogget.length - 1;
-  return '<section class="kort uthevet"><p class="overlinje">Logg økta</p>'
+  return '<section class="kort uthevet"><div class="kort-topp"><h2>Logg økta</h2><span class="merkelapp lys">1 minutt</span></div>'
     + '<p><strong>Hvordan var økta ' + esc(dagInfo(h.starts_at).lang.toLowerCase()) + '?</strong></p>'
-    + '<p class="dempet liten">Belastning fra 1 til 10, tre ting som var bra og én ting å bli bedre på. Det tar ett minutt.</p>'
-    + '<a class="knapp liten-knapp" href="#/logg?okt=' + esc(encodeURIComponent(h.id)) + '">Logg økta</a>'
+    + '<p class="dempet liten">Belastning fra 1 til 10, tre ting som var bra og én ting å bli bedre på.</p>'
+    + '<a class="knapp" href="#/logg?okt=' + esc(encodeURIComponent(h.id)) + '">' + IKON.blyant + 'Logg økta</a>'
     + (flere ? '<p class="dempet liten">Du har ' + flere + (flere === 1 ? ' økt' : ' økter') + ' til som ikke er logget. Se «Meg».</p>' : '')
     + '</section>';
 }
@@ -1095,37 +1091,33 @@ function loggPaaminnelse() {
 function hoydePaaminnelse() {
   const siste = S.hoyder[0];
   if (siste && dagerSiden(siste.measured_on) < 30) return '';
-  return '<section class="kort"><p class="overlinje">Høyde</p>'
-    + '<p><strong>Tid for å måle høyden</strong></p>'
+  return '<section class="kort"><div class="kort-topp"><h2>Tid for å måle høyden</h2><span class="merkelapp planlagt">Hver måned</span></div>'
     + '<p class="dempet liten">' + (siste ? 'Siste måling var ' + esc(datoUtenAar(siste.measured_on)) + '.' : 'Du har ikke lagt inn høyden ennå.') + '</p>'
-    + '<a class="knapp liten-knapp" href="#/meg">Legg inn høyde</a></section>';
+    + '<a class="knapp sekundar liten-knapp" href="#/meg">' + IKON.linjal + 'Legg inn høyde</a></section>';
 }
 
 /* ---------- Kalender ---------- */
 
+/* ---------- Kalender ---------- */
 function visKalender() {
   if (S.profil.role === 'spiller' && ruteParam('vis') === 'min') {
-    return '<div class="overskrift"><h1>Kalender</h1><p class="dempet">Din uke: lagets økter og det du har lagt inn selv</p></div>'
+    return '<header class="sidehode"><h1>Kalender</h1><p class="sidehode-meta">Din uke: lagets økter og det du har lagt inn selv</p></header>'
       + kalenderValg() + visMinKalender();
   }
-  let html = '<div class="overskrift"><h1>Kalender</h1><p class="dempet">Treninger, kamper og periodene i årshjulet</p></div>'
+  let html = '<header class="sidehode"><h1>Kalender</h1><p class="sidehode-meta">Treninger, kamper og periodene i årshjulet</p></header>'
     + kalenderValg() + kalenderVerktoy(false);
   if (!S.perioder.length) return html + '<section class="kort tomt"><p>Ingen perioder lagt inn ennå.</p></section>';
   const standard = periodeFor(S.perioder, idagStr()) || S.perioder[S.perioder.length - 1];
   const valgt = S.perioder.find((p) => p.id === UI.periode) || standard;
   UI.periode = valgt.id;
+  const idag = idagStr();
 
-  html += '<section class="uke" aria-label="Årshjulet"><p class="overlinje">Årshjulet</p><div class="chips">'
-    + S.perioder.map((p) => '<button type="button" class="chip periode" data-handling="periode" data-id="' + esc(p.id) + '" aria-pressed="' + (p.id === valgt.id) + '">'
+  html += '<section class="uke" aria-label="Årshjulet"><h2>Årshjulet</h2><div class="chips">'
+    + S.perioder.map((p) => '<button type="button" class="chip periode' + (p.start_date <= idag && idag <= p.end_date ? ' naa' : '') + '" data-handling="periode" data-id="' + esc(p.id) + '" aria-pressed="' + (p.id === valgt.id) + '">'
       + '<b>' + esc(periodeNavn(p).kort) + '</b><span>' + esc(periodeMnd(p)) + '</span></button>').join('')
     + '</div></section>';
 
-  const pn = periodeNavn(valgt);
-  html += '<section class="kort"><h2>' + esc(pn.kort + ' · ' + pn.navn) + '</h2>'
-    + '<p class="dempet liten">' + esc(periodeTekst(valgt)) + '</p>'
-    + (valgt.focus ? '<p>' + esc(valgt.focus) + '</p>' : '')
-    + (valgt.why ? '<p>' + esc(valgt.why) + '</p>' : '')
-    + '<a class="lenkeknapp" href="#/plan">Les utviklingsplanen</a></section>';
+  html += periodeKort(valgt, false).replace('</section>', '<a class="lenkeknapp" href="#/plan">Les utviklingsplanen</a></section>');
 
   const hendelser = S.hendelser.filter((h) => {
     const dag = osloDatoStr(new Date(h.starts_at));
@@ -1151,18 +1143,9 @@ function visKalender() {
 
 /* ---------- Spillmodell ---------- */
 
-function bane() {
-  const spillere = [['k', 'K'], ['vb', 'VB'], ['vs', 'VS'], ['hs', 'HS'], ['hb', 'HB'], ['m6', '6'], ['m8v', '8'], ['m8h', '8'], ['vk', 'VK'], ['st', 'S'], ['hk', 'HK']];
-  return '<div class="bane" role="img" aria-label="Grunnformasjon 4–3–3 med keeper, fire forsvarere, tre midtbanespillere og tre angripere">'
-    + '<span class="linje ytre"></span><span class="linje midt"></span><span class="linje sirkel"></span>'
-    + '<span class="linje boks-v"></span><span class="linje boks-h"></span><span class="linje mal-v"></span><span class="linje mal-h"></span>'
-    + spillere.map(([klasse, tekst]) => '<span class="sp ' + klasse + '" aria-hidden="true">' + tekst + '</span>').join('')
-    + '</div>';
-}
-
 function visSpillmodell() {
   const side = S.sider.spillmodell;
-  let html = '<div class="overskrift"><h1>Spillmodell</h1><p class="dempet">Slik spiller Kolbotn G2011</p></div>'
+  let html = '<header class="sidehode"><h1>Spillmodell</h1><p class="sidehode-meta">Slik spiller Kolbotn G2011</p></header>'
     + '<img class="bannerbilde" src="img/lag-hall.jpg" alt="Laget samlet i hallen">';
   if (!side) return html + '<section class="kort tomt"><p>Spillmodellen er ikke lagt inn ennå.</p></section>';
   const deler = seksjoner(side.body);
@@ -1172,20 +1155,42 @@ function visSpillmodell() {
   const standarder = finn('tekniske standarder');
   const faser = deler.filter((d) => d.tittel && !SPESIELLE_SEKSJONER.includes(d.tittel.toLowerCase()));
   const valgt = faser.find((f) => f.tittel === UI.fase) || faser[0];
+  const T = tavler();
+  const form = T.formasjoner[UI.formasjon] && T.ider.includes(UI.formasjon) ? UI.formasjon : T.basis;
 
-  html += '<section class="kort"><h2>Grunnformasjon 4–3–3</h2>' + bane()
-    + (grunn ? '<div class="tekst-md">' + md(grunn.tekst) + '</div>' : '') + '</section>';
+  if (form) {
+    html += '<section class="kort brett-kort"><div class="kort-topp"><h2>Grunnformasjon</h2>'
+      + (T.ider.length > 1
+        ? '<div class="formasjonsvalg" role="group" aria-label="Formasjon">'
+          + T.ider.map((id) => '<button type="button" data-handling="formasjon" data-id="' + esc(id) + '" aria-pressed="' + (id === form) + '">' + esc(T.formasjoner[id].navn || id) + '</button>').join('')
+          + '</div>'
+        : '')
+      + '</div>' + formasjonsbrett(form)
+      + (grunn ? '<div class="tekst-md">' + md(grunn.tekst) + '</div>' : '') + '</section>';
+  } else if (grunn) {
+    html += '<section class="kort"><h2>Grunnformasjon</h2><div class="tekst-md">' + md(grunn.tekst) + '</div></section>';
+  }
 
   if (valgt) {
-    html += '<section class="uke"><h2>Prinsipper</h2><div class="chips bryt">'
+    const fase = T.basis ? T.faser[valgt.tittel.toLowerCase()] : null;
+    html += '<section class="uke"><h2>Prinsipper</h2><div class="chips" role="group" aria-label="Velg fase">'
       + faser.map((f) => '<button type="button" class="chip" data-handling="fase" data-navn="' + esc(f.tittel) + '" aria-pressed="' + (f === valgt) + '">' + esc(f.tittel) + '</button>').join('')
-      + '</div><div class="kort"><h3>' + esc(valgt.tittel) + '</h3><div class="tekst-md">' + md(valgt.tekst) + '</div></div></section>';
+      + '</div><div class="kort fase-kort" data-fase="' + esc(valgt.tittel.toLowerCase()) + '"><h3>' + esc(valgt.tittel) + '</h3>'
+      + (fase
+        ? faseBrett(valgt.tittel, fase)
+          + '<p class="fase-forklaring"><span><svg viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5h24" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/></svg>Pasning</span>'
+          + '<span><svg viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5h20" stroke="#7CC4FF" stroke-width="2.5"/><path d="M20 1l5 4-5 4z" fill="#7CC4FF"/></svg>Løp</span>'
+          + '<span><svg viewBox="0 0 26 10" aria-hidden="true"><circle cx="13" cy="5" r="4.5" fill="rgba(169,188,208,.3)" stroke="rgba(169,188,208,.7)"/></svg>Motstander</span></p>'
+        : '')
+      + '<div class="tekst-md">' + md(valgt.tekst) + '</div>'
+      + (fase ? '<button type="button" class="lenkeknapp" data-handling="spill-fase">' + IKON.spill + 'Spill av igjen</button>' : '')
+      + '</div></section>';
   }
 
   if (sprak) {
     const ord = sprak.tekst.split(/[·\n,]/).map((o) => o.trim()).filter(Boolean);
-    html += '<section class="uke"><div class="overskrift"><h2>Felles språk</h2><p class="dempet liten">Ordene trenerne bruker på feltet</p></div>'
-      + '<div class="ord">' + ord.map((o) => '<span>' + esc(o) + '</span>').join('') + '</div></section>';
+    html += '<section class="uke"><h2>Felles språk</h2><p class="dempet liten">Ordene trenerne bruker på feltet</p>'
+      + '<div class="ordvegg">' + ord.map((o) => '<span>' + esc(o) + '</span>').join('') + '</div></section>';
   }
 
   if (standarder) {
@@ -1203,19 +1208,28 @@ function visSpillmodell() {
 
 /* ---------- Utviklingsplan ---------- */
 
+/* ---------- Utviklingsplan ---------- */
 function visPlan() {
   const side = S.sider.utviklingsplan;
-  let html = '<div class="overskrift"><p class="overlinje">Felles for laget</p><h1>' + esc(side ? side.title : 'Utviklingsplan') + '</h1></div>';
+  let html = '<header class="sidehode"><h1>' + esc(side ? side.title : 'Utviklingsplan') + '</h1><p class="sidehode-meta">Felles for laget</p></header>';
   if (side && side.body) html += '<section class="kort"><div class="tekst-md">' + md(side.body) + '</div></section>';
   if (S.perioder.length) {
-    html += '<section class="uke"><h2>Årshjulet</h2><div class="liste">'
-      + S.perioder.map((p) => {
-        const pn = periodeNavn(p);
-        return '<div class="rad"><div class="dato-blokk"><span class="dag">' + esc(periodeMnd(p)) + '</span><span class="dato">' + esc(pn.kort) + '</span></div>'
-          + '<div class="rad-tekst"><span class="navn">' + esc(pn.navn) + '</span>'
-          + (p.focus ? '<span class="under">' + esc(p.focus) + '</span>' : '') + '</div></div>';
-      }).join('')
-      + '</div></section>';
+    const idag = idagStr();
+    html += '<section class="uke"><h2>Årshjulet</h2><ol class="tidslinje">' + S.perioder.map((p) => {
+      const pn = periodeNavn(p);
+      const naa = p.start_date <= idag && idag <= p.end_date;
+      const ferdig = p.end_date < idag;
+      let dager = '';
+      if (naa) {
+        const totalt = Math.round((datoFraStr(p.end_date) - datoFraStr(p.start_date)) / DAG_MS) + 1;
+        const gaatt = Math.round((datoFraStr(idag) - datoFraStr(p.start_date)) / DAG_MS) + 1;
+        dager = stripeteller(Array.from({ length: totalt }, (_, i) => (i + 1 < gaatt ? 'pa' : i + 1 === gaatt ? 'naa' : 'fram')), 'Dag ' + gaatt + ' av ' + totalt, true)
+          + '<small>Dag ' + gaatt + ' av ' + totalt + '</small>';
+      }
+      return '<li class="' + (naa ? 'naa' : ferdig ? 'ferdig' : '') + '"><span class="tl-merke">' + esc(pn.kort) + '</span>'
+        + '<div class="tl-tekst"><b>' + esc(pn.navn) + '</b><small>' + esc(periodeTekst(p)) + '</small>'
+        + (p.focus ? '<span>' + esc(p.focus) + '</span>' : '') + dager + '</div></li>';
+    }).join('') + '</ol></section>';
   }
   return html;
 }
@@ -1224,16 +1238,25 @@ function visPlan() {
 
 function visMeg() {
   const p = S.profil;
-  let html = '<div class="overskrift"><p class="overlinje">' + esc(ROLLE_NAVN[p.role] || p.role) + '</p><h1>' + esc(p.full_name) + '</h1>'
-    + '<p class="dempet">Brukernavn: ' + esc(p.username) + '</p></div>';
-  if (p.role === 'spiller') html += megSpiller();
-  if (p.role === 'forelder') html += megForelder();
-  html += '<section class="kort"><h2>Bytt passord</h2>'
-    + '<form class="skjema" data-skjema="bytt-passord" novalidate>'
+  let html;
+  if (p.role === 'spiller') {
+    const pos = S.spiller && POSISJON_NAVN[S.spiller.position];
+    html = '<section class="spillerkort"><div class="drakt" aria-hidden="true"><span>' + esc(initialer(p.full_name)) + '</span></div>'
+      + '<div class="spillerkort-tekst"><h1>' + esc(p.full_name) + '</h1>'
+      + '<p class="sidehode-meta">' + esc([pos, 'TG1', p.username].filter(Boolean).join(' · ')) + '</p></div></section>'
+      + megSpiller();
+  } else {
+    html = '<header class="sidehode"><h1>' + esc(p.full_name) + '</h1>'
+      + '<p class="sidehode-meta">' + esc((ROLLE_NAVN[p.role] || p.role) + ' · ' + p.username) + '</p></header>';
+    if (p.role === 'forelder') html += megForelder();
+  }
+  html += '<details class="kort konto"><summary><span class="forklaring-banner"><span class="forklaring-ikon">' + IKON.person + '</span>'
+    + '<span class="forklaring-tittel"><b>Bytt passord</b><small>Brukernavn: ' + esc(p.username) + '</small></span><span class="forklaring-pil" aria-hidden="true"></span></span></summary>'
+    + '<form class="skjema konto-skjema" data-skjema="bytt-passord" novalidate>'
     + '<div class="felt"><label for="bpw">Nytt passord</label><input id="bpw" name="passord" type="password" autocomplete="new-password" required><span class="hjelp">Minst 8 tegn.</span></div>'
     + '<div class="felt"><label for="bpw2">Gjenta passord</label><input id="bpw2" name="passord2" type="password" autocomplete="new-password" required></div>'
     + skjemafeil()
-    + '<button class="knapp sekundar" type="submit">Lagre passord</button></form></section>'
+    + '<button class="knapp sekundar" type="submit">Lagre passord</button></form></details>'
     + '<button class="knapp sekundar" type="button" data-handling="logg-ut">Logg ut</button>';
   return html;
 }
@@ -1243,7 +1266,7 @@ function megSpiller() {
     return megMal() + '<section class="kort tomt"><h2>Logg og høyde</h2><p>Foresatte må gi samtykke før du kan logge økter og legge inn høyden.</p>'
       + '<p class="dempet liten">Be dem logge inn med koden de har fått fra treneren, og godkjenne under «Meg».</p></section>';
   }
-  return megMal() + megOkter() + megHoyde();
+  return megPeriode() + megBelastning() + megMal() + megOkter() + megHoyde();
 }
 
 /* Én blokk per mål. Spilleren og treneren ser det samme, treneren kan i tillegg kommentere. */
@@ -1276,9 +1299,8 @@ function megMal() {
     const snart = (datoFraStr(p.start_date) - datoFraStr(idagStr())) / DAG_MS <= 10;
     if (i > 0 && !mal.length && !snart) return;
     const pn = periodeNavn(p);
-    html += '<div class="kort"><p class="overlinje">' + esc(pn.kort) + ' · ' + esc(periodeKortTekst(p)) + '</p>'
-      + '<h3>' + esc(pn.navn) + '</h3>'
-      + (p.focus ? '<p class="dempet liten">Periodens fokus: ' + esc(p.focus) + '</p>' : '')
+    html += '<div class="kort"><h3>' + esc(pn.kort + ' · ' + pn.navn) + '</h3>'
+      + '<p class="sidehode-meta">' + esc(periodeKortTekst(p)) + (p.focus ? ' · Fokus: ' + esc(p.focus) : '') + '</p>'
       + (mal.length
         ? mal.map((m) => malBlokk(m, '#/mal?id=' + encodeURIComponent(m.id), false)).join('')
         : '<p>Ingen mål ennå. Velg én til tre ting du vil bli bedre på i perioden.</p>')
@@ -1322,14 +1344,17 @@ function megOkter() {
     const d = dagInfo(h.starts_at);
     const l = loggFor(h.id);
     const under = l
-      ? 'Belastning ' + l.rpe + ' · ' + l.minutes + ' min' + (l.pain !== 'nei' ? ' · ' + SMERTE_NAVN[l.pain].toLowerCase() + ' smerter' : '')
-      : (kanLogges(h) ? 'Ikke logget' : 'Ikke logget, fristen er ute');
+      ? l.minutes + ' min' + (l.pain !== 'nei' ? ' · ' + SMERTE_NAVN[l.pain].toLowerCase() + ' smerter' : '')
+      : (kanLogges(h) ? 'Ikke logget ennå' : 'Ikke logget, fristen er ute');
+    const hoyre = l
+      ? '<span class="rpe-tall rpe-' + Math.min(10, Math.max(1, Math.round(l.rpe))) + '" aria-label="Belastning ' + l.rpe + ' av 10">' + l.rpe + '</span>'
+      : '';
     const handling = kanLogges(h)
       ? '<a class="lenkeknapp" href="#/logg?okt=' + esc(encodeURIComponent(h.id)) + '">' + (l ? 'Endre' : 'Logg') + '</a>'
       : '';
     return '<div class="rad"><div class="dato-blokk"><span class="dag">' + esc(d.kort) + '</span><span class="dato">' + esc(d.dato) + '</span></div>'
       + '<div class="rad-tekst"><span class="navn">' + esc(h.title) + '</span><span class="under">' + esc(under) + '</span></div>'
-      + handling + '</div>';
+      + hoyre + handling + '</div>';
   }).join('') + '</div>';
   return html + '</section>';
 }
@@ -1340,18 +1365,19 @@ function megHoyde() {
   let html = '<section class="kort"><div class="kort-topp"><h2>Høyde</h2>'
     + (siste && dagerSiden(siste.measured_on) < 30 ? '' : '<span class="merkelapp planlagt">Tid for måling</span>') + '</div>';
   if (siste) {
-    html += '<p class="hoyde-tall">' + esc(cm(siste.height_cm)) + ' cm</p>'
-      + '<p class="dempet liten">Målt ' + esc(datoTekst(siste.measured_on))
-      + (forrige ? ' · ' + esc(medFortegn(siste.height_cm - forrige.height_cm)) + ' cm siden ' + esc(datoUtenAar(forrige.measured_on)) : '') + '</p>';
+    html += '<div class="hoyde-topp"><p class="hoyde-tall">' + esc(cm(siste.height_cm)) + '<small>cm</small></p>'
+      + (forrige ? '<p class="hoyde-endring">' + esc(medFortegn(siste.height_cm - forrige.height_cm)) + ' cm siden ' + esc(datoUtenAar(forrige.measured_on)) + '</p>' : '') + '</div>'
+      + '<p class="dempet liten">Målt ' + esc(datoTekst(siste.measured_on)) + '</p>';
+    if (S.hoyder.length >= 2) html += hoydeGraf(S.hoyder.slice(0, 8).reverse());
   }
   html += '<p class="dempet liten">Mål stående høyde hjemme én gang i måneden, uten sko, med samme utstyr og omtrent samme tid på dagen.</p>'
     + '<form class="skjema" data-skjema="hoyde" novalidate><div class="to-kol">'
     + '<div class="felt"><label for="hcm">Høyde i cm</label><input id="hcm" name="cm" inputmode="decimal" placeholder="f.eks. 176,5" autocomplete="off" required></div>'
     + '<div class="felt"><label for="hdato">Dato</label><input id="hdato" name="dato" type="date" value="' + esc(idagStr()) + '" max="' + esc(idagStr()) + '" required></div>'
     + '</div>' + skjemafeil()
-    + '<button class="knapp" type="submit">Lagre høyde</button></form></section>';
+    + '<button class="knapp" type="submit">' + IKON.linjal + 'Lagre høyde</button></form></section>';
   if (S.hoyder.length) {
-    html += '<section class="uke"><h3>Tidligere målinger</h3><div class="liste">'
+    html += '<details class="kort"><summary class="lenkeknapp">Tidligere målinger (' + S.hoyder.length + ')</summary><div class="liste">'
       + S.hoyder.slice(0, 8).map((h, i) => {
         const neste = S.hoyder[i + 1];
         const kanSlette = Date.now() - new Date(h.created_at).getTime() < 7 * DAG_MS;
@@ -1360,7 +1386,7 @@ function megHoyde() {
           + (kanSlette ? '<button type="button" class="lenkeknapp" data-handling="slett-hoyde" data-id="' + esc(h.id) + '">Slett</button>' : '')
           + '</div>';
       }).join('')
-      + '</div></section>';
+      + '</div></details>';
   }
   return html;
 }
@@ -1388,34 +1414,34 @@ function megForelder() {
 
 /* ---------- Hjem og Mer ---------- */
 
-/* Forklaring på appen, tilpasset rollen. Ligger øverst på Hjem. */
+/* ---------- Hjem ---------- */
 function appForklaring() {
   const hjemskjerm = ['Tips', 'Legg siden til på Hjem-skjermen, så funker den som en app. På iPhone: Del-knappen i Safari, deretter «Legg til på Hjem-skjerm».'];
   const punkter = {
     spiller: [
-      ['Hjem', 'Her deler trenerne videoer, innlegg og artikler. Scroll gjennom og trykk på en video for å se den.'],
-      ['Denne uka', 'Neste trening med oppmøte og sted. Etter økta logger du hvor hard den var, tre ting som var bra og én ting å bli bedre på.'],
+      ['Hjem', 'Neste økt øverst, og det trenerne deler: videoer, innlegg og artikler.'],
+      ['Denne uka', 'Hele uka med oppmøte og opplegg. Etter økta logger du hvor hard den var, tre ting som var bra og én ting å bli bedre på.'],
       ['Kalender', 'Lagets kalender, og Min kalender der du legger inn skole, annen trening, måltider og når du legger deg.'],
-      ['Meg', 'Målene dine for perioden, øktene du har logget og høyden din.'],
-      ['Mer', 'Egentrening, spillmodellen og utviklingsplanen.'],
+      ['Meg', 'Målene dine, øktene du har logget, belastningen din og høyden din. Bare du og trenerne ser dette.'],
+      ['Mer', 'Egentrening med 3D-demoer, treningsbanken, spillmodellen, utviklingsplanen og sesongen 2026.'],
       hjemskjerm
     ],
     forelder: [
-      ['Hjem', 'Videoer, innlegg og artikler trenerne deler med laget.'],
+      ['Hjem', 'Neste økt, og videoer, innlegg og artikler trenerne deler med laget.'],
       ['Denne uka og Kalender', 'Treninger, kamper og periodene i årshjulet.'],
       ['Meg', 'Her gir eller trekker du samtykke for gutten din.'],
-      ['Mer', 'Egentrening, spillmodellen og utviklingsplanen.'],
+      ['Mer', 'Egentrening, treningsbanken, spillmodellen, utviklingsplanen og sesongen 2026.'],
       hjemskjerm
     ],
     trener: [
-      ['Hjem', 'Det du deler under «Del noe nytt», havner øverst her. Lim inn lenker fra TikTok, Instagram, YouTube, Vimeo eller en artikkel.'],
+      ['Hjem', 'Det du deler under «Del noe nytt», havner øverst i feeden. Lim inn lenker fra TikTok, Instagram, YouTube, Vimeo eller en artikkel.'],
       ['Denne uka og Kalender', 'Det samme som spillerne ser.'],
       ['Trener', 'Koder, logg fra øktene, annen belastning i dag, spillerne med mål og ukeplan, og vekstsoner.'],
-      ['Mer', 'Egentrening, spillmodell, utviklingsplan og Meg.'],
+      ['Mer', 'Egentrening, treningsbank, spillmodell, utviklingsplan, sesongen 2026 og Meg.'],
       ['Forhåndsvisning', 'På Trener-fanen kan du se siden slik spillerne og foreldrene ser den.']
     ]
   }[S.profil.role] || [];
-  return '<details class="kort forklaring"><summary><span class="forklaring-banner"><img src="img/lag-samling.jpg" alt="">'
+  return '<details class="kort forklaring"><summary><span class="forklaring-banner"><span class="forklaring-ikon">' + IKON.lyspaere + '</span>'
     + '<span class="forklaring-tittel"><b>Slik bruker du appen</b><small>Trykk for en rask forklaring</small></span>'
     + '<span class="forklaring-pil" aria-hidden="true"></span></span></summary>'
     + '<ul class="forklaring-liste">' + punkter.map(([navn, tekst]) => '<li><strong>' + esc(navn) + '</strong><span>' + esc(tekst) + '</span></li>').join('') + '</ul></details>';
@@ -1430,31 +1456,48 @@ function delSkjema() {
     + skjemafeil() + '<button class="knapp" type="submit">Del med laget</button></form></details>';
 }
 
-/* Hjem er en feed med det trenerne deler, med forklaring på appen øverst. */
+/* Hjem er feeden med det trenerne deler, med neste økt og forklaringen på appen øverst. */
 function visHjem() {
   const fornavn = String(S.profil.full_name || '').trim().split(/\s+/)[0] || '';
-  let html = '<div class="overskrift"><p class="overlinje">Kolbotn G2011 · TG1</p><h1>' + (fornavn ? 'Hei, ' + esc(fornavn) + '!' : 'Hjem') + '</h1></div>'
-    + samtaleKort()
-    + appForklaring();
+  const p = periodeFor(S.perioder, idagStr());
+  const iDag = p && p.start_date <= idagStr() && idagStr() <= p.end_date;
+  const meta = dagInfo(new Date().toISOString()).lang + (iDag ? ' · ' + periodeNavn(p).kort + ' ' + periodeNavn(p).navn : '');
+  let html = '<header class="sidehode hjem-hode"><h1>' + (fornavn ? 'Hei, ' + esc(fornavn) : 'Hjem') + '</h1>'
+    + '<p class="sidehode-meta">' + esc(meta) + '</p></header>'
+    + tavle(nesteOkt(), false)
+    + samtaleKort();
+  if (personligVisning()) html += loggPaaminnelse();
+  html += appForklaring();
+  html += '<section class="uke feed-seksjon"><h2>Fra trenerne</h2>';
   if (S.profil.role === 'trener') html += delSkjema();
-  if (!S.inspirasjon.length) {
-    return html + '<section class="kort tomt"><p class="dempet">Her kommer videoer, innlegg og artikler trenerne deler med laget.</p></section>';
-  }
-  return html + '<div class="feed">' + S.inspirasjon.map(feedKort).join('') + '</div>';
+  html += S.inspirasjon.length
+    ? '<div class="feed">' + S.inspirasjon.map(feedKort).join('') + '</div>'
+    : '<section class="kort tomt"><p>Her kommer videoer, innlegg og artikler trenerne deler med laget.</p></section>';
+  return html + '</section>';
 }
 
 function visMer() {
-  const bokser = [
-    ['egentrening', 'Egentrening', 'Programmer du kan gjøre selv: ball, sprint og styrke.', IKON.vekt],
-    ['treningsbank', 'Treningsbank', 'Øvelsene vi bruker på trening.', IKON.liste],
-    ['spillmodell', 'Spillmodell', 'Hvordan vi spiller med og uten ball.', IKON.bane],
-    ['plan', 'Utviklingsplan 2027', 'Planen for neste sesong.', IKON.tavle]
+  const ovelserN = ovelser().length;
+  const demoer = new Set();
+  for (const p of S.programmer) {
+    for (const linje of String(p.body || '').split('\n')) {
+      const m = linje.trim().match(DEMO_RE);
+      if (m && m[1] !== 'fargerop') demoer.add(m[1]);
+    }
+  }
+  const rader = [
+    ['egentrening', 'Egentrening', S.programmer.length + ' programmer' + (demoer.size ? ' · ' + demoer.size + ' øvelser i 3D' : ''), MENY_FIGUR.egentrening],
+    ['treningsbank', 'Treningsbank', (ovelserN ? ovelserN + ' øvelser' : 'Øvelsene') + ' vi bruker på trening', MENY_FIGUR.treningsbank],
+    ['spillmodell', 'Spillmodell', 'Formasjonen og prinsippene våre med og uten ball', MENY_FIGUR.spillmodell],
+    ['plan', 'Utviklingsplan 2027', 'Årshjulet fra P4 til sommeren', MENY_FIGUR.plan],
+    ['sesong', 'Sesongen 2026', 'Seriegull, gull i OBOS Cup og fire pallplasser til', MENY_FIGUR.sesong]
   ];
-  if (S.profil.role === 'trener') bokser.push(['meg', 'Meg', 'Brukernavn, passord og logg ut.', IKON.person]);
-  return '<div class="overskrift"><h1>Mer</h1></div><div class="bokser">'
-    + bokser.map(([rute, navn, tekst, ikon]) => '<a class="boks" href="#/' + rute + '"><span class="boks-ikon">' + ikon + '</span>'
-      + '<span class="boks-navn">' + esc(navn) + '</span><span class="boks-tekst">' + esc(tekst) + '</span></a>').join('')
-    + '</div>';
+  if (S.profil.role !== 'trener' && aktiveSamtaler().length) rader.splice(2, 0, ['samtale', 'Spillersamtale', 'Book tid eller se tiden din', MENY_FIGUR.samtale]);
+  if (S.profil.role === 'trener') rader.push(['meg', 'Meg', 'Brukernavn, passord og logg ut', MENY_FIGUR.meg]);
+  return '<header class="sidehode"><h1>Mer</h1></header><nav class="meny-liste" aria-label="Mer">'
+    + rader.map(([rute, navn, tekst, figur]) => '<a class="meny-rad" href="#/' + rute + '"><span class="meny-figur">' + figur + '</span>'
+      + '<span class="meny-tekst"><b>' + esc(navn) + '</b><span>' + esc(tekst) + '</span></span><span class="chevron" aria-hidden="true"></span></a>').join('')
+    + '</nav>';
 }
 
 /* ---------- Spillersamtaler ---------- */
@@ -1544,7 +1587,7 @@ function samtaleKort() {
 function visSamtale() {
   if (S.profil.role === 'trener') return visSamtaleTrener();
   const forelder = S.profil.role === 'forelder';
-  const html = '<div class="overskrift"><p class="overlinje">Spillersamtale</p><h1>' + (forelder ? 'Samtale med treneren' : 'Book tid') + '</h1></div>';
+  const html = '<header class="sidehode"><h1>' + (forelder ? 'Samtale med treneren' : 'Book tid') + '</h1><p class="sidehode-meta">Spillersamtale</p></header>';
   if (S.samtaleFeil) return html + '<section class="kort tomt"><p>Fikk ikke hentet tidene. Last siden på nytt.</p></section>';
   const runder = aktiveSamtaler();
   if (!runder.length) return html + '<section class="kort tomt"><p>Det er ingen samtaler å booke akkurat nå.</p></section>';
@@ -1552,8 +1595,8 @@ function visSamtale() {
 }
 
 function samtaleInfo(r) {
-  return '<section class="kort"><p class="overlinje">' + esc(samtaleDag(r) + samtaleSted(r)) + '</p>'
-    + '<h2>' + esc(r.title) + '</h2>'
+  return '<section class="kort"><h2>' + esc(r.title) + '</h2>'
+    + '<p class="sidehode-meta">' + esc(samtaleDag(r) + samtaleSted(r)) + '</p>'
     + (r.details ? '<p>' + esc(r.details) + '</p>' : '') + '</section>';
 }
 
@@ -1803,30 +1846,34 @@ async function bookSamtale(el) {
 function visEgentrening() {
   const id = ruteParam('id');
   if (id) return visProgram(id);
-  let html = '<div class="overskrift"><h1>Egentrening</h1><p class="dempet">Opplegg du kan gjøre på egen hånd eller med en makker. Trykk på et program for hele økta.</p></div>';
-  if (!S.programmer.length) return html + '<section class="kort tomt"><p class="dempet">Programmene kommer her.</p></section>';
-  for (const [kat, navn] of PROGRAM_GRUPPER) {
-    const liste = S.programmer.filter((p) => p.category === kat);
-    if (!liste.length) continue;
+  let html = '<header class="sidehode"><h1>Egentrening</h1><p class="sidehode-meta">Opplegg du kan gjøre alene eller med en makker. Trykk på et program for hele økta.</p></header>';
+  if (!S.programmer.length) return html + '<section class="kort tomt"><p>Programmene kommer her.</p></section>';
+  const grupper = PROGRAM_GRUPPER.filter(([k]) => S.programmer.some((p) => p.category === k));
+  const valgt = grupper.some(([k]) => k === UI.programFilter) ? UI.programFilter : 'alle';
+  html += '<div class="chips" role="group" aria-label="Vis programmer">'
+    + filterChip('program', 'alle', 'Alle', S.programmer.length, valgt)
+    + grupper.map(([k, navn]) => filterChip('program', k, navn, S.programmer.filter((p) => p.category === k).length, valgt)).join('') + '</div>';
+  for (const [kat, navn] of grupper) {
+    if (valgt !== 'alle' && valgt !== kat) continue;
     html += '<section class="uke"><h2>' + esc(navn) + '</h2><div class="programliste">'
-      + liste.map((p) => '<a class="program-boks" href="#/egentrening?id=' + esc(encodeURIComponent(p.id)) + '">'
-        + '<span class="program-meta">' + esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · ')) + '</span>'
-        + '<span class="program-navn">' + esc(p.title) + '</span>'
-        + (p.purpose ? '<span class="program-tekst">' + esc(p.purpose) + '</span>' : '')
-        + (/^\[3D:/m.test(p.body || '') ? '<span class="program-3d">Med 3D-demoer</span>' : '')
-        + '<span class="pil" aria-hidden="true">›</span></a>').join('')
-      + '</div></section>';
+      + S.programmer.filter((p) => p.category === kat).map(programBoks).join('') + '</div></section>';
   }
   return html;
 }
 
 function visProgram(id) {
   const p = S.programmer.find((x) => x.id === id);
-  if (!p) return '<div class="overskrift"><h1>Fant ikke programmet</h1></div><a class="knapp sekundar" href="#/egentrening">Til egentrening</a>';
+  if (!p) return '<header class="sidehode"><h1>Fant ikke programmet</h1></header><a class="knapp sekundar" href="#/egentrening">Til egentrening</a>';
   const gruppe = (PROGRAM_GRUPPER.find(([k]) => k === p.category) || [null, 'Annet'])[1];
-  return '<div class="overskrift"><p class="overlinje">Egentrening · ' + esc(gruppe) + '</p><h1>' + esc(p.title) + '</h1>'
-    + '<p class="dempet">' + esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · ')) + '</p></div>'
-    + (p.purpose ? '<section class="kort tips"><p class="overlinje">Hensikt</p><p>' + esc(p.purpose) + '</p></section>' : '')
+  const antall = antallDemoer(p.body);
+  const brikker = [];
+  if (p.minutes) brikker.push('<span class="info-brikke">' + IKON.klokke + p.minutes + ' min</span>');
+  brikker.push('<span class="info-brikke">' + esc(gruppe) + '</span>');
+  if (antall) brikker.push('<span class="info-brikke lys">' + IKON.spill + antall + (antall === 1 ? ' øvelse' : ' øvelser') + ' i 3D</span>');
+  return '<header class="program-hode">' + katMerke(p.category, true) + '<h1>' + esc(p.title) + '</h1>'
+    + '<div class="info-brikker">' + brikker.join('') + '</div>'
+    + (p.summary ? '<p class="sidehode-meta">' + esc(p.summary) + '</p>' : '') + '</header>'
+    + (p.purpose ? '<section class="kort tips"><h2>Hensikt</h2><p>' + esc(p.purpose) + '</p></section>' : '')
     + '<section class="kort tekst-md program">' + md(p.body) + '</section>'
     + '<a class="knapp sekundar" href="#/egentrening">Alle programmer</a>';
 }
@@ -1941,30 +1988,41 @@ function ovelser() {
   return liste.sort((a, b) => Number(a.nr) - Number(b.nr));
 }
 
+/* ---------- Treningsbank ---------- */
 function visTreningsbank() {
   const liste = ovelser();
   const nr = ruteParam('nr');
   if (nr) return visOvelse(liste, nr);
-  const html = '<div class="overskrift"><h1>Treningsbank</h1><p class="dempet">Øvelsene vi bruker på trening. Trykk på en øvelse for å se hvordan den gjøres.</p></div>';
-  if (!liste.length) return html + '<section class="kort tomt"><p class="dempet">Øvelsene kommer her.</p></section>';
-  return html + '<section class="uke"><div class="programliste">'
-    + liste.map((o) => '<a class="program-boks" href="#/treningsbank?nr=' + esc(o.nr) + '">'
-      + '<span class="program-meta">' + esc(['Øvelse ' + o.nr, o.type].filter(Boolean).join(' · ')) + '</span>'
-      + '<span class="program-navn">' + esc(o.navn) + '</span>'
-      + (o.ingress ? '<span class="program-tekst">' + esc(o.ingress.replace(/\s*\n\s*/g, ' ')) + '</span>' : '')
-      + '<span class="pil" aria-hidden="true">›</span></a>').join('')
-    + '</div></section>';
+  let html = '<header class="sidehode"><h1>Treningsbank</h1><p class="sidehode-meta">Øvelsene vi bruker på trening. Trykk på en øvelse for å se hvordan den gjøres.</p></header>';
+  if (!liste.length) return html + '<section class="kort tomt"><p>Øvelsene kommer her.</p></section>';
+  const typer = [...new Set(liste.map((o) => o.type).filter(Boolean))];
+  const valgt = typer.includes(UI.ovelseFilter) ? UI.ovelseFilter : 'alle';
+  if (typer.length > 1) {
+    html += '<div class="chips" role="group" aria-label="Vis øvelser">'
+      + filterChip('ovelse', 'alle', 'Alle', liste.length, valgt)
+      + typer.map((t) => filterChip('ovelse', t, t, liste.filter((o) => o.type === t).length, valgt)).join('') + '</div>';
+  }
+  const vist = valgt === 'alle' ? liste : liste.filter((o) => o.type === valgt);
+  return html + '<div class="ovelse-liste">' + vist.map((o) => '<a class="ovelse-rad" href="#/treningsbank?nr=' + esc(o.nr) + '">'
+    + '<span class="ovelse-nr" aria-hidden="true">' + esc(o.nr) + '</span>'
+    + '<span class="ovelse-tekst"><b><span class="skjult">Øvelse ' + esc(o.nr) + ': </span>' + esc(o.navn) + '</b>'
+    + '<span>' + (o.type ? '<em>' + esc(o.type) + '</em>' + (o.ingress || o.bane ? ' · ' : '') : '') + esc((o.ingress || o.bane || '').replace(/\s*\n\s*/g, ' ')) + '</span></span>'
+    + '<span class="chevron" aria-hidden="true"></span></a>').join('') + '</div>';
 }
 
 function visOvelse(liste, nr) {
   const o = liste.find((x) => x.nr === String(nr).padStart(2, '0'));
-  if (!o) return '<div class="overskrift"><h1>Fant ikke øvelsen</h1></div><a class="knapp sekundar" href="#/treningsbank">Til treningsbanken</a>';
+  if (!o) return '<header class="sidehode"><h1>Fant ikke øvelsen</h1></header><a class="knapp sekundar" href="#/treningsbank">Til treningsbanken</a>';
   const url = (o.video || o.lenke).match(/https?:\/\/[^\s)<>"]+/);
-  return '<div class="overskrift"><p class="overlinje">' + esc(['Treningsbank', 'Øvelse ' + o.nr, o.type].filter(Boolean).join(' · ')) + '</p>'
-    + '<h1>' + esc(o.navn) + '</h1>' + (o.bane ? '<p class="dempet">' + esc(o.bane) + '</p>' : '') + '</div>'
-    + (o.ingress ? '<section class="kort tips"><p class="overlinje">Dette trener vi</p><p>' + mdInline(esc(o.ingress.replace(/\s*\n\s*/g, ' '))) + '</p></section>' : '')
-    + (o.tekst ? '<section class="kort tekst-md program">' + md(o.tekst) + '</section>' : '')
-    + (url ? '<a class="knapp" href="' + esc(url[0]) + '" target="_blank" rel="noopener noreferrer">' + (o.video ? 'Se videoen' : 'Åpne lenken') + '</a>' : '')
+  const brikker = [];
+  if (o.type) brikker.push('<span class="info-brikke">' + esc(o.type) + '</span>');
+  if (o.bane) brikker.push('<span class="info-brikke">' + IKON.bane + esc(o.bane) + '</span>');
+  return '<header class="ovelse-hode"><span class="ovelse-nr" aria-hidden="true">' + esc(o.nr) + '</span>'
+    + '<h1><span class="skjult">Øvelse ' + esc(o.nr) + ': </span>' + esc(o.navn) + '</h1>'
+    + (brikker.length ? '<div class="info-brikker">' + brikker.join('') + '</div>' : '') + '</header>'
+    + (o.ingress ? '<section class="kort tips"><h2>Dette trener vi</h2><p>' + mdInline(esc(o.ingress.replace(/\s*\n\s*/g, ' '))) + '</p></section>' : '')
+    + (o.tekst ? '<section class="kort tekst-md program">' + tenkPa(md(o.tekst)) + '</section>' : '')
+    + (url ? '<a class="knapp" href="' + esc(url[0]) + '" target="_blank" rel="noopener noreferrer">' + IKON.spill + (o.video ? 'Se videoen' : 'Åpne lenken') + '</a>' : '')
     + '<a class="knapp sekundar" href="#/treningsbank">Alle øvelser</a>';
 }
 
@@ -2046,7 +2104,7 @@ function feedHode(kilde, tidspunkt) {
 
 /* Sider en beskjed i feeden kan lenke til. Samme mønster som i databasen. */
 const RUTE_RE = /^[a-z]+(\?[a-z0-9=&_.-]+)?$/;
-const RUTE_NAVN = { egentrening: 'Egentrening', treningsbank: 'Treningsbank', kalender: 'Kalender', uke: 'Denne uka', spillmodell: 'Spillmodell', plan: 'Utviklingsplan 2027', mer: 'Mer', meg: 'Meg', samtale: 'Spillersamtale' };
+const RUTE_NAVN = { egentrening: 'Egentrening', treningsbank: 'Treningsbank', kalender: 'Kalender', uke: 'Denne uka', spillmodell: 'Spillmodell', plan: 'Utviklingsplan 2027', mer: 'Mer', meg: 'Meg', samtale: 'Spillersamtale', sesong: 'Sesongen 2026' };
 
 /* Beskjed fra trenerne: bilde, tekst og en knapp til en side i appen. */
 function beskjedKort(i) {
@@ -2111,7 +2169,7 @@ function feedKort(i) {
   const k = kildeFor(i.url);
   const lenke = ' href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer"';
   const plakat = (k.bilde ? '<img src="' + esc(k.bilde) + '" alt="" loading="lazy">'
-    : '<span class="feed-plakat"><b>' + esc(k.navn) + '</b><span>' + esc(i.title) + '</span></span>')
+    : '<span class="feed-plakat"><span>' + esc(i.title) + '</span></span>')
     + '<span class="spill" aria-hidden="true"></span>';
   let media = '';
   if (k.innbygg) {
@@ -2363,9 +2421,8 @@ function visHendelse() {
 
 function visLogg() {
   const h = S.hendelser.find((x) => x.id === ruteParam('okt'));
-  let html = '<div class="overskrift"><p class="overlinje">Logg økta</p>'
-    + '<h1>' + (h ? esc(dagInfo(h.starts_at).lang) : 'Fant ikke økta') + '</h1>'
-    + (h ? '<p class="dempet">' + esc(h.title + ' · ' + tidTekst(h)) + '</p>' : '') + '</div>';
+  let html = '<header class="sidehode"><h1>' + (h ? 'Logg økta' : 'Fant ikke økta') + '</h1>'
+    + (h ? '<p class="sidehode-meta">' + esc(dagInfo(h.starts_at).lang + ' · ' + h.title + ' · ' + tidTekst(h)) + '</p>' : '') + '</header>';
   if (!h) return html + '<a class="knapp sekundar" href="#/meg">Til mine økter</a>';
   if (!harSamtykke(S.profil.player_id)) {
     return html + '<section class="kort tomt"><p>Foresatte må gi samtykke før du kan logge økter.</p>'
@@ -3344,6 +3401,16 @@ async function vedKlikk(e) {
   } else if (h === 'fase') {
     UI.fase = el.dataset.navn;
     tegn();
+  } else if (h === 'filter') {
+    if (el.dataset.gruppe === 'program') UI.programFilter = el.dataset.verdi;
+    else UI.ovelseFilter = el.dataset.verdi;
+    UI.animerListe = true;
+    tegn();
+  } else if (h === 'formasjon') {
+    UI.formasjon = el.dataset.id;
+    byttFormasjon(el.closest('.brett-kort'), el.dataset.id);
+  } else if (h === 'spill-fase') {
+    spillFase(el.closest('.fase-kort'), bevegelse());
   } else if (h === 'spill') {
     const i = S.inspirasjon.find((x) => x.id === el.dataset.id);
     const k = i && kildeFor(i.url);
@@ -3611,6 +3678,708 @@ function visOppdatering() {
   if (bevegelse()) gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.35, ease: 'power3.out', clearProps: 'opacity,visibility,transform' });
 }
 
+/* Ikon i én felles strek (1,8 px, runde ender). */
+function ikon(sti) {
+  return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sti + '</svg>';
+}
+
+/* «Ola Nordmann» → «ON» */
+function initialer(navn) {
+  const deler = String(navn || '').trim().split(/\s+/).filter(Boolean);
+  if (!deler.length) return '?';
+  return (deler[0][0] + (deler.length > 1 ? deler[deler.length - 1][0] : '')).toUpperCase();
+}
+
+function lasteskjerm() {
+  return '<div class="lasteskjerm" role="status"><img src="img/kolbotn-logo.png" alt="" width="62" height="75">'
+    + '<span class="stripebar" aria-hidden="true"></span><p>Laster</p></div>';
+}
+
+/* ---------- Stripetelleren ----------
+ * Antall og fremdrift tegnet som de loddrette stripene i Kolbotn-skjoldet. Hver stripe er én økt
+ * (eller én dag). pa = gjennomført/logget, bom = ikke logget, naa = neste eller pågår,
+ * fram = kommer, avlyst = avlyst.
+ */
+function stripeteller(tilstander, etikett, lav) {
+  return '<div class="stripeteller' + (lav ? ' lav' : '') + '"'
+    + (etikett ? ' role="img" aria-label="' + esc(etikett) + '"' : ' aria-hidden="true"') + '>'
+    + tilstander.map((t) => '<span' + (t ? ' class="' + t + '"' : '') + '></span>').join('') + '</div>';
+}
+
+function stripeForklaring(typer) {
+  const navn = { pa: 'Logget', bom: 'Ikke logget', fram: 'Kommer', avlyst: 'Avlyst', spilt: 'Spilt' };
+  return '<p class="stripe-forklaring">' + typer.map((t) => '<span><i class="' + (t === 'spilt' ? 'pa' : t) + '"></i>' + navn[t] + '</span>').join('') + '</p>';
+}
+
+/* Lagets økter, kamper og cuper i en periode, i rekkefølge. */
+function okterIPeriode(p) {
+  return S.hendelser.filter((h) => {
+    if (!LOGG_TYPER.includes(h.kind)) return false;
+    const dag = osloDatoStr(new Date(h.starts_at));
+    return h.period_id === p.id || (dag >= p.start_date && dag <= p.end_date);
+  }).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+}
+
+/* Stripene for en periode. Personlig: logget eller ikke logget for de øktene som er spilt. */
+function periodeStriper(p, personlig) {
+  const okter = okterIPeriode(p);
+  const naa = Date.now();
+  let nesteMerket = false;
+  const tilstander = okter.map((h) => {
+    if (h.status === 'avlyst') return 'avlyst';
+    const start = new Date(h.starts_at).getTime();
+    const ferdig = sluttTid(h).getTime() < naa;
+    if (start <= naa && !ferdig) return 'naa';
+    if (ferdig) return personlig ? (loggFor(h.id) ? 'pa' : 'bom') : 'pa';
+    if (!nesteMerket) {
+      nesteMerket = true;
+      return 'naa';
+    }
+    return 'fram';
+  });
+  const spilt = okter.filter((h) => h.status !== 'avlyst' && sluttTid(h).getTime() < naa);
+  return { okter, tilstander, spilt, logget: spilt.filter((h) => loggFor(h.id)).length };
+}
+
+function personligVisning() {
+  return S.profil.role === 'spiller' && harSamtykke(S.profil.player_id);
+}
+
+/* ---------- Neste økt: tavla ---------- */
+function nesteOkt() {
+  const naa = new Date();
+  return S.hendelser.find((h) => sluttTid(h) >= naa && h.status !== 'avlyst') || null;
+}
+
+function nedtellingTekst(h) {
+  const naa = Date.now();
+  const start = new Date(h.starts_at).getTime();
+  const slutt = sluttTid(h).getTime();
+  if (naa >= start && naa <= slutt) return { tekst: 'Pågår nå', live: true };
+  if (start < naa) return { tekst: 'Ferdig', live: false };
+  const min = Math.max(1, Math.round((start - naa) / 60000));
+  if (min < 60) return { tekst: 'Om ' + min + ' min', live: false };
+  const timer = Math.floor(min / 60);
+  if (timer < 24) {
+    const rest = min % 60;
+    return { tekst: 'Om ' + timer + ' t' + (rest ? ' ' + rest + ' min' : ''), live: false };
+  }
+  const dager = Math.round((datoFraStr(osloDatoStr(new Date(start))) - datoFraStr(idagStr())) / DAG_MS);
+  return { tekst: dager <= 1 ? 'I morgen' : 'Om ' + dager + ' dager', live: false };
+}
+
+function nedtelling(h) {
+  const n = nedtellingTekst(h);
+  return '<span class="nedtelling' + (n.live ? ' live' : '') + '" data-okt="' + esc(h.id) + '">'
+    + '<span class="prikk" aria-hidden="true"></span><span class="nt-tekst">' + esc(n.tekst) + '</span></span>';
+}
+
+/* Nedtellingen oppdateres hvert halve minutt mens siden er synlig. */
+function oppdaterNedtellinger() {
+  document.querySelectorAll('.nedtelling[data-okt]').forEach((el) => {
+    const h = S.hendelser.find((x) => x.id === el.dataset.okt);
+    if (!h) return;
+    const n = nedtellingTekst(h);
+    const t = el.querySelector('.nt-tekst');
+    if (t && t.textContent !== n.tekst) t.textContent = n.tekst;
+    el.classList.toggle('live', n.live);
+  });
+}
+
+function dagTekst(tidspunkt) {
+  const dag = osloDatoStr(new Date(tidspunkt));
+  const d = dagInfo(tidspunkt);
+  if (dag === idagStr()) return 'I dag · ' + d.lang.toLowerCase();
+  if (dag === osloDatoStr(new Date(Date.now() + DAG_MS))) return 'I morgen · ' + d.lang.toLowerCase();
+  return d.lang;
+}
+
+/* Tema, hvorfor og opplegg for en økt (oppmøte og sted står allerede på tavla). */
+function oktDetaljer(h) {
+  const rader = [];
+  if (h.theme) rader.push(faktaRad(IKON.tema, 'Tema', '<span>' + esc(h.theme) + '</span>'));
+  if (h.why) rader.push(faktaRad(IKON.hvorfor, 'Hvorfor', '<span>' + esc(h.why) + '</span>'));
+  if (h.details) rader.push(faktaRad(IKON.info, 'Opplegg', '<div class="tekst-md">' + oppleggHtml(h.details) + '</div>'));
+  return rader;
+}
+
+/* Neste økt som en resultattavle: stor tid, dag, sted og nedtelling. Kort på Hjem, hel på Denne uka. */
+function tavle(h, hel) {
+  if (!h) {
+    return '<section class="tavle tom"><div class="tavle-hode"><h2>Neste økt</h2></div>'
+      + '<p class="tavle-tid"><span class="siffer">Ikke lagt inn</span></p>'
+      + '<p class="dempet liten">Treninger og kamper kommer her når tidene er klare.</p></section>';
+  }
+  const kamp = h.kind === 'kamp' || h.kind === 'cup';
+  const fakta = [];
+  if (h.meet_at) fakta.push('<li>' + IKON.klokke + 'Oppmøte ' + esc(klokke(h.meet_at)) + '</li>');
+  if (h.location) fakta.push('<li>' + IKON.sted + esc(h.location) + '</li>');
+  if (h.opponent) fakta.push('<li>' + IKON.motstander + esc(h.opponent) + '</li>');
+  const kropp = '<div class="tavle-hode"><h2>' + (kamp ? 'Neste kamp' : 'Neste økt') + '</h2>' + nedtelling(h) + '</div>'
+    + '<p class="tavle-dag">' + esc(dagTekst(h.starts_at)) + '</p>'
+    + '<p class="tavle-tid"><span class="siffer">' + esc(klokke(h.starts_at)) + '</span>'
+    + (h.ends_at ? '<span class="slutt">–' + esc(klokke(h.ends_at)) + '</span>' : '') + '</p>'
+    + '<p class="tavle-navn">' + esc(h.title) + merkelapp(h) + '</p>'
+    + (fakta.length ? '<ul class="tavle-fakta">' + fakta.join('') + '</ul>' : '');
+  if (!hel) {
+    return '<a class="tavle" href="#/uke">' + kropp
+      + '<span class="tavle-videre">' + (h.theme || h.details ? 'Se opplegget og resten av uka' : 'Se resten av uka') + '<span class="chevron" aria-hidden="true"></span></span></a>';
+  }
+  const detaljer = oktDetaljer(h);
+  return '<section class="tavle">' + kropp
+    + (detaljer.length ? '<div class="fakta">' + detaljer.join('') + '</div>' : '')
+    + (erTrener() ? endreLenke(h) : '') + '</section>';
+}
+
+/* ---------- Ukestripe ---------- */
+function ukestripe(mandag) {
+  const idag = idagStr();
+  const naa = new Date();
+  let html = '<div class="ukestripe" role="list" aria-label="Dagene i uka">';
+  for (let i = 0; i < 7; i++) {
+    const dag = new Date(mandag.getTime() + i * DAG_MS);
+    const ds = dag.toISOString().slice(0, 10);
+    const okter = S.hendelser.filter((h) => osloDatoStr(new Date(h.starts_at)) === ds);
+    const aktive = okter.filter((h) => h.status !== 'avlyst');
+    const kl = ['ukedag'];
+    if (aktive.length) kl.push('okt');
+    else if (okter.length) kl.push('avlyst');
+    if (ds === idag) kl.push('idag');
+    else if (ds < idag) kl.push('forbi');
+    if (aktive.length && aktive.every((h) => sluttTid(h) < naa)) kl.push('ferdig');
+    const beskrivelse = UKEDAG_LANG[i] + ' ' + dag.getUTCDate() + '. ' + MND[dag.getUTCMonth()] + ': '
+      + (aktive.length ? aktive.map((h) => h.title + ' ' + klokke(h.starts_at)).join(', ') : (okter.length ? 'avlyst' : 'ingenting'));
+    html += '<div class="' + kl.join(' ') + '" role="listitem" aria-label="' + esc(beskrivelse) + '">'
+      + '<small>' + esc(UKEDAG_KORT[i]) + '</small><b>' + dag.getUTCDate() + '</b><i></i></div>';
+  }
+  return html + '</div>';
+}
+
+/* ---------- Perioden med stripeteller ---------- */
+function periodeKort(p, medLenke) {
+  const pn = periodeNavn(p);
+  const personlig = personligVisning();
+  const { okter, tilstander, spilt, logget } = periodeStriper(p, personlig);
+  const planlagt = okter.filter((h) => h.status !== 'avlyst').length;
+  let setning = '';
+  if (personlig && spilt.length) setning = 'Du har logget <b>' + logget + '</b> av <b>' + spilt.length + '</b> økter så langt';
+  else if (planlagt) setning = '<b>' + spilt.length + '</b> av <b>' + planlagt + '</b> økter er spilt';
+  const typer = personlig ? ['pa', 'bom', 'fram'] : ['spilt', 'fram'];
+  if (okter.some((h) => h.status === 'avlyst')) typer.push('avlyst');
+  return '<section class="kort periode-kort"><h2>' + esc(pn.kort + ' · ' + pn.navn) + '</h2>'
+    + '<p class="sidehode-meta">' + esc(periodeTekst(p)) + '</p>'
+    + (p.focus ? '<p class="periode-fokus">' + esc(p.focus) + '</p>' : '')
+    + (okter.length
+      ? stripeteller(tilstander, (personlig ? 'Logget ' + logget + ' av ' + spilt.length : spilt.length + ' av ' + planlagt + ' økter spilt') + ' i ' + pn.kort)
+        + (setning ? '<p class="stor-setning">' + setning + '</p>' : '') + stripeForklaring(typer)
+      : '')
+    + (medLenke ? '<a class="lenkeknapp" href="#/kalender">Se perioden i kalenderen</a>' : '') + '</section>';
+}
+
+/* ---------- Innlogging ---------- */
+/* Kveldslys over Sofiemyr: to lyskjegler og banelinjene i perspektiv. Bare tegning, ingen bilder. */
+function inngangLys() {
+  return '<div class="inngang-lys" aria-hidden="true"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">'
+    + '<defs><radialGradient id="lyskjegle" cx="0.5" cy="0" r="1" fx="0.5" fy="0">'
+    + '<stop offset="0" stop-color="#9ED2FF" stop-opacity="0.42"/><stop offset="0.55" stop-color="#1B6FC4" stop-opacity="0.1"/><stop offset="1" stop-color="#1B6FC4" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="lyskilde"><stop offset="0" stop-color="#F4F9FF"/><stop offset="0.35" stop-color="#9ED2FF" stop-opacity="0.5"/><stop offset="1" stop-color="#1B6FC4" stop-opacity="0"/></radialGradient></defs>'
+    + '<path class="kjegle" d="M52 18 L-160 560 L250 560 Z"/><path class="kjegle" d="M348 18 L150 560 L560 560 Z"/>'
+    + '<circle cx="52" cy="18" r="34" fill="url(#lyskilde)"/><circle cx="348" cy="18" r="34" fill="url(#lyskilde)"/>'
+    + '<g class="banelinje"><path d="M60 520 L340 520 L620 820 L-220 820 Z"/><path d="M-12 660 L412 660"/>'
+    + '<ellipse cx="200" cy="660" rx="96" ry="30"/><path d="M150 520 L156 548 L244 548 L250 520"/></g>'
+    + '</svg></div>';
+}
+
+/* ---------- Meg ---------- */
+/* Fargen til en belastning 1–10: rolig blått til hardt rødt, samme skala som i loggen. */
+const RPE_FARGE = ['#8FD8E8', '#86CFF0', '#7CC4FF', '#8FC9E8', '#B9D88F', '#DDD877', '#F6C768', '#FBA968', '#FF9378', '#FF7E7E'];
+
+function rpeFarge(n) {
+  return RPE_FARGE[Math.min(10, Math.max(1, Math.round(n))) - 1];
+}
+
+/* Perioden så langt, med egne tall i en setning og stripene for loggede økter. */
+function megPeriode() {
+  const p = periodeFor(S.perioder, idagStr());
+  if (!p || p.start_date > idagStr()) return '';
+  const pn = periodeNavn(p);
+  const { tilstander, spilt, logget } = periodeStriper(p, true);
+  if (!tilstander.length) return '';
+  const ids = new Set(okterIPeriode(p).map((h) => h.id));
+  const logger = S.logger.filter((l) => ids.has(l.event_id));
+  const minutter = logger.reduce((sum, l) => sum + (l.minutes || 0), 0);
+  const smerter = logger.filter((l) => l.pain !== 'nei').length;
+  const deler = [];
+  if (logger.length) deler.push('snitt belastning ' + desimal(snitt(logger.map((l) => l.rpe))));
+  if (minutter) deler.push(minutter + ' minutter');
+  if (logger.length) deler.push(smerter ? 'smerter etter ' + smerter + (smerter === 1 ? ' økt' : ' økter') : 'ingen smerter');
+  return '<section class="kort periode-kort"><h2>' + esc(pn.kort + ' så langt') + '</h2>'
+    + '<p class="stor-setning">' + (spilt.length ? 'Du har logget <b>' + logget + '</b> av <b>' + spilt.length + '</b> økter' : 'Første økt i perioden er ikke spilt ennå') + '</p>'
+    + stripeteller(tilstander, 'Logget ' + logget + ' av ' + spilt.length + ' økter i ' + pn.kort)
+    + stripeForklaring(['pa', 'bom', 'fram'])
+    + (deler.length ? '<p class="dempet liten">' + esc(stor(deler.join(' · '))) + '</p>' : '') + '</section>';
+}
+
+/* Belastning per økt (1–10) for de siste loggede øktene, som søyler. */
+function megBelastning() {
+  const rader = S.logger
+    .map((l) => ({ l, h: S.hendelser.find((x) => x.id === l.event_id) }))
+    .filter((x) => x.h)
+    .sort((a, b) => new Date(a.h.starts_at) - new Date(b.h.starts_at))
+    .slice(-8);
+  if (rader.length < 2) {
+    return '<section class="kort"><h2>Belastning per økt</h2><p class="dempet">Etter to loggede økter ser du belastningen din her, økt for økt.</p></section>';
+  }
+  return '<section class="kort graf-kort"><h2>Belastning per økt</h2>'
+    + belastningGraf(rader.map((x) => ({ dag: dagInfo(x.h.starts_at), rpe: x.l.rpe, min: x.l.minutes })))
+    + '<p class="dempet liten">Hvor hard økta var for deg, fra 1 (veldig lett) til 10 (maks). Trenerne bruker det til å justere mengden.</p></section>';
+}
+
+function belastningGraf(rader) {
+  const B = 320;
+  const H = 176;
+  const topp = 22;
+  const bunn = 136;
+  const venstre = 6;
+  const hoyre = 300;
+  const steg = (hoyre - venstre) / rader.length;
+  const bredde = Math.min(26, steg * 0.56);
+  const y = (v) => bunn - (v / 10) * (bunn - topp);
+  let svg = '<svg class="graf" viewBox="0 0 ' + B + ' ' + H + '" role="img" aria-label="'
+    + esc('Belastning per økt: ' + rader.map((r) => r.dag.kort + ' ' + r.dag.dato + ' ' + r.rpe).join(', ')) + '">'
+    + '<line class="rutenett" x1="' + venstre + '" x2="' + hoyre + '" y1="' + y(5) + '" y2="' + y(5) + '"/>'
+    + '<line class="rutenett" x1="' + venstre + '" x2="' + hoyre + '" y1="' + y(10) + '" y2="' + y(10) + '"/>'
+    + '<text x="' + (hoyre + 6) + '" y="' + (y(10) + 4) + '">10</text><text x="' + (hoyre + 6) + '" y="' + (y(5) + 4) + '">5</text>'
+    + '<line class="akse" x1="' + venstre + '" x2="' + hoyre + '" y1="' + bunn + '" y2="' + bunn + '"/>';
+  rader.forEach((r, i) => {
+    const x = venstre + steg * i + steg / 2;
+    const h = Math.max(4, bunn - y(r.rpe));
+    svg += '<rect class="soyle" x="' + (x - bredde / 2).toFixed(1) + '" y="' + (bunn - h).toFixed(1) + '" width="' + bredde.toFixed(1) + '" height="' + h.toFixed(1)
+      + '" rx="5" fill="' + rpeFarge(r.rpe) + '"/>'
+      + '<text class="verdi" x="' + x.toFixed(1) + '" y="' + (bunn - h - 7).toFixed(1) + '" text-anchor="middle">' + r.rpe + '</text>'
+      + '<text x="' + x.toFixed(1) + '" y="' + (bunn + 17) + '" text-anchor="middle">' + esc(r.dag.kort) + '</text>'
+      + '<text x="' + x.toFixed(1) + '" y="' + (bunn + 31) + '" text-anchor="middle">' + esc(r.dag.dato) + '</text>';
+  });
+  return svg + '</svg>';
+}
+
+/* Høyden over tid: linje med punkter, eldste til venstre. */
+function hoydeGraf(hoyder) {
+  const B = 320;
+  const H = 150;
+  const topp = 22;
+  const bunn = 112;
+  const venstre = 14;
+  const hoyre = 306;
+  const verdier = hoyder.map((h) => Number(h.height_cm));
+  const min = Math.floor(Math.min(...verdier) - 0.5);
+  const maks = Math.ceil(Math.max(...verdier) + 0.5);
+  const x = (i) => venstre + (hoyder.length === 1 ? (hoyre - venstre) / 2 : (i * (hoyre - venstre)) / (hoyder.length - 1));
+  const y = (v) => bunn - ((v - min) / Math.max(1, maks - min)) * (bunn - topp);
+  const pts = hoyder.map((h, i) => [x(i), y(Number(h.height_cm))]);
+  const linje = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const flate = linje + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + bunn + ' L' + pts[0][0].toFixed(1) + ' ' + bunn + ' Z';
+  let svg = '<svg class="graf" viewBox="0 0 ' + B + ' ' + H + '" role="img" aria-label="'
+    + esc('Høyde over tid: ' + hoyder.map((h) => datoUtenAar(h.measured_on) + ' ' + cm(h.height_cm) + ' cm').join(', ')) + '">'
+    + '<defs><linearGradient id="hoydeflate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC4FF" stop-opacity="0.32"/><stop offset="1" stop-color="#7CC4FF" stop-opacity="0"/></linearGradient></defs>'
+    + '<line class="akse" x1="' + venstre + '" x2="' + hoyre + '" y1="' + bunn + '" y2="' + bunn + '"/>'
+    + '<path class="flate-hoyde" d="' + flate + '"/><path class="linje-hoyde" d="' + linje + '"/>';
+  pts.forEach((p, i) => {
+    const siste = i === pts.length - 1;
+    svg += '<circle class="punkt' + (siste ? ' siste' : '') + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (siste ? 5.5 : 4) + '"/>'
+      + '<text x="' + p[0].toFixed(1) + '" y="' + (bunn + 18) + '" text-anchor="middle">' + esc(MND_KORT[datoFraStr(hoyder[i].measured_on).getUTCMonth()]) + '</text>';
+    if (i === 0 || siste) {
+      svg += '<text class="verdi" x="' + p[0].toFixed(1) + '" y="' + (p[1] - 11).toFixed(1) + '" text-anchor="' + (i === 0 ? 'start' : 'end') + '">' + esc(cm(hoyder[i].height_cm)) + '</text>';
+    }
+  });
+  return svg + '</svg>';
+}
+
+/* ---------- Mer ---------- */
+function antallDemoer(tekst) {
+  const ider = new Set();
+  for (const linje of String(tekst || '').split('\n')) {
+    const m = linje.trim().match(DEMO_RE);
+    if (m && m[1] !== 'fargerop') ider.add(m[1]);
+  }
+  return ider.size;
+}
+
+/* Små tegninger til hver rad på Mer, tegnet i samme strek som banelinjene. */
+const MENY_FIGUR = {
+  egentrening: '<svg viewBox="0 0 96 76" aria-hidden="true"><path d="M8 62h80" stroke="rgba(236,244,240,.35)" stroke-width="2"/>'
+    + '<path d="M70 62l5-12 5 12z" fill="#F6C768"/><path d="M14 62l5-12 5 12z" fill="#F6C768" opacity=".6"/>'
+    + '<g fill="none" stroke="#7CC4FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M44 26l-4 15 9 7 3 13"/><path d="M40 41l-9 6-6 9"/><path d="M45 29l10 6 8-3"/><path d="M44 29l-9 3-5 7"/></g>'
+    + '<circle cx="48" cy="17" r="5.5" fill="#7CC4FF"/></svg>',
+  treningsbank: '<svg viewBox="0 0 96 76" aria-hidden="true"><g font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="40" fill="none" stroke-width="1.5">'
+    + '<text x="12" y="48" stroke="rgba(124,196,255,.45)">01</text><text x="40" y="64" stroke="#7CC4FF">17</text></g></svg>',
+  spillmodell: '<svg viewBox="0 0 96 76" aria-hidden="true"><rect x="10" y="6" width="76" height="64" rx="4" fill="#0F3324" stroke="rgba(236,244,240,.5)" stroke-width="1.5"/>'
+    + '<path d="M10 38h76" stroke="rgba(236,244,240,.5)" stroke-width="1.5"/><circle cx="48" cy="38" r="8" fill="none" stroke="rgba(236,244,240,.5)" stroke-width="1.5"/>'
+    + '<g fill="#F4F9FF">' + [[48, 64], [24, 54], [40, 56], [56, 56], [72, 54], [48, 44], [34, 40], [62, 40], [26, 22], [48, 18], [70, 22]]
+      .map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3.4"/>').join('') + '</g></svg>',
+  plan: '<svg viewBox="0 0 96 76" aria-hidden="true"><g>' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => '<rect x="' + (12 + i * 9.5) + '" y="' + (16 + (i === 0 ? 0 : 0)) + '" width="6" height="44" rx="2" fill="'
+    + (i === 0 ? '#7CC4FF' : i < 3 ? 'rgba(124,196,255,.45)' : 'rgba(27,111,196,.45)') + '"/>').join('') + '</g></svg>',
+  sesong: '<svg viewBox="0 0 96 76" aria-hidden="true"><path d="M38 6l10 22M58 6L48 28" stroke="#1B6FC4" stroke-width="8"/>'
+    + '<circle cx="48" cy="44" r="20" fill="#E7B64B"/><circle cx="48" cy="44" r="14" fill="none" stroke="#FFF1C2" stroke-width="2" opacity=".7"/>'
+    + '<path d="M48 35l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L48 49.3l-5.6 2.9 1.1-6.2-4.5-4.4 6.2-.9z" fill="#FFF1C2"/></svg>',
+  samtale: '<svg viewBox="0 0 96 76" aria-hidden="true"><rect x="16" y="14" width="44" height="30" rx="10" fill="rgba(124,196,255,.25)" stroke="#7CC4FF" stroke-width="2"/>'
+    + '<rect x="38" y="32" width="44" height="30" rx="10" fill="#7CC4FF"/></svg>',
+  meg: '<svg viewBox="0 0 96 76" aria-hidden="true"><path d="M30 14h36l12 10-7 9-5-4v37H30V29l-5 4-7-9z" fill="#1B6FC4"/>'
+    + '<g fill="#F4F9FF">' + [34, 43, 52, 61].map((x) => '<rect x="' + x + '" y="16" width="4" height="50"/>').join('') + '</g></svg>'
+};
+
+/* ---------- Egentrening ---------- */
+const KAT_IKON = { ball: 'ball', sprint: 'lyn', styrke: 'vekt', annet: 'balanse' };
+
+function katMerke(kat, stor) {
+  const k = KAT_IKON[kat] ? kat : 'annet';
+  return '<span class="kat-merke kat-' + k + (stor ? ' stor' : '') + '" aria-hidden="true">' + IKON[KAT_IKON[k]] + '</span>';
+}
+
+function filterChip(gruppe, verdi, navn, antall, valgt) {
+  return '<button type="button" class="chip" data-handling="filter" data-gruppe="' + gruppe + '" data-verdi="' + esc(verdi) + '" aria-pressed="' + (verdi === valgt) + '">'
+    + esc(navn) + (antall != null ? ' <span class="antall">' + antall + '</span>' : '') + '</button>';
+}
+
+function programBoks(p) {
+  const antall = antallDemoer(p.body);
+  return '<a class="program-boks" href="#/egentrening?id=' + esc(encodeURIComponent(p.id)) + '">' + katMerke(p.category)
+    + '<span class="program-innhold"><span class="program-navn">' + esc(p.title) + '</span>'
+    + '<span class="program-meta">' + esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · ')) + '</span>'
+    + (p.purpose ? '<span class="program-tekst">' + esc(p.purpose) + '</span>' : '') + '</span>'
+    + (antall ? '<span class="program-3d">' + antall + ' i 3D</span>' : '<span class="chevron" aria-hidden="true"></span>') + '</a>';
+}
+
+/* «Tenk på:» nederst i en øvelse blir en egen boks. */
+function tenkPa(html) {
+  return html.replace(/<p><strong>Tenk på:<\/strong>\s*([\s\S]*?)<\/p>/g,
+    (_, tekst) => '<div class="tenk-pa">' + IKON.lyspaere + '<p><strong>Tenk på</strong>' + tekst + '</p></div>');
+}
+
+/* ---------- Sesongen 2026 ----------
+ * Resultatene er offentlige (NFF, arrangørene og Oppegård Avis). Ingen spillernavn.
+ */
+const SESONG_2026 = {
+  serie: { navn: 'G15 1. divisjon B, avdeling 01', kamper: 22, seire: 17, uavgjort: 1, tap: 4, mal: '97–23', poeng: 52 },
+  cuper: [
+    ['gull', '1', 'OBOS Cup', '5 seire av 5, 20–5 i mål. Finale 6–0 mot Holmen på Vallhall 7. november.'],
+    ['solv', '2', 'Adidas Cup', 'Finale mot Varegg/Sandviken etter seier over KFUM, Hasle-Løren og Flint.'],
+    ['solv', '2', 'LUX Invite B2011, Sverige', '3 seire, 1 uavgjort og 2 tap. Finale mot Bærum.'],
+    ['bronse', '3', 'YES Cup, Milano', 'Bronsefinale 2–2 mot Syngenta, seier på straffer.'],
+    ['kvart', 'KF', 'Norway Cup', 'Kvartfinale i A-sluttspillet. 6 seire og 1 uavgjort, 24–4 i mål.'],
+    ['kvart', 'SF', 'Stjernecup, Hamar', 'Semifinale for elitelaget.']
+  ]
+};
+
+function visSesong() {
+  const s = SESONG_2026.serie;
+  return '<header class="sidehode"><h1>Sesongen 2026</h1><p class="sidehode-meta">Kolbotn G15 · G2011</p></header>'
+    + '<img class="bannerbilde" src="img/lag-feiring.jpg" alt="Laget feirer med pokalen">'
+    + '<section class="seriegull"><h2>Seriegull</h2><p>' + esc(s.navn) + '. Tittelen ble sikret med 8–0 borte mot Korsvoll 25. oktober.</p>'
+    + '<div class="seriegull-tall">'
+    + [[s.kamper, 'kamper'], [s.seire, 'seire'], [s.uavgjort, 'uavgjort'], [s.tap, 'tap'], [s.mal, 'mål'], [s.poeng, 'poeng']]
+      .map(([tall, navn]) => '<div><b>' + esc(String(tall)) + '</b><span>' + esc(navn) + '</span></div>').join('')
+    + '</div></section>'
+    + '<section class="uke"><h2>Cupene</h2><ul class="trofeliste">'
+    + SESONG_2026.cuper.map(([klasse, merke, navn, tekst]) => '<li><span class="medalje ' + klasse + '" aria-hidden="true">' + esc(merke) + '</span>'
+      + '<div><b>' + esc(navn) + ' · ' + esc({ gull: 'gull', solv: 'sølv', bronse: 'bronse' }[klasse] || (merke === 'KF' ? 'kvartfinale' : 'semifinale')) + '</b><span>' + esc(tekst) + '</span></div></li>').join('')
+    + '</ul></section>'
+    + '<p class="dempet liten">Kilder: NFF, arrangørene og Oppegård Avis.</p>';
+}
+
+/* ---------- Spillmodell: taktikkbrettet ----------
+ * Banen er 68 × 105 meter, tegnet i tidels meter (680 × 1050). Vi angriper oppover.
+ * Formasjonene og situasjonene er en del av spillmodellen. De ligger derfor i databasen (siden
+ * «spillmodell-tavler», bare for innloggede), ikke i dette offentlige repoet. Innholdet er JSON:
+ * { basis: id, formasjoner: { id: { navn, pos: [[x, y] × 11], tekst: [11 merker] } },
+ *   faser: { 'fasenavn i små bokstaver': { ball, motstandere, start, steg } } }
+ * Hvert steg i en fase: t (sekunder), lop [brikke, x, y], pasning [fra, til], flytt, skift, skiftTil,
+ * sone [type, x, y, b, h], soneFlytt, stengt, tekst [x, y, tekst], merke (med mx/my for å flytte merket).
+ * Brikkene 0–10 er de samme spillerne i alle formasjonene, så de kan gli fra én til en annen.
+ */
+let TAVLER = null;
+
+function tavler() {
+  const side = S.sider && S.sider['spillmodell-tavler'];
+  const kilde = side ? side.body : '';
+  if (!TAVLER || TAVLER.kilde !== kilde) {
+    let d = {};
+    try {
+      d = kilde ? JSON.parse(kilde) : {};
+    } catch (e) {
+      d = {};
+    }
+    const formasjoner = d.formasjoner && typeof d.formasjoner === 'object' ? d.formasjoner : {};
+    const ider = Object.keys(formasjoner).filter((id) => Array.isArray(formasjoner[id].pos) && formasjoner[id].pos.length === 11);
+    const basis = ider.includes(d.basis) ? d.basis : ider[0] || null;
+    const faser = {};
+    for (const [navn, f] of Object.entries(d.faser && typeof d.faser === 'object' ? d.faser : {})) {
+      const ballOk = Array.isArray(f && f.ball) || (Number.isInteger(f && f.ball) && f.ball >= 0 && f.ball < 11);
+      if (f && ballOk && Array.isArray(f.motstandere) && Array.isArray(f.steg)) faser[navn] = f;
+    }
+    TAVLER = { kilde, formasjoner, ider, basis, faser };
+  }
+  return TAVLER;
+}
+
+
+function baneTegning() {
+  let s = '<rect class="gress-a" x="-20" y="-20" width="720" height="1090" rx="18"/>';
+  for (let i = 0; i < 10; i += 2) s += '<rect class="gress-b" x="0" y="' + i * 105 + '" width="680" height="105"/>';
+  s += '<g class="kritt"><rect x="0" y="0" width="680" height="1050"/><path d="M0 525H680"/><circle cx="340" cy="525" r="91.5"/>'
+    + '<rect x="138.5" y="0" width="403" height="165"/><rect x="248.5" y="0" width="183" height="55"/><path d="M266.9 165A91.5 91.5 0 0 0 413.1 165"/>'
+    + '<rect x="138.5" y="885" width="403" height="165"/><rect x="248.5" y="995" width="183" height="55"/><path d="M266.9 885A91.5 91.5 0 0 1 413.1 885"/>'
+    + '<rect x="303.4" y="-12" width="73.2" height="12"/><rect x="303.4" y="1050" width="73.2" height="12"/></g>'
+    + '<circle class="kritt-prikk" cx="340" cy="525" r="5"/><circle class="kritt-prikk" cx="340" cy="110" r="4"/><circle class="kritt-prikk" cx="340" cy="940" r="4"/>';
+  return s;
+}
+
+function brikke(i, x, y, tekst) {
+  return '<g class="brikke' + (i === 0 ? ' keeper' : '') + '" data-id="' + i + '" transform="translate(' + Number(x) + ' ' + Number(y) + ')"><circle r="34"/><text>' + esc(tekst) + '</text></g>';
+}
+
+function formasjonsbrett(id) {
+  const T = tavler();
+  const f = T.formasjoner[id] || T.formasjoner[T.basis];
+  return '<svg class="taktikkbrett formasjon" viewBox="-20 -20 720 1090" role="img" aria-label="' + esc('Formasjon ' + f.navn + ', vi angriper oppover') + '">'
+    + baneTegning() + '<g class="brikker">' + f.pos.map(([x, y], i) => brikke(i, x, y, f.tekst[i])).join('') + '</g></svg>';
+}
+
+/* Sluttposisjonen til hver brikke etter alle stegene (brukes når det ikke animeres). */
+function faseBrett(navn, fase) {
+  const b = tavler().formasjoner[tavler().basis];
+  const startPos = b.pos.map((p, i) => (fase.start && fase.start[i] ? fase.start[i] : p));
+  const ballStart = Array.isArray(fase.ball) ? fase.ball : [startPos[fase.ball][0] + 26, startPos[fase.ball][1] - 26];
+  return '<svg class="taktikkbrett fase" viewBox="-20 -20 720 1090" role="img" aria-label="' + esc('Situasjon: ' + navn) + '">'
+    + baneTegning() + '<g class="soner"></g><g class="streker"></g>'
+    + '<g class="motstandere">' + fase.motstandere.map(([x, y], i) => '<g class="motstander" data-id="' + i + '" transform="translate(' + Number(x) + ' ' + Number(y) + ')"><circle r="25"/></g>').join('') + '</g>'
+    + '<g class="brikker">' + startPos.map(([x, y], i) => brikke(i, x, y, b.tekst[i])).join('') + '</g>'
+    + '<g class="ball-g" transform="translate(' + Number(ballStart[0]) + ' ' + Number(ballStart[1]) + ')"><circle class="ball" r="14"/></g>'
+    + '<g class="merker"></g></svg>';
+}
+
+/* Glir brikkene over til en annen formasjon. */
+function byttFormasjon(kort, id) {
+  const f = tavler().formasjoner[id];
+  if (!kort || !f) return;
+  kort.querySelectorAll('.formasjonsvalg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  const svg = kort.querySelector('.taktikkbrett');
+  if (svg) svg.setAttribute('aria-label', 'Formasjon ' + f.navn + ', vi angriper oppover');
+  kort.querySelectorAll('.brikke').forEach((g) => {
+    const i = Number(g.dataset.id);
+    const [x, y] = f.pos[i];
+    const t = g.querySelector('text');
+    if (bevegelse()) {
+      gsap.to(g, { x, y, duration: 0.6, ease: 'power3.inOut', delay: Math.abs(5 - i) * 0.012 });
+      if (t.textContent !== f.tekst[i]) gsap.to(t, { opacity: 0, duration: 0.15, onComplete: () => { t.textContent = f.tekst[i]; gsap.to(t, { opacity: 1, duration: 0.2 }); } });
+    } else {
+      g.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+      t.textContent = f.tekst[i];
+    }
+  });
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl(navn, attr, forelder) {
+  const e = document.createElementNS(SVG_NS, navn);
+  for (const k in attr) e.setAttribute(k, attr[k]);
+  if (forelder) forelder.appendChild(e);
+  return e;
+}
+
+function pilhode(gruppe, a, b, klasse) {
+  const v = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const s = 16;
+  const p = [[b[0], b[1]], [b[0] - s * Math.cos(v - 0.45), b[1] - s * Math.sin(v - 0.45)], [b[0] - s * Math.cos(v + 0.45), b[1] - s * Math.sin(v + 0.45)]];
+  return svgEl('polygon', { points: p.map((q) => q.join(',')).join(' '), class: klasse, fill: klasse === 'lop-pil' ? '#7CC4FF' : '#fff' }, gruppe);
+}
+
+function merkeTekst(gruppe, x, y, tekst) {
+  const t = svgEl('text', { x: Math.min(640, Math.max(40, x)), y, class: 'merke-tekst' }, gruppe);
+  t.textContent = tekst;
+  return t;
+}
+
+/* Spiller av en situasjon på brettet. Uten bevegelse vises sluttbildet med alle strekene. */
+function spillFase(kort, animer) {
+  if (!kort) return;
+  const T = tavler();
+  const fase = T.faser[kort.dataset.fase];
+  const svg = kort.querySelector('.taktikkbrett.fase');
+  if (!fase || !svg || !T.basis) return;
+  if (kort._tl) kort._tl.kill();
+  const soner = svg.querySelector('.soner');
+  const streker = svg.querySelector('.streker');
+  const merker = svg.querySelector('.merker');
+  soner.innerHTML = '';
+  streker.innerHTML = '';
+  merker.innerHTML = '';
+  const start = T.formasjoner[T.basis].pos.map((p, i) => (fase.start && fase.start[i] ? fase.start[i].slice() : p.slice()));
+  const pos = start.map((p) => p.slice());
+  const mot = fase.motstandere.map((p) => p.slice());
+  const brikker = [...svg.querySelectorAll('.brikke')];
+  const motstandere = [...svg.querySelectorAll('.motstander')];
+  const ball = svg.querySelector('.ball-g');
+  const ballVed = (i) => [pos[i][0] + 26, pos[i][1] - 26];
+  let ballPos = Array.isArray(fase.ball) ? fase.ball.slice() : ballVed(fase.ball);
+  const tl = animer ? gsap.timeline() : null;
+  brikker.forEach((g, i) => (animer ? gsap.set(g, { x: start[i][0], y: start[i][1] }) : g.setAttribute('transform', 'translate(' + start[i][0] + ' ' + start[i][1] + ')')));
+  motstandere.forEach((g, i) => (animer ? gsap.set(g, { x: mot[i][0], y: mot[i][1] }) : g.setAttribute('transform', 'translate(' + mot[i][0] + ' ' + mot[i][1] + ')')));
+  if (animer) gsap.set(ball, { x: ballPos[0], y: ballPos[1] });
+  const flyttBrikke = (g, x, y, t, varighet) => {
+    if (animer) tl.to(g, { x, y, duration: varighet, ease: 'power2.inOut' }, t);
+    else g.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+  };
+  const vis = (el, t) => {
+    if (animer) tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power1.out' }, t);
+  };
+  const tegnStrek = (el, t, varighet) => {
+    if (!animer) return;
+    const l = el.getTotalLength();
+    tl.fromTo(el, { strokeDasharray: l + ' ' + l, strokeDashoffset: l }, { strokeDashoffset: 0, duration: varighet, ease: 'power2.inOut',
+      onComplete: () => { el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; } }, t);
+  };
+  for (const s of fase.steg) {
+    const t = s.t;
+    if (s.lop) {
+      const [i, x, y] = s.lop;
+      const a = pos[i].slice();
+      const b = [x, y];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const slutt = [b[0] - ((b[0] - a[0]) / d) * 40, b[1] - ((b[1] - a[1]) / d) * 40];
+      const sti = svgEl('path', { d: 'M' + a[0] + ' ' + a[1] + ' L' + slutt[0].toFixed(1) + ' ' + slutt[1].toFixed(1), class: 'lop' }, streker);
+      const hode = pilhode(streker, a, slutt, 'lop-pil');
+      tegnStrek(sti, t, 0.8);
+      vis(hode, t + 0.7);
+      flyttBrikke(brikker[i], x, y, t + 0.1, 0.9);
+      pos[i] = b;
+      if (s.merke) vis(merkeTekst(merker, x + (s.mx || 0), y + (s.my != null ? s.my : (y > a[1] ? 70 : -50)), s.merke), t + 0.5);
+    }
+    if (s.pasning) {
+      const til = s.pasning[1];
+      const a = ballPos.slice();
+      const b = ballVed(til);
+      const sti = svgEl('path', { d: 'M' + a[0] + ' ' + a[1] + ' L' + b[0] + ' ' + b[1], class: 'pasning' }, streker);
+      const hode = pilhode(streker, a, b, 'pasning-pil');
+      vis(sti, t);
+      vis(hode, t + 0.45);
+      if (animer) tl.to(ball, { x: b[0], y: b[1], duration: 0.5, ease: 'power2.out' }, t);
+      ballPos = b;
+      if (s.merke) vis(merkeTekst(merker, (a[0] + b[0]) / 2 + (s.mx || 0), (a[1] + b[1]) / 2 - 18 + (s.my || 0), s.merke), t + 0.3);
+    }
+    if (s.flytt && s.flytt.length) {
+      for (const [j, x, y] of s.flytt) {
+        flyttBrikke(motstandere[j], x, y, t, 0.8);
+        mot[j] = [x, y];
+      }
+    }
+    if (s.skift) {
+      for (const [j, dx] of s.skift) {
+        flyttBrikke(brikker[j], pos[j][0] + dx, pos[j][1], t, 0.9);
+        pos[j] = [pos[j][0] + dx, pos[j][1]];
+      }
+    }
+    if (s.skiftTil) {
+      for (const [j, x, y] of s.skiftTil) {
+        flyttBrikke(brikker[j], x, y, t, 0.8);
+        pos[j] = [x, y];
+      }
+    }
+    if (s.sone) {
+      const [type, x, y, w, h] = s.sone;
+      const r = svgEl('rect', { x, y, width: w, height: h, rx: 22, class: type }, soner);
+      vis(r, t);
+    }
+    if (s.soneFlytt) {
+      const r = soner.lastElementChild;
+      if (r && !animer) r.setAttribute('x', String(Number(r.getAttribute('x')) + s.soneFlytt));
+      else if (r && animer) tl.to(r, { x: s.soneFlytt, duration: 0.9, ease: 'power2.inOut' }, t);
+    }
+    if (s.stengt) {
+      const [x1, y1, x2, y2] = s.stengt;
+      const sti = svgEl('path', { d: 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2, class: 'pasning stengt' }, streker);
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const kryss = svgEl('path', { d: 'M' + (mx - 18) + ' ' + (my - 18) + 'L' + (mx + 18) + ' ' + (my + 18) + 'M' + (mx + 18) + ' ' + (my - 18) + 'L' + (mx - 18) + ' ' + (my + 18), stroke: '#FF8E8E', 'stroke-width': 7, 'stroke-linecap': 'round' }, merker);
+      vis(sti, t);
+      vis(kryss, t + 0.35);
+      vis(merkeTekst(merker, mx, my + 64, 'Stengt'), t + 0.4);
+    }
+    if (s.tekst) vis(merkeTekst(merker, s.tekst[0], s.tekst[1], s.tekst[2]), t + 0.3);
+    if (s.merkeVed) {
+      const [i, tekst] = s.merkeVed;
+      vis(merkeTekst(merker, pos[i][0], pos[i][1] + 62, tekst), t);
+      if (animer) tl.fromTo(brikker[i].querySelector('circle'), { attr: { r: 27 } }, { attr: { r: 34 }, duration: 0.25, yoyo: true, repeat: 1 }, t);
+    }
+  }
+  if (!animer) ball.setAttribute('transform', 'translate(' + ballPos[0] + ' ' + ballPos[1] + ')');
+  kort._tl = tl;
+}
+
+/* Stripene og grafene bygges opp første gang en side vises i økta, ikke hver gang. */
+function animerData(rute) {
+  if (!bevegelse()) return;
+  UI.animert = UI.animert || {};
+  if (UI.animert[rute]) return;
+  UI.animert[rute] = true;
+  document.querySelectorAll('#innhold .stripeteller').forEach((s) => {
+    gsap.from(s.children, { scaleY: 0.08, opacity: 0.3, duration: 0.42, ease: 'power3.out', stagger: { amount: Math.min(0.36, s.children.length * 0.03) }, clearProps: 'transform,opacity' });
+  });
+  document.querySelectorAll('#innhold .graf .soyle').forEach((r, i) => {
+    gsap.from(r, { scaleY: 0, duration: 0.5, ease: 'power3.out', delay: 0.05 + i * 0.035, clearProps: 'transform' });
+  });
+  document.querySelectorAll('#innhold .graf .linje-hoyde').forEach((p) => {
+    const l = p.getTotalLength();
+    gsap.fromTo(p, { strokeDasharray: l + ' ' + l, strokeDashoffset: l }, { strokeDashoffset: 0, duration: 0.8, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' });
+  });
+  document.querySelectorAll('#innhold .taktikkbrett.formasjon .brikke').forEach((g, i) => {
+    gsap.from(g, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%', duration: 0.4, ease: 'power3.out', delay: 0.04 + i * 0.03 });
+  });
+}
+
+function etterTegning(nySide) {
+  plasserFanePille();
+  oppdaterNedtellinger();
+  const rute = gjeldendeRute();
+  if (rute === 'spillmodell') {
+    const kort = document.querySelector('.fase-kort');
+    if (kort) {
+      /* Ny fase spilles av. Tegnes siden på nytt av en annen grunn, vises sluttbildet. */
+      const ny = UI.faseSpilt !== kort.dataset.fase || nySide;
+      UI.faseSpilt = kort.dataset.fase;
+      spillFase(kort, ny && bevegelse());
+    }
+  }
+  if (nySide) animerData(rute);
+}
+
+/* ---------- Bevegelse etter tegning ---------- */
+/* Pillen i fanebaren ligger under aktiv fane og glir når man bytter fane. */
+function plasserFanePille() {
+  const nav = document.querySelector('.fanebar');
+  const pille = nav && nav.querySelector('.fane-pille');
+  const aktiv = nav && nav.querySelector('.fane[aria-current="page"]');
+  if (!pille) return;
+  if (!aktiv) {
+    pille.style.opacity = '0';
+    UI.pille = null;
+    return;
+  }
+  const x = aktiv.offsetLeft;
+  const w = aktiv.offsetWidth;
+  const forrige = UI.pille;
+  UI.pille = { x, w };
+  pille.style.opacity = '1';
+  if (bevegelse() && forrige && (forrige.x !== x || forrige.w !== w)) {
+    gsap.fromTo(pille, { x: forrige.x, width: forrige.w }, { x, width: w, duration: 0.32, ease: 'power3.out' });
+  } else {
+    pille.style.width = w + 'px';
+    pille.style.transform = 'translateX(' + x + 'px)';
+  }
+}
+
 /* ---------- Bevegelse ----------
  * Korte overganger med GSAP (vendor/gsap.min.js): en ny side glir inn, ukene skifter med et lite
  * dytt i den retningen man blar, og meldinger dukker opp. Når samme side tegnes på nytt etter en
@@ -3627,6 +4396,12 @@ function ukeFra(hash) {
   return funnet ? funnet[1] : '';
 }
 
+/*
+ * Bevegelse i et verktøy skal vise tilstand og sammenheng, ikke pynte. Ny side kommer inn som én
+ * enhet (kort og raskt), ukene skifter i retningen man blar, filtre viser den nye lista, og meldinger
+ * dukker opp. Stripene og grafene bygges opp første gang de vises (animerData). Ingenting beveger
+ * seg ved redusert bevegelse, eller hvis GSAP ikke er lastet.
+ */
 function animerVisning(nySide) {
   const forrigeHash = UI.forrigeHash;
   UI.forrigeHash = location.hash;
@@ -3634,15 +4409,19 @@ function animerVisning(nySide) {
   const faneAdresse = fane ? fane.getAttribute('href') : '';
   const nyFane = faneAdresse !== UI.forrigeFane;
   UI.forrigeFane = faneAdresse;
+  const liste = UI.animerListe;
+  UI.animerListe = false;
   if (!bevegelse()) return;
   const inn = { autoAlpha: 0, ease: 'power3.out', clearProps: 'opacity,visibility,transform' };
   if (nySide) {
     const innhold = document.querySelector('#innhold, .inngang-innhold');
-    if (innhold) gsap.from(Array.from(innhold.children).slice(0, 8), { ...inn, y: 12, duration: 0.32, stagger: 0.035 });
-    const merke = document.querySelector('.logo-merke');
-    if (merke) gsap.from(merke, { ...inn, scale: 0.9, duration: 0.4 });
-    if (fane && nyFane) gsap.from(fane.querySelector('svg'), { scale: 0.6, duration: 0.25, ease: 'power3.out', clearProps: 'transform' });
+    if (innhold) gsap.from(innhold, { ...inn, y: 10, duration: 0.24 });
+    if (fane && nyFane) gsap.from(fane.querySelector('svg'), { scale: 0.7, duration: 0.28, ease: 'back.out(2.2)', clearProps: 'transform' });
     return;
+  }
+  if (liste) {
+    const lister = document.querySelectorAll('#innhold .programliste, #innhold .ovelse-liste');
+    if (lister.length) gsap.from(lister, { ...inn, y: 8, duration: 0.22 });
   }
   if (forrigeHash !== location.hash) {
     const fra = ukeFra(forrigeHash);
@@ -3662,6 +4441,7 @@ const SIDER = {
   mer: ['Mer', visMer],
   egentrening: ['Egentrening', visEgentrening],
   treningsbank: ['Treningsbank', visTreningsbank],
+  sesong: ['Sesongen 2026', visSesong],
   inspirasjon: ['Hjem', visHjem],
   oppforing: ['Min kalender', visOppforing],
   hendelse: ['Økt', visHendelse],
@@ -3716,6 +4496,12 @@ function tegn() {
     window.scrollTo(0, 0);
   }
   animerVisning(nySide);
+  etterTegning(nySide);
+  /* Flomlyset tennes én gang når appen åpnes etter innlogging. */
+  if (S.profil && !UI.tent) {
+    UI.tent = true;
+    document.body.classList.add('tenner');
+  }
   UI.melding = '';
 }
 
@@ -3724,7 +4510,7 @@ async function last() {
     tegn();
     return;
   }
-  document.getElementById('app').innerHTML = '<p class="laster">Laster …</p>';
+  document.getElementById('app').innerHTML = lasteskjerm();
   try {
     await lastAlt();
   } catch (feil) {
@@ -3742,11 +4528,16 @@ function start() {
   api.hentLagret();
   window.addEventListener('hashchange', tegn);
   window.addEventListener('popstate', () => { if (DEMO.aapen) lukkDemo(); });
+  window.addEventListener('resize', () => plasserFanePille());
   document.addEventListener('click', vedKlikk);
   document.addEventListener('submit', vedSkjema);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') sjekkVersjon();
+    if (document.visibilityState === 'visible') {
+      sjekkVersjon();
+      oppdaterNedtellinger();
+    }
   });
+  setInterval(() => { if (document.visibilityState === 'visible') oppdaterNedtellinger(); }, 30000);
   last();
   sjekkVersjon();
 }

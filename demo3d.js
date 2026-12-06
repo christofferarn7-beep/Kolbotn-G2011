@@ -185,25 +185,67 @@ function merge(list) {
 
 /* ---------- WebGL ---------- */
 
-const VS_LIT = 'attribute vec3 aP;attribute vec3 aN;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uS;varying vec3 vN;varying vec3 vW;'
-  + 'void main(){vec4 w=uS*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uM[0].xyz,uM[1].xyz,uM[2].xyz)*aN;gl_Position=uVP*w;}';
-const FS_LIT = 'precision mediump float;varying vec3 vN;varying vec3 vW;uniform vec3 uC;uniform vec3 uL;uniform vec3 uE;uniform vec3 uFog;uniform vec2 uFR;uniform float uA;uniform float uShadow;'
-  + 'void main(){if(uShadow>0.5){gl_FragColor=vec4(0.02,0.08,0.03,uA);return;}'
+/*
+ * Lyset er flomlys en kveld på kunstgresset. Fargene regnes lineært (sRGB inn, gamma ut) med en myk
+ * skulder, så høylys ikke blir flate hvite felter. Rundt øvelsen er det et lyst felt som går over i
+ * mørk kveld. Innendørs er det en varm lampe over parketten.
+ */
+const GLSL_HOY = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+const GLSL_UT = 'vec3 ut(vec3 c){vec3 o=max(c-0.8,0.0);c=min(c,0.8)+0.2*(1.0-exp(-o*5.0));return pow(c,vec3(0.4545));}'
+  + 'float pool(vec2 p){return mix(uPool.w,1.0,1.0-smoothstep(uPool.z*0.85,uPool.z*2.3,length(p-uPool.xy)));}';
+
+const VS_LIT = 'attribute vec3 aP;attribute vec3 aN;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uS;varying vec3 vN;varying vec3 vW;varying vec3 vO;'
+  + 'void main(){vec4 w=uS*(uM*vec4(aP,1.0));vW=w.xyz;vO=aP;vN=mat3(uM[0].xyz,uM[1].xyz,uM[2].xyz)*aN;gl_Position=uVP*w;}';
+const FS_LIT = GLSL_HOY + 'varying vec3 vN;varying vec3 vW;varying vec3 vO;uniform float uBall;uniform vec3 uC;uniform vec3 uL;uniform vec3 uL2;uniform vec3 uE;uniform vec3 uFog;uniform vec2 uFR;'
+  + 'uniform float uA;uniform float uShadow;uniform float uEmit;uniform float uAO;'
+  + 'uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uSky;uniform vec3 uBounce;uniform vec3 uRim;uniform vec4 uPool;'
+  + GLSL_UT
+  + 'void main(){float f=smoothstep(uFR.x,uFR.y,length(uE-vW));'
+  + 'if(uShadow>0.5){gl_FragColor=vec4(uC,uA*(1.0-f));return;}'
+  + 'if(uEmit>0.5){gl_FragColor=vec4(mix(uC,uFog,f*0.25),1.0);return;}'
+  + 'vec3 b=pow(uC,vec3(2.2));'
+  /* Fotball: tolv svarte femkanter (hjørnene i et ikosaeder), som ruller med ballen */
+  + 'if(uBall>0.5){vec3 o=normalize(vO);float m=abs(dot(o,vec3(0.0,0.5257,0.8507)));m=max(m,abs(dot(o,vec3(0.0,0.5257,-0.8507))));'
+  + 'm=max(m,abs(dot(o,vec3(0.5257,0.8507,0.0))));m=max(m,abs(dot(o,vec3(-0.5257,0.8507,0.0))));'
+  + 'm=max(m,abs(dot(o,vec3(0.8507,0.0,0.5257))));m=max(m,abs(dot(o,vec3(-0.8507,0.0,0.5257))));'
+  + 'b=mix(b,vec3(0.006,0.008,0.014),smoothstep(0.938,0.952,m));}'
   + 'vec3 n=normalize(vN);vec3 v=normalize(uE-vW);if(dot(n,v)<0.0)n=-n;'
-  + 'float d=max(dot(n,uL),0.0);float hemi=0.5+0.5*n.y;'
-  + 'vec3 amb=mix(vec3(0.34,0.36,0.34),vec3(0.70,0.76,0.86),hemi);'
-  + 'vec3 h=normalize(uL+v);float sp=pow(max(dot(n,h),0.0),36.0)*0.22;'
-  + 'float rim=pow(1.0-max(dot(n,v),0.0),3.0)*0.22;'
-  + 'vec3 c=uC*(amb*0.62+d*0.72)+vec3(sp)+rim*vec3(0.55,0.7,1.0);'
-  + 'float f=smoothstep(uFR.x,uFR.y,length(uE-vW));gl_FragColor=vec4(mix(c,uFog,f),uA);}';
+  + 'float nl=dot(n,uL);float k=clamp((nl+0.3)/1.3,0.0,1.0);float k2=clamp((dot(n,uL2)+0.25)/1.25,0.0,1.0);'
+  + 'float hemi=0.5+0.5*n.y;float ao=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.55,vW.y)),uAO);float pl=pool(vW.xz);'
+  + 'vec3 h=normalize(uL+v);float sp=pow(max(dot(n,h),0.0),56.0)*step(0.0,nl);'
+  + 'float fr=pow(1.0-max(dot(n,v),0.0),3.0);'
+  + 'vec3 c=b*(mix(uBounce,uSky,hemi)*ao+(uKey*k+uFill*k2)*pl*mix(1.0,ao,0.5))+uKey*sp*mix(0.1,0.24,uAO)*pl+uRim*fr*mix(0.5,1.0,pl)*mix(0.15,1.0,uAO);'
+  + 'gl_FragColor=vec4(mix(ut(c),uFog,f),uA);}';
+
 const VS_GROUND = 'attribute vec3 aP;uniform mat4 uVP;varying vec3 vW;void main(){vW=aP;gl_Position=uVP*vec4(aP,1.0);}';
-const FS_GROUND = 'precision highp float;varying vec3 vW;uniform sampler2D uD;uniform vec4 uDB;uniform float uHD;uniform vec3 uE;uniform vec3 uFog;uniform vec2 uFR;uniform float uIndoor;'
-  + 'void main(){float st=step(0.5,fract(vW.x/10.0));'
-  + 'vec3 c=mix(vec3(0.22,0.50,0.25),vec3(0.26,0.56,0.29),st);'
-  + 'if(uIndoor>0.5){float pl=step(0.5,fract(vW.x/1.2+0.5*step(0.5,fract(vW.z/0.3))));c=mix(vec3(0.72,0.6,0.45),vec3(0.76,0.64,0.49),pl);}'
-  + 'if(uHD>0.5){vec2 uv=(vW.xz-uDB.xy)/(uDB.zw-uDB.xy);'
-  + 'if(uv.x>=0.0&&uv.x<=1.0&&uv.y>=0.0&&uv.y<=1.0){vec4 d=texture2D(uD,uv);c=mix(c,d.rgb,d.a);}}'
-  + 'float f=smoothstep(uFR.x,uFR.y,length(uE-vW));gl_FragColor=vec4(mix(c,uFog,f),1.0);}';
+const FS_GROUND = GLSL_HOY + 'varying vec3 vW;uniform sampler2D uD;uniform vec4 uDB;uniform float uHD;uniform vec3 uE;uniform vec3 uFog;uniform vec2 uFR;uniform float uIndoor;'
+  + 'uniform vec3 uKey;uniform vec3 uSky;uniform vec3 uL;uniform vec4 uPool;uniform vec4 uBlob[12];'
+  + 'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
+  + 'float ns(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1.0,0.0)),f.x),mix(hs(i+vec2(0.0,1.0)),hs(i+vec2(1.0,1.0)),f.x),f.y);}'
+  + GLSL_UT
+  + 'void main(){vec2 p=vW.xz;float dist=length(uE-vW);vec3 c;'
+  /* Parkett: bord på 1,4 × 0,18 m med forskjøvne skjøter og litt ulik farge */
+  + 'if(uIndoor>0.5){float rad=floor(p.y/0.18);float px=p.x+hs(vec2(rad,7.0))*1.4;float id=hs(vec2(floor(px/1.4),rad));'
+  + 'vec2 q=vec2(fract(px/1.4)*1.4,fract(p.y/0.18)*0.18);'
+  + 'float fuge=smoothstep(0.0,0.008,q.y)*smoothstep(0.0,0.008,0.18-q.y)*smoothstep(0.0,0.012,q.x)*smoothstep(0.0,0.012,1.4-q.x);'
+  + 'c=vec3(0.62,0.46,0.31)*(0.84+0.24*id)*(0.93+0.12*ns(vec2(p.x*1.1,p.y*24.0)));c*=mix(mix(0.6,1.0,smoothstep(3.0,10.0,dist)),1.0,fuge);}'
+  /* Kunstgress: klippestriper på 5 m og litt variasjon, roligere langt unna */
+  + 'else{float tri=abs(fract(p.x/10.0)-0.5)*2.0;float st=smoothstep(0.485,0.515,tri);float nf=1.0-smoothstep(25.0,90.0,dist);'
+  + 'c=mix(vec3(0.15,0.37,0.18),vec3(0.185,0.435,0.215),mix(0.5,st,nf));'
+  + 'c*=0.93+0.14*(ns(p*0.9)*0.6+ns(p*3.7)*0.4)*mix(0.35,1.0,nf);}'
+  + 'if(uHD>0.5){vec2 uv=(p-uDB.xy)/(uDB.zw-uDB.xy);if(uv.x>=0.0&&uv.x<=1.0&&uv.y>=0.0&&uv.y<=1.0){vec4 d=texture2D(uD,uv);c=c*(1.0-d.a)+d.rgb;}}'
+  /* Kontaktskygge under føtter, hofter og ball */
+  + 'float ao=1.0;for(int i=0;i<12;i++){vec4 b=uBlob[i];vec2 q=(p-b.xy)/max(b.z,0.01);ao*=1.0-b.w*exp(-dot(q,q)*2.5);}'
+  + 'vec3 l=pow(c,vec3(2.2))*(uSky*0.9+uKey*max(uL.y,0.0)*pool(p))*ao;'
+  + 'gl_FragColor=vec4(mix(ut(l),uFog,smoothstep(uFR.x,uFR.y,dist)),1.0);}';
+
+/* Himmelen: én trekant over hele skjermen, retningen regnes fra kameraet. Lysene får en glorie. */
+const VS_SKY = 'attribute vec3 aP;uniform vec3 uF;uniform vec3 uR;uniform vec3 uU;varying vec3 vD;'
+  + 'void main(){vD=uF+aP.x*uR+aP.y*uU;gl_Position=vec4(aP.xy,0.999,1.0);}';
+const FS_SKY = GLSL_HOY + 'varying vec3 vD;uniform vec3 uZen;uniform vec3 uHor;uniform vec3 uGlow;uniform vec4 uLamp[4];'
+  + 'void main(){vec3 d=normalize(vD);float y=max(d.y,0.0);vec3 c=mix(uHor,uZen,pow(y,0.5));c+=uGlow*0.045*exp(-y*16.0);'
+  + 'for(int i=0;i<4;i++){vec4 l=uLamp[i];float g=max(dot(d,l.xyz),0.0);c+=uGlow*l.w*(pow(g,500.0)*0.5+pow(g,48.0)*0.07+pow(g,7.0)*0.035);}'
+  + 'gl_FragColor=vec4(c,1.0);}';
 
 function lagGL(canvas) {
   const gl = canvas.getContext('webgl', { antialias: true, stencil: true, alpha: false, premultipliedAlpha: false })
@@ -222,11 +264,15 @@ function lagGL(canvas) {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Program: ' + gl.getProgramInfoLog(p));
     const u = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    for (let i = 0; i < n; i++) {
+      const a = gl.getActiveUniform(p, i);
+      u[a.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, a.name);
+    }
     return { p, u, aP: gl.getAttribLocation(p, 'aP'), aN: gl.getAttribLocation(p, 'aN') };
   };
   const lit = prog(VS_LIT, FS_LIT);
   const ground = prog(VS_GROUND, FS_GROUND);
+  const sky = prog(VS_SKY, FS_SKY);
   const meshes = new Map();
   const mesh = (g) => {
     const pb = gl.createBuffer();
@@ -240,7 +286,80 @@ function lagGL(canvas) {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.I), gl.STATIC_DRAW);
     return { pb, nb, ib, n: g.I.length };
   };
-  return { gl, lit, ground, mesh, meshes };
+  const skjerm = mesh({ P: [-1, -1, 0, 3, -1, 0, -1, 3, 0], I: [0, 1, 2] });
+  return { gl, lit, ground, sky, skjerm, mesh, meshes };
+}
+
+/*
+ * Lyssettingen for en scene. Ute: fire lysmaster rundt øvelsen og et lyst felt som dekker den.
+ * Inne: varm lampe og mørke vegger. Fargene er sRGB, lysstyrkene lineære.
+ */
+function lysFor(spec, b) {
+  const inne = !!spec.indoor;
+  const cx = (b.x0 + b.x1) / 2, cz = -(b.y0 + b.y1) / 2;
+  const R = Math.max(7, 0.5 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0) - 1);
+  const lys = inne ? {
+    zen: [0.02, 0.018, 0.022], hor: [0.13, 0.1, 0.085], glow: [1, 0.9, 0.76],
+    key: [1.08, 1.0, 0.88], fill: [0.17, 0.16, 0.19], sky: [0.12, 0.105, 0.1], bounce: [0.1, 0.065, 0.035],
+    rim: [0.3, 0.42, 0.62], skygge: [0.07, 0.04, 0.02], kant: 0.22
+  } : {
+    zen: [0.012, 0.03, 0.068], hor: [0.1, 0.16, 0.235], glow: [1, 0.96, 0.88],
+    key: [1.06, 1.03, 0.97], fill: [0.15, 0.19, 0.28], sky: [0.07, 0.1, 0.165], bounce: [0.04, 0.075, 0.04],
+    rim: [0.36, 0.64, 1.05], skygge: [0.01, 0.045, 0.03], kant: 0.3
+  };
+  lys.L = norm3([0.35, 0.9, 0.42]);
+  lys.L2 = norm3([-0.5, 0.82, -0.3]);
+  lys.pool = [cx, cz, R, lys.kant];
+  /* Myke skygger: nøkkellyset tre ganger med litt ulik retning, motlyset to ganger svakere */
+  const vri = (L, dx, dz) => norm3([L[0] + dx, L[1], L[2] + dz]);
+  lys.pass = [
+    [vri(lys.L, 0, 0), 0.14], [vri(lys.L, 0.06, -0.035), 0.14], [vri(lys.L, -0.035, 0.06), 0.14],
+    [vri(lys.L2, 0, 0), 0.075], [vri(lys.L2, 0.05, 0.04), 0.075]
+  ];
+  lys.master = [];
+  lys.lamper = [];
+  if (!inne) {
+    /* Masta står skrått foran og bak der kameraet ser som oftest, så de synes når kameraet står lavt */
+    const kaz = ((spec.cam && spec.cam.az) || 0) * D2R;
+    const fram = Math.atan2(-Math.cos(kaz), Math.sin(kaz)) / D2R;
+    const D = R + 46;
+    for (const a of [fram - 21, fram + 21, fram + 159, fram - 159]) {
+      const r = a * D2R;
+      const x = cx + Math.cos(r) * D, z = cz + Math.sin(r) * D, h = 15;
+      const yaw = Math.atan2(cx - x, cz - z);
+      const hode = mulN(T(x, h, z), RY(yaw), RX(0.42));
+      lys.master.push([mul(T(x, 0, z), S(0.42, h - 0.6, 0.42)), '#18222D']);
+      lys.master.push([mul(hode, mul(T(0, -0.75, -0.12), S(3.4, 1.5, 0.3))), '#222D39']);
+      lys.lamper.push({ m: mul(hode, mul(T(0, -0.7, 0.05), S(3.1, 1.25, 0.06))), p: tp(hode, 0, -0.08, 0.1) });
+    }
+  }
+  return lys;
+}
+
+/* Skyggen av en del: flatet ut på bakken langs lysretningen L (pekende mot lyset). */
+function skyggeMatrise(L, h0) {
+  return new Float32Array([1, 0, 0, 0, -L[0] / L[1], 0, -L[2] / L[1], 0, 0, 0, 1, 0, 0, h0, 0, 1]);
+}
+
+/* Kvaternioner for ballen som ruller: [x, y, z, w] */
+function qMul(a, b) {
+  return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+}
+function qMat(q) {
+  const [x, y, z, w] = q, m = M4();
+  m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + z * w); m[2] = 2 * (x * z - y * w);
+  m[4] = 2 * (x * y - z * w); m[5] = 1 - 2 * (x * x + z * z); m[6] = 2 * (y * z + x * w);
+  m[8] = 2 * (x * z + y * w); m[9] = 2 * (y * z - x * w); m[10] = 1 - 2 * (x * x + y * y);
+  return m;
+}
+
+/* Kritisk dempet fjær: myk start og myk stopp, uavhengig av bildefrekvensen. */
+function demp(x, mal, v, tid, dt) {
+  const w = 2 / Math.max(tid, 0.0001), a = w * dt;
+  const e = 1 / (1 + a + 0.48 * a * a + 0.235 * a * a * a);
+  const d = x - mal, tmp = (v + w * d) * dt;
+  return [mal + (d + tmp) * e, (v - w * tmp) * e];
 }
 
 /* ---------- Figuren ---------- */
@@ -1653,7 +1772,7 @@ const BALLKOMMANDO = {
 const FARGE = {
   rod: '#E53935', gul: '#FDD835', bla: '#1E63C4', gronn: '#2E9E44', lilla: '#C2389A', oransje: '#FB8C00',
   hvit: '#F4F4F4', svart: '#222222', figur: '#2F7FE8', makker: '#1C5BB8', ball: '#F7F7F2', vegg: '#B9B4AA',
-  brett: '#8D6E4E', benk: '#5E6B78', matte: '#33506E', mal: '#F2F2F2'
+  brett: '#8D6E4E', benk: '#5E6B78', matte: '#353B44', mal: '#F2F2F2'
 };
 const FARGE_NAVN = { rod: 'Rød', gul: 'Gul', bla: 'Blå', gronn: 'Grønn', lilla: 'Lilla', oransje: 'Oransje', hvit: 'Hvit', svart: 'Svart' };
 function rgb(c) {
@@ -1731,7 +1850,10 @@ function kompiler(spec) {
     for (const id in baller) { step.ballStart[id] = baller[id].pos.slice(); step.ballEv[id] = []; }
     const ctx = { step, baller, aktorer };
     const rekke = sd.do || {};
-    for (const id of Object.keys(rekke)) {
+    /* Den som tar imot, må vite når ballen kommer: pasningene til de andre regnes ut først */
+    const tarImot = (id) => (rekke[id] || []).some((c) => c && c.receive);
+    const ider = Object.keys(rekke).sort((a, b) => (tarImot(a) ? 1 : 0) - (tarImot(b) ? 1 : 0));
+    for (const id of ider) {
       const akt = aktorer[id];
       if (!akt) continue;
       let st = Object.assign({}, akt.st);
@@ -2150,6 +2272,9 @@ const IK = {
   lyd: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   uten: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
   lukk: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  sakte: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>',
+  ovenfra: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/></svg>',
+  tredje: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
   igjen: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>'
 };
 
@@ -2202,30 +2327,46 @@ Avspiller.prototype.bygg = function () {
     topp.appendChild(b);
   }
   scene.appendChild(topp);
-  this.tekstEl = el('div', 'd3d-tekst');
-  this.tekstEl.setAttribute('aria-live', 'polite');
+  /* Fremdrift: ett felt per steg, som historier på mobilen */
+  this.fremEl = el('div', 'd3d-fremdrift');
+  this.fremEl.setAttribute('aria-hidden', 'true');
+  this.fremDeler = this.komp.steg.map(() => {
+    const s = el('span');
+    const i = el('i');
+    s.appendChild(i);
+    this.fremEl.appendChild(s);
+    return i;
+  });
+  scene.appendChild(this.fremEl);
   this.startEl = el('button', 'd3d-start', IK.spill + '<span>Spill av</span>');
   this.startEl.type = 'button';
   this.startEl.addEventListener('click', () => { Stemme.lasOpp(); this.spill(); });
   scene.appendChild(this.startEl);
   r.appendChild(scene);
-  r.appendChild(this.tekstEl);
+  const panel = el('div', 'd3d-panel');
+  this.tekstEl = el('div', 'd3d-tekst');
+  this.tekstEl.setAttribute('aria-live', 'polite');
+  panel.appendChild(this.tekstEl);
   const kontroll = el('div', 'd3d-kontroll');
-  const knapp = (k, html, tekst) => {
+  const transport = el('div', 'd3d-transport');
+  const valg = el('div', 'd3d-valg');
+  const knapp = (rad, k, html, tekst) => {
     const b = el('button', 'd3d-k d3d-k-' + k, html);
     b.type = 'button';
     b.setAttribute('aria-label', tekst);
     b.addEventListener('click', () => this.knapp(k));
-    kontroll.appendChild(b);
+    rad.appendChild(b);
     return b;
   };
-  knapp('forrige', IK.forrige, 'Forrige steg');
-  this.spillKnapp = knapp('spill', IK.spill, 'Spill av');
-  knapp('neste', IK.neste, 'Neste steg');
-  this.lydKnapp = knapp('lyd', IK.lyd + '<span>Stemme</span>', 'Stemme av eller på');
-  this.fartKnapp = knapp('fart', '<span>Sakte</span>', 'Sakte film');
-  this.kamKnapp = knapp('kamera', '<span>Ovenfra</span>', 'Bytt kamera');
-  r.appendChild(kontroll);
+  knapp(transport, 'forrige', IK.forrige, 'Forrige steg');
+  this.spillKnapp = knapp(transport, 'spill', IK.spill, 'Spill av');
+  knapp(transport, 'neste', IK.neste, 'Neste steg');
+  this.lydKnapp = knapp(valg, 'lyd', IK.lyd + '<span>Stemme</span>', 'Stemme av eller på');
+  this.fartKnapp = knapp(valg, 'fart', IK.sakte + '<span>Sakte</span>', 'Sakte film');
+  this.kamKnapp = knapp(valg, 'kamera', IK.ovenfra + '<span>Ovenfra</span>', 'Bytt kamera');
+  kontroll.appendChild(transport);
+  kontroll.appendChild(valg);
+  panel.appendChild(kontroll);
   this.stegEl = el('ol', 'd3d-steg');
   this.komp.steg.forEach((s, i) => {
     const li = el('li');
@@ -2236,9 +2377,10 @@ Avspiller.prototype.bygg = function () {
     li.appendChild(b);
     this.stegEl.appendChild(li);
   });
-  r.appendChild(this.stegEl);
+  panel.appendChild(this.stegEl);
   this.merkEl = el('p', 'd3d-merk');
-  r.appendChild(this.merkEl);
+  panel.appendChild(this.merkEl);
+  r.appendChild(panel);
   this.oppdaterLydKnapp();
   try {
     this.G = lagGL(this.gl);
@@ -2253,10 +2395,15 @@ Avspiller.prototype.bygg = function () {
   this.fig = figurFormer(this.G);
   this.u = utstyrFormer(this.G);
   this.bakke = lagBakke(this.spec, this.komp);
+  this.lys = lysFor(this.spec, this.bakke);
+  /* Ligger det en matte eller pute på bakken, legges skyggene oppå den */
+  this.skyggeH = (this.spec.objects || []).some((o) => o.type === 'mat') ? 0.026 : 0.012;
   const gl = this.G.gl;
   this.tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, this.tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.bakke.canvas);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -2266,14 +2413,16 @@ Avspiller.prototype.bygg = function () {
   if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   this.kam = this.malKamera(0);
   this.kamNaa = Object.assign({}, this.kam);
+  this.kamSnapp = true;
   this.styring();
   this.visSteg(0, false);
   this.t = 0;
   this.siste = performance.now();
   const loop = (now) => {
     if (this.stoppet) return;
-    const dt = Math.min(0.1, (now - this.siste) / 1000);
+    const dt = Math.min(0.1, Math.max(0, (now - this.siste) / 1000));
     this.siste = now;
+    this.dt = dt;
     this.tikk(dt);
     this.tegn();
     this.raf = requestAnimationFrame(loop);
@@ -2300,12 +2449,12 @@ Avspiller.prototype.knapp = function (k) {
     this.oppdaterLydKnapp();
   } else if (k === 'fart') {
     this.fart = this.fart === 1 ? 0.4 : 1;
-    this.fartKnapp.innerHTML = '<span>' + (this.fart === 1 ? 'Sakte' : 'Normal fart') + '</span>';
+    this.fartKnapp.innerHTML = IK.sakte + '<span>' + (this.fart === 1 ? 'Sakte' : 'Normal fart') + '</span>';
     this.fartKnapp.setAttribute('aria-pressed', String(this.fart !== 1));
   } else if (k === 'kamera') {
     this.ovenfra = !this.ovenfra;
     this.brukerKamera = false;
-    this.kamKnapp.innerHTML = '<span>' + (this.ovenfra ? '3D' : 'Ovenfra') + '</span>';
+    this.kamKnapp.innerHTML = (this.ovenfra ? IK.tredje : IK.ovenfra) + '<span>' + (this.ovenfra ? '3D' : 'Ovenfra') + '</span>';
     this.kam = this.malKamera(this.idx);
   }
 };
@@ -2343,11 +2492,25 @@ Avspiller.prototype.siTekst = function () {
 };
 
 Avspiller.prototype.visSteg = function (i) {
+  /* Hopper figurene, glir de over i den nye stillingen (eller scenen tones inn på nytt) */
+  if (this.sisteFr) this.overgang = { fra: this.sisteFr, baller: this.sisteBaller, tid: 0, ny: true };
   this.idx = i;
   const s = this.komp.steg[i];
   this.tekstEl.innerHTML = '<span class="d3d-nr">' + (i + 1) + '/' + this.komp.steg.length + '</span>' + escTekst(s.text);
   [...this.stegEl.children].forEach((li, j) => li.classList.toggle('naa', j === i));
   if (!this.brukerKamera) this.kam = this.malKamera(i);
+};
+
+Avspiller.prototype.oppdaterFremdrift = function () {
+  const s = this.komp.steg[this.idx];
+  const u = clamp(this.t / Math.max(s.dur, 0.01), 0, 1);
+  this.fremDeler.forEach((i, j) => {
+    const v = j < this.idx ? 1 : j > this.idx ? 0 : Math.round(u * 500) / 500;
+    if (i.verdi !== v) {
+      i.verdi = v;
+      i.style.transform = 'scaleX(' + v + ')';
+    }
+  });
 };
 
 Avspiller.prototype.hopp = function (i, spill) {
@@ -2443,6 +2606,7 @@ Avspiller.prototype.styring = function () {
     pek.set(e.pointerId, [e.clientX, e.clientY]);
     const p = [...pek.values()];
     this.brukerKamera = true;
+    this.kamV = null;
     if (p.length === 1 && start.p.length === 1) {
       const dx = p[0][0] - start.p[0][0], dy = p[0][1] - start.p[0][1];
       this.kam = Object.assign({}, this.kamNaa, {
@@ -2469,6 +2633,7 @@ Avspiller.prototype.styring = function () {
   c.addEventListener('wheel', (e) => {
     e.preventDefault();
     this.brukerKamera = true;
+    this.kamV = null;
     this.kam = Object.assign({}, this.kamNaa, { d: clamp(this.kamNaa.d * Math.exp(e.deltaY * 0.0012), 2.5, 120) });
     this.kamNaa.d = this.kam.d;
   }, { passive: false });
@@ -2485,8 +2650,10 @@ Avspiller.prototype.tegn = function () {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this.ov.width = W; this.ov.height = H; }
+  const dt = this.dt || 1 / 60;
   const step = this.komp.steg[this.idx];
   const t = this.t;
+  const lys = this.lys;
   /* Figurer og ball */
   const figurer = [];
   let brett = null;
@@ -2495,12 +2662,64 @@ Avspiller.prototype.tegn = function () {
     const akt = this.komp.aktorer[id];
     const fr = aktorVed(step, akt, t);
     if (fr.board) brett = fr.board;
-    const bygd = byggFigur({ x: fr.x, z: -fr.y, yaw: Math.PI - fr.h, floor: fr.floor || 0 }, fr.pose, this.fig);
-    figurer.push({ akt, fr, bygd });
+    figurer.push({ akt, fr });
   }
-  const baller = [];
-  for (const id in this.komp.baller) baller.push(ballVed(step, id, t));
-  /* Kamera */
+  const ballPos = {};
+  for (const id in this.komp.baller) ballPos[id] = ballVed(step, id, t);
+  /* Overgang mellom steg: små flytt glir, store flytt tones inn */
+  const ov = this.overgang;
+  if (ov) {
+    if (ov.ny) {
+      ov.ny = false;
+      let maks = 0, endret = false;
+      for (const f of figurer) {
+        const a = ov.fra[f.akt.id];
+        if (!a) { endret = true; continue; }
+        maks = Math.max(maks, Math.hypot(f.fr.x - a.x, f.fr.y - a.y));
+      }
+      for (const id in ov.fra) if (!figurer.some((f) => f.akt.id === id)) endret = true;
+      ov.tone = endret || maks > 2.5;
+      if (ov.tone) this.toning = 0;
+    }
+    ov.tid += dt;
+    const u = EASE.io(clamp(ov.tid / 0.42, 0, 1));
+    if (!ov.tone && u < 1) {
+      for (const f of figurer) {
+        const a = ov.fra[f.akt.id], fr = f.fr;
+        if (!a) continue;
+        f.fr = Object.assign({}, fr, {
+          x: lerp(a.x, fr.x, u), y: lerp(a.y, fr.y, u), h: a.h + vinkelDiff(a.h, fr.h) * u,
+          floor: lerp(a.floor || 0, fr.floor || 0, u), pose: blandFull(a.pose, fr.pose, u)
+        });
+      }
+      for (const id in ballPos) {
+        const a = ov.baller && ov.baller[id], b = ballPos[id];
+        if (a && Math.hypot(a[0] - b[0], a[2] - b[2]) < 2.5) ballPos[id] = [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+      }
+    }
+    if (u >= 1) this.overgang = null;
+  }
+  this.sisteFr = {};
+  for (const f of figurer) {
+    this.sisteFr[f.akt.id] = f.fr;
+    f.bygd = byggFigur({ x: f.fr.x, z: -f.fr.y, yaw: Math.PI - f.fr.h, floor: f.fr.floor || 0 }, f.fr.pose, this.fig);
+  }
+  this.sisteBaller = ballPos;
+  const baller = Object.keys(ballPos).map((id) => ballPos[id]);
+  /* Ballen ruller: snurr etter hvor langt den har flyttet seg, litt bakspinn i lufta */
+  const rot = this.ballRot || (this.ballRot = {});
+  for (const id in ballPos) {
+    const p = ballPos[id], r = rot[id];
+    if (!r) { rot[id] = { q: [0, 0, 0, 1], p: p.slice() }; continue; }
+    const dx = p[0] - r.p[0], dz = -(p[2] - r.p[2]), dist = Math.hypot(dx, dz);
+    if (dist > 1e-4 && dist < 1.2) {
+      const ang = (dist / 0.11) * (p[1] > 0.2 ? -0.45 : 1) / 2, sn = Math.sin(ang) / dist;
+      const q = qMul([dz * sn, 0, -dx * sn, Math.cos(ang)], r.q), l = Math.hypot(q[0], q[1], q[2], q[3]);
+      r.q = [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+    }
+    r.p = p.slice();
+  }
+  /* Kamera: myk fjær mot målet, raskere når det følger en løper */
   const k = this.kam;
   let tgt = k.t;
   if (k.follow) {
@@ -2508,11 +2727,19 @@ Avspiller.prototype.tegn = function () {
     if (f) tgt = [f.fr.x, 0.9, f.fr.y];
   }
   const kn = this.kamNaa;
-  const a = 1 - Math.exp(-0.045 * 60 * (1 / 60));
-  kn.t = kn.t ? [lerp(kn.t[0], tgt[0], a * 2), lerp(kn.t[1], tgt[1], a * 2), lerp(kn.t[2], tgt[2], a * 2)] : tgt.slice();
-  kn.d = lerp(kn.d, k.d, a * 1.6);
-  kn.az = lerp(kn.az, kn.az + vinkelDiff(kn.az * D2R, k.az * D2R) / D2R, a * 1.6);
-  kn.el = lerp(kn.el, k.el, a * 1.6);
+  if (this.kamSnapp || !kn.t) {
+    kn.t = tgt.slice(); kn.d = k.d; kn.az = k.az; kn.el = k.el;
+    this.kamV = null;
+    this.kamSnapp = false;
+  } else {
+    const v = this.kamV || (this.kamV = { t: [0, 0, 0], d: 0, az: 0, el: 0 });
+    const tt = k.follow ? 0.3 : 0.5, tr = 0.6;
+    kn.t = kn.t.slice();
+    for (let i = 0; i < 3; i++) { const r = demp(kn.t[i], tgt[i], v.t[i], tt, dt); kn.t[i] = r[0]; v.t[i] = r[1]; }
+    let r = demp(kn.d, k.d, v.d, tr, dt); kn.d = r[0]; v.d = r[1];
+    r = demp(kn.az, kn.az + vinkelDiff(kn.az * D2R, k.az * D2R) / D2R, v.az, tr, dt); kn.az = r[0]; v.az = r[1];
+    r = demp(kn.el, k.el, v.el, tr, dt); kn.el = r[0]; v.el = r[1];
+  }
   const el2 = kn.el * D2R, az = kn.az * D2R;
   const tw = [kn.t[0], kn.t[1], -kn.t[2]];
   const eye = [tw[0] - Math.sin(az) * Math.cos(el2) * kn.d, tw[1] + Math.sin(el2) * kn.d, tw[2] + Math.cos(az) * Math.cos(el2) * kn.d];
@@ -2523,23 +2750,67 @@ Avspiller.prototype.tegn = function () {
   const Pm = persp(fovy, W / H, 0.1, 400);
   const VP = mul(Pm, V);
   this.VP = VP;
+  const fogR = [Math.max(28, kn.d * 2.4), Math.max(115, kn.d * 6.5)];
   /* GL */
   gl.viewport(0, 0, W, H);
-  const himmel = [0.80, 0.88, 0.95];
-  gl.clearColor(himmel[0], himmel[1], himmel[2], 1);
+  gl.clearColor(lys.hor[0], lys.hor[1], lys.hor[2], 1);
   gl.clearStencil(0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
-  const fogR = [Math.max(40, kn.d * 3), Math.max(120, kn.d * 7)];
-  /* Bakken */
+  /* Himmelen */
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  const sp = G.sky;
+  gl.useProgram(sp.p);
+  const fw = norm3([tw[0] - eye[0], tw[1] - eye[1], tw[2] - eye[2]]);
+  const rt = norm3(cross(fw, up));
+  const uv = cross(rt, fw);
+  const ty = Math.tan(fovy / 2), tx = ty * (W / H);
+  gl.uniform3fv(sp.u.uF, fw);
+  gl.uniform3f(sp.u.uR, rt[0] * tx, rt[1] * tx, rt[2] * tx);
+  gl.uniform3f(sp.u.uU, uv[0] * ty, uv[1] * ty, uv[2] * ty);
+  gl.uniform3fv(sp.u.uZen, lys.zen);
+  gl.uniform3fv(sp.u.uHor, lys.hor);
+  gl.uniform3fv(sp.u.uGlow, lys.glow);
+  const lamper = new Float32Array(16);
+  lys.lamper.forEach((l, i) => {
+    const d = norm3([l.p[0] - eye[0], l.p[1] - eye[1], l.p[2] - eye[2]]);
+    lamper.set([d[0], d[1], d[2], 1], i * 4);
+  });
+  gl.uniform4fv(sp.u.uLamp, lamper);
+  this.tegnMesh(sp, G.skjerm);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  /* Bakken, med kontaktskygger under føtter, hofter og ball */
+  const blob = new Float32Array(48);
+  let nb = 0;
+  const flekk = (x, z, r, s) => { if (nb < 12 && s > 0.01) { blob.set([x, z, r, s], nb * 4); nb++; } };
+  for (const f of figurer) {
+    const pk = f.bygd.pkt, gulv = f.fr.floor || 0;
+    const ph = pk.pelvis[1] - gulv;
+    flekk(pk.pelvis[0], pk.pelvis[2], 0.4 + ph * 0.25, 0.4 * clamp(1.25 - ph * 0.65, 0.2, 1));
+    for (const s of ['l', 'r']) {
+      const q = pk[s + 'Foot'];
+      flekk(q[0], q[2], 0.17, 0.5 * clamp(1 - (q[1] - gulv) / 0.3, 0, 1));
+    }
+    for (const s of ['l', 'r']) {
+      const q = pk[s + 'Hand'];
+      flekk(q[0], q[2], 0.12, 0.4 * clamp(1 - (q[1] - gulv) / 0.2, 0, 1));
+    }
+  }
+  for (const p of baller) flekk(p[0], -p[2], 0.13 + p[1] * 0.2, 0.55 * clamp(1 - (p[1] - 0.11) / 0.9, 0, 1));
   const gp = G.ground;
   gl.useProgram(gp.p);
   gl.uniformMatrix4fv(gp.u.uVP, false, VP);
   gl.uniform3fv(gp.u.uE, eye);
-  gl.uniform3fv(gp.u.uFog, himmel);
+  gl.uniform3fv(gp.u.uFog, lys.hor);
   gl.uniform2fv(gp.u.uFR, fogR);
   gl.uniform1f(gp.u.uIndoor, this.spec.indoor ? 1 : 0);
+  gl.uniform3fv(gp.u.uKey, lys.key);
+  gl.uniform3fv(gp.u.uSky, lys.sky);
+  gl.uniform3fv(gp.u.uL, lys.L);
+  gl.uniform4fv(gp.u.uPool, lys.pool);
+  gl.uniform4fv(gp.u.uBlob, blob);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, this.tex);
   gl.uniform1i(gp.u.uD, 0);
@@ -2547,34 +2818,47 @@ Avspiller.prototype.tegn = function () {
   gl.uniform4f(gp.u.uDB, b.x0, -b.y1, b.x1, -b.y0);
   gl.uniform1f(gp.u.uHD, 1);
   this.tegnMesh(gp, this.u.ground);
-  /* Alt som kaster skygge */
+  /* Alt som kaster skygge: [form, matrise, farge, skygge, figur] */
   const deler = [];
   for (const f of figurer) {
     const farge = f.akt.farge;
-    for (const [navn, m] of f.bygd.deler) deler.push([this.fig[navn], m, farge, true]);
+    for (const [navn, m] of f.bygd.deler) deler.push([this.fig[navn], m, farge, true, true]);
   }
   for (const d of utstyrDeler(this.spec, this.u, brett, this.idx)) deler.push(d);
-  for (const p of baller) deler.push([this.u.ball, T(p[0], p[1], -p[2]), 'ball', true]);
+  for (const id in ballPos) {
+    const p = ballPos[id];
+    deler.push([this.u.ball, mul(T(p[0], p[1], -p[2]), qMat(rot[id].q)), 'ball', true, false, true]);
+  }
   const lp = G.lit;
   gl.useProgram(lp.p);
   gl.uniformMatrix4fv(lp.u.uVP, false, VP);
-  const L = norm3([0.35, 0.9, 0.42]);
-  gl.uniform3fv(lp.u.uL, L);
+  gl.uniform3fv(lp.u.uL, lys.L);
+  gl.uniform3fv(lp.u.uL2, lys.L2);
   gl.uniform3fv(lp.u.uE, eye);
-  gl.uniform3fv(lp.u.uFog, himmel);
+  gl.uniform3fv(lp.u.uFog, lys.hor);
   gl.uniform2fv(lp.u.uFR, fogR);
-  /* Skygger: flatet ut mot bakken, én gang per piksel (stencil) */
-  const Sh = new Float32Array([1, 0, 0, 0, -L[0] / L[1], 0, -L[2] / L[1], 0, 0, 0, 1, 0, 0, 0.012, 0, 1]);
-  gl.uniformMatrix4fv(lp.u.uS, false, Sh);
+  gl.uniform3fv(lp.u.uKey, lys.key);
+  gl.uniform3fv(lp.u.uFill, lys.fill);
+  gl.uniform3fv(lp.u.uSky, lys.sky);
+  gl.uniform3fv(lp.u.uBounce, lys.bounce);
+  gl.uniform3fv(lp.u.uRim, lys.rim);
+  gl.uniform4fv(lp.u.uPool, lys.pool);
+  gl.uniform1f(lp.u.uEmit, 0);
+  /* Myke skygger: flere lag med litt ulik lysretning, hvert lag bare én gang per piksel (stencil) */
   gl.uniform1f(lp.u.uShadow, 1);
-  gl.uniform1f(lp.u.uA, 0.3);
+  gl.uniform3fv(lp.u.uC, lys.skygge);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.STENCIL_TEST);
   gl.stencilFunc(gl.EQUAL, 0, 0xff);
   gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
   gl.depthMask(false);
-  for (const d of deler) if (d[3]) { gl.uniformMatrix4fv(lp.u.uM, false, d[1]); this.tegnMesh(lp, d[0]); }
+  for (const [L, a] of lys.pass) {
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.uniformMatrix4fv(lp.u.uS, false, skyggeMatrise(L, this.skyggeH));
+    gl.uniform1f(lp.u.uA, a);
+    for (const d of deler) if (d[3]) { gl.uniformMatrix4fv(lp.u.uM, false, d[1]); this.tegnMesh(lp, d[0]); }
+  }
   gl.depthMask(true);
   gl.disable(gl.STENCIL_TEST);
   gl.disable(gl.BLEND);
@@ -2583,10 +2867,28 @@ Avspiller.prototype.tegn = function () {
   gl.uniform1f(lp.u.uA, 1);
   for (const d of deler) {
     gl.uniform3fv(lp.u.uC, rgb(d[2]));
+    gl.uniform1f(lp.u.uAO, d[4] ? 1 : 0);
+    gl.uniform1f(lp.u.uBall, d[5] ? 1 : 0);
     gl.uniformMatrix4fv(lp.u.uM, false, d[1]);
     this.tegnMesh(lp, d[0]);
   }
-  this.tegnOverlegg(W, H, dpr, step, t, figurer);
+  gl.uniform1f(lp.u.uBall, 0);
+  /* Lysmastene langt ute, og lampene som lyser */
+  gl.uniform1f(lp.u.uAO, 0);
+  for (const [m, farge] of lys.master) {
+    gl.uniform3fv(lp.u.uC, rgb(farge));
+    gl.uniformMatrix4fv(lp.u.uM, false, m);
+    this.tegnMesh(lp, this.u.box);
+  }
+  gl.uniform1f(lp.u.uEmit, 1);
+  gl.uniform3f(lp.u.uC, 1, 0.97, 0.9);
+  for (const l of lys.lamper) {
+    gl.uniformMatrix4fv(lp.u.uM, false, l.m);
+    this.tegnMesh(lp, this.u.box);
+  }
+  gl.uniform1f(lp.u.uEmit, 0);
+  this.oppdaterFremdrift();
+  this.tegnOverlegg(W, H, dpr, step, t, figurer, dt);
 };
 
 Avspiller.prototype.tegnMesh = function (pr, m) {
@@ -2613,45 +2915,150 @@ Avspiller.prototype.proj = function (p, W, H) {
   return [((cx / cw) * 0.5 + 0.5) * W, (1 - ((cy / cw) * 0.5 + 0.5)) * H, cw];
 };
 
-function pille(g, x, y, tekst, bg, fg, dpr, stor) {
-  const fs = (stor ? 15 : 12.5) * dpr;
-  g.font = '600 ' + fs + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  const w = g.measureText(tekst).width + 12 * dpr, h = fs + 8 * dpr;
-  const x0 = x - w / 2, y0 = y - h / 2, r = h / 2;
-  g.fillStyle = bg;
+/* Merkelapper i scenen. Mørkt glass som resten av appen; fargerop beholder fargen sin. */
+const MERK = { mork: 'rgba(6, 14, 26, 0.86)', kant: 'rgba(124, 196, 255, 0.36)', lys: '#A6D6FF', tekst: '#EAF2FB', is: '#7CC4FF', natt: '#04101C' };
+const FONT_TEKST = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const FONT_TALL = '"Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+
+function rundRekt(g, x, y, w, h, r) {
   g.beginPath();
-  g.moveTo(x0 + r, y0); g.lineTo(x0 + w - r, y0); g.arc(x0 + w - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
-  g.lineTo(x0 + r, y0 + h); g.arc(x0 + r, y0 + r, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
-  g.fill();
-  g.fillStyle = fg;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(tekst, x, y + 0.5 * dpr);
+  g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y);
+  g.arcTo(x + w, y, x + w, y + r, r);
+  g.lineTo(x + w, y + h - r);
+  g.arcTo(x + w, y + h, x + w - r, y + h, r);
+  g.lineTo(x + r, y + h);
+  g.arcTo(x, y + h, x, y + h - r, r);
+  g.lineTo(x, y + r);
+  g.arcTo(x, y, x + r, y, r);
+  g.closePath();
 }
 
-Avspiller.prototype.tegnOverlegg = function (W, H, dpr, step, t, figurer) {
+function pille(g, x, y, tekst, bg, fg, dpr, stor, kant) {
+  const fs = (stor ? 20 : 12.5) * dpr;
+  const t = stor ? String(tekst).toUpperCase() : String(tekst);
+  g.font = stor ? '700 ' + fs + 'px ' + FONT_TALL : '600 ' + fs + 'px ' + FONT_TEKST;
+  const w = g.measureText(t).width + (stor ? 24 : 14) * dpr, h = fs + (stor ? 12 : 9) * dpr;
+  rundRekt(g, x - w / 2, y - h / 2, w, h, h / 2);
+  g.fillStyle = bg;
+  g.fill();
+  if (kant) {
+    g.strokeStyle = kant;
+    g.lineWidth = dpr;
+    g.stroke();
+  }
+  g.fillStyle = fg;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(t, x, y + (stor ? 1.2 : 0.5) * dpr);
+}
+
+/* Fargepille: lys tekst på mørke farger, mørk tekst på lyse. */
+function fargePille(g, x, y, tekst, farge, dpr, stor) {
+  const lysFarge = farge === 'gul' || farge === 'hvit' || farge === 'oransje';
+  pille(g, x, y, tekst, farge ? css(farge) : '#F4F9FF', !farge || lysFarge ? MERK.natt : '#FFFFFF', dpr, stor, farge === 'svart' ? 'rgba(255, 255, 255, 0.45)' : null);
+}
+
+/* Tall som på en resultattavle: liten etikett, stort tall og en enhet. */
+function tavleTall(g, x, y, etikett, tall, enhet, dpr, hoyre) {
+  const fStor = 40 * dpr, fLiten = 17 * dpr, fEtikett = 12 * dpr, pad = 13 * dpr;
+  g.font = '700 ' + fStor + 'px ' + FONT_TALL;
+  const wt = g.measureText(tall).width;
+  g.font = '700 ' + fLiten + 'px ' + FONT_TALL;
+  const we = enhet ? g.measureText(enhet).width + 5 * dpr : 0;
+  g.font = '700 ' + fEtikett + 'px ' + FONT_TALL;
+  const wl = g.measureText(etikett).width;
+  const w = Math.max(wt + we, wl) + pad * 2, h = fStor + fEtikett + 18 * dpr;
+  const x0 = hoyre ? x - w : x, y0 = y - h;
+  rundRekt(g, x0, y0, w, h, 14 * dpr);
+  g.fillStyle = MERK.mork;
+  g.fill();
+  g.strokeStyle = MERK.kant;
+  g.lineWidth = dpr;
+  g.stroke();
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = MERK.is;
+  g.font = '700 ' + fEtikett + 'px ' + FONT_TALL;
+  g.fillText(etikett, x0 + pad, y0 + 9 * dpr + fEtikett * 0.8);
+  g.fillStyle = MERK.tekst;
+  g.font = '700 ' + fStor + 'px ' + FONT_TALL;
+  g.fillText(tall, x0 + pad, y0 + h - 10 * dpr);
+  if (enhet) {
+    g.fillStyle = '#7890A8';
+    g.font = '700 ' + fLiten + 'px ' + FONT_TALL;
+    g.fillText(enhet, x0 + pad + wt + 5 * dpr, y0 + h - 10 * dpr);
+  }
+}
+
+Avspiller.prototype.tegnOverlegg = function (W, H, dpr, step, t, figurer, dt) {
   const g = this.ov.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, H);
+  /* Når scenen hopper (nytt steg eller spill igjen), tones den inn fra mørkt */
+  if (this.toning != null) {
+    this.toning += dt || 0;
+    const a = 1 - EASE.out(clamp(this.toning / 0.38, 0, 1));
+    if (a <= 0) this.toning = null;
+    else {
+      g.fillStyle = 'rgba(3, 8, 15, ' + (a * 0.94).toFixed(3) + ')';
+      g.fillRect(0, 0, W, H);
+    }
+  }
+  /* Spor etter ballen i pasninger og skudd, som på TV: en smal kile som blekner bakover */
+  for (const id in this.komp.baller) {
+    const a = ballVed(step, id, t), b = ballVed(step, id, Math.max(0, t - 0.05));
+    const fart = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.05;
+    if (fart < 5) continue;
+    const pts = [];
+    for (let k = 0; k <= 14; k++) {
+      const q = this.proj(ballVed(step, id, Math.max(0, t - k * 0.022)), W, H);
+      if (!q) break;
+      pts.push(q);
+    }
+    if (pts.length < 3) continue;
+    const n = pts.length - 1, venstre = [], hoyre = [];
+    pts.forEach((q, i) => {
+      const f = pts[Math.max(0, i - 1)], e = pts[Math.min(n, i + 1)];
+      let tx = e[0] - f[0], ty = e[1] - f[1];
+      const l = Math.hypot(tx, ty) || 1;
+      tx /= l; ty /= l;
+      const w = (2.8 - 2.5 * (i / n)) * dpr;
+      venstre.push([q[0] - ty * w, q[1] + tx * w]);
+      hoyre.push([q[0] + ty * w, q[1] - tx * w]);
+    });
+    const styrke = 0.55 * clamp((fart - 5) / 4, 0, 1);
+    const grad = g.createLinearGradient(pts[0][0], pts[0][1], pts[n][0], pts[n][1]);
+    grad.addColorStop(0, 'rgba(234, 242, 251, ' + styrke.toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(234, 242, 251, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    venstre.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+    for (let i = hoyre.length - 1; i >= 0; i--) g.lineTo(hoyre[i][0], hoyre[i][1]);
+    g.closePath();
+    g.fill();
+  }
   for (const l of this.bakke.labels) {
     const p = this.proj([l.p[0], l.p[1], l.p[2]], W, H);
     if (!p) continue;
-    if (l.kind === 'dim') pille(g, p[0], p[1], l.text, 'rgba(255,255,255,0.93)', '#0B2A45', dpr);
-    else if (l.kind === 'farge') pille(g, p[0], p[1] - 14 * dpr, l.text, css(l.color), l.color === 'gul' || l.color === 'hvit' ? '#222' : '#fff', dpr);
-    else pille(g, p[0], p[1], l.text, 'rgba(11,42,69,0.85)', '#fff', dpr);
+    if (l.kind === 'dim') pille(g, p[0], p[1], l.text, MERK.mork, MERK.lys, dpr, false, MERK.kant);
+    else if (l.kind === 'farge') fargePille(g, p[0], p[1] - 14 * dpr, l.text, l.color, dpr);
+    else pille(g, p[0], p[1], l.text, MERK.mork, MERK.tekst, dpr, false, MERK.kant);
   }
   for (const f of figurer) {
     if (f.akt.navn) {
-      const p = this.proj([f.bygd.pkt.headTop[0], f.bygd.pkt.headTop[1] + 0.28, -f.bygd.pkt.headTop[2]], W, H);
-      if (p) pille(g, p[0], p[1], f.akt.navn, 'rgba(255,255,255,0.9)', '#1C5BB8', dpr);
+      const p = this.proj([f.bygd.pkt.headTop[0], f.bygd.pkt.headTop[1] + 0.3, -f.bygd.pkt.headTop[2]], W, H);
+      if (p) pille(g, p[0], p[1], f.akt.navn, MERK.is, MERK.natt, dpr);
     }
   }
+  let hold = null;
   for (const e of step.events) {
     if (e.type === 'call' && t >= e.t && t <= e.t + (e.dur || 1.6)) {
       const f = figurer.find((x) => x.akt.id === e.a);
       if (!f) continue;
       const q = f.bygd.pkt.headTop;
-      const p = this.proj([q[0], q[1] + 0.55, -q[2]], W, H);
-      if (p) pille(g, p[0], p[1], e.text, e.color ? css(e.color) : '#FFFFFF', e.color && e.color !== 'hvit' && e.color !== 'gul' ? '#fff' : '#0B2A45', dpr, true);
+      const p = this.proj([q[0], q[1] + 0.6, -q[2]], W, H);
+      if (p) fargePille(g, p[0], p[1], e.text, e.color, dpr, true);
       if (!e.sagt && this.lyd && this.spiller) {
         e.sagt = true;
         if (!this.snakker) Stemme.si(e.text);
@@ -2660,23 +3067,22 @@ Avspiller.prototype.tegnOverlegg = function (W, H, dpr, step, t, figurer) {
     if (e.type === 'call' && t < e.t) e.sagt = false;
     if (e.type === 'pop' && t >= e.t && t <= e.t1) {
       const p = this.proj([e.p[0], 0.9, e.p[1]], W, H);
-      if (p) pille(g, p[0], p[1], e.text, e.color ? css(e.color) : '#FFFFFF', e.color && e.color !== 'hvit' && e.color !== 'gul' ? '#fff' : '#0B2A45', dpr, true);
+      if (p) fargePille(g, p[0], p[1], e.text, e.color, dpr, true);
     }
-    if (e.type === 'hold' && t >= e.t && t <= e.t1) {
-      const igjen = Math.ceil(e.t1 - t);
-      pille(g, W - 60 * dpr, 70 * dpr, 'Hold ' + igjen + ' sek', 'rgba(255,255,255,0.92)', '#0B2A45', dpr, true);
-    }
+    if (e.type === 'hold' && t >= e.t && t <= e.t1) hold = e;
     if (e.type === 'tag' && t >= e.t && t <= (e.t1 || 1e9)) {
       const f = figurer.find((x) => x.akt.id === (e.a || 'A'));
       if (f) {
         const q = f.bygd.pkt.headTop;
-        const p = this.proj([q[0], q[1] + 0.3, -q[2]], W, H);
-        if (p) pille(g, p[0], p[1], e.text, 'rgba(11,42,69,0.88)', '#fff', dpr);
+        const p = this.proj([q[0], q[1] + 0.32, -q[2]], W, H);
+        if (p) pille(g, p[0], p[1], e.text, MERK.mork, MERK.tekst, dpr, false, MERK.kant);
       }
     }
   }
   const tell = step.events.filter((e) => e.type === 'count' && e.t <= t).pop();
-  if (tell) pille(g, 44 * dpr, 70 * dpr, tell.n + ' av ' + tell.of, 'rgba(255,255,255,0.92)', '#0B2A45', dpr, true);
+  const marg = 16 * dpr;
+  if (tell) tavleTall(g, marg, H - marg, 'ANTALL', String(tell.n), '/ ' + tell.of, dpr, false);
+  if (hold) tavleTall(g, tell ? W - marg : marg, H - marg, 'HOLD', String(Math.max(0, Math.ceil(hold.t1 - t))), 'SEK', dpr, !!tell);
 };
 
 Avspiller.prototype.stopp = function () {
@@ -2712,8 +3118,9 @@ function Fargerop(rot, valg) {
   kontroll.appendChild(start);
   kontroll.appendChild(tempo);
   if (valg.lukk) {
-    const lukk = el('button', 'd3d-k', IK.lukk + '<span>Lukk</span>');
+    const lukk = el('button', 'd3d-k d3d-k-lukk', IK.lukk);
     lukk.type = 'button';
+    lukk.setAttribute('aria-label', 'Lukk');
     lukk.addEventListener('click', () => { stopp(); valg.lukk(); });
     kontroll.appendChild(lukk);
   }
