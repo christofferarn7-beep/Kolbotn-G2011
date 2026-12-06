@@ -1146,7 +1146,7 @@ function visKalender() {
 function visSpillmodell() {
   const side = S.sider.spillmodell;
   let html = '<header class="sidehode"><h1>Spillmodell</h1><p class="sidehode-meta">Slik spiller Kolbotn G2011</p></header>'
-    + '<img class="bannerbilde" src="img/lag-hall.jpg" alt="Laget samlet i hallen">';
+    + bannerbilde('spillmodell');
   if (!side) return html + '<section class="kort tomt"><p>Spillmodellen er ikke lagt inn ennå.</p></section>';
   const deler = seksjoner(side.body);
   const finn = (navn) => deler.find((d) => d.tittel.toLowerCase() === navn);
@@ -2134,7 +2134,7 @@ function b64TilBytes(b64) {
 async function dekrypterBilde(id) {
   const rader = await api.rest('media?id=eq.' + encodeURIComponent(id) + '&select=id,path,mime,nokkel,iv,alt');
   const m = rader && rader[0];
-  if (!m || !/^img\/feed\/[a-z0-9]{16,64}\.bin$/.test(m.path)) return null;
+  if (!m || !/^img\/feed\/[a-z0-9]{16,64}\.bin$/.test(m.path) || !/^(image\/(jpeg|png|webp)|video\/mp4)$/.test(m.mime)) return null;
   const svar = await fetch(m.path);
   if (!svar.ok) return null;
   const nokkel = await crypto.subtle.importKey('raw', b64TilBytes(m.nokkel), 'AES-GCM', false, ['decrypt']);
@@ -2153,8 +2153,11 @@ function visBilder() {
     const boks = img.closest('.feed-media');
     hentBilde(img.dataset.bilde).then((b) => {
       if (b) {
-        img.alt = b.alt;
+        const flis = img.closest('.galleri-flis');
+        img.alt = flis ? '' : b.alt;
         img.src = b.url;
+        img.classList.add('lastet');
+        if (flis) flis.setAttribute('aria-label', (flis.classList.contains('video') ? 'Spill av: ' : 'Vis: ') + b.alt);
         if (boks) boks.classList.add('lastet');
       } else if (boks) {
         boks.classList.add('feil');
@@ -3406,6 +3409,8 @@ async function vedKlikk(e) {
     else UI.ovelseFilter = el.dataset.verdi;
     UI.animerListe = true;
     tegn();
+  } else if (h === 'galleri') {
+    apneGalleri(Number(el.dataset.i));
   } else if (h === 'formasjon') {
     UI.formasjon = el.dataset.id;
     byttFormasjon(el.closest('.brett-kort'), el.dataset.id);
@@ -4075,7 +4080,7 @@ const SESONG_2026 = {
 function visSesong() {
   const s = SESONG_2026.serie;
   return '<header class="sidehode"><h1>Sesongen 2026</h1><p class="sidehode-meta">Kolbotn G15 · G2011</p></header>'
-    + '<img class="bannerbilde" src="img/lag-feiring.jpg" alt="Laget feirer med pokalen">'
+    + bannerbilde('sesong')
     + '<section class="seriegull"><h2>Seriegull</h2><p>' + esc(s.navn) + '. Tittelen ble sikret med 8–0 borte mot Korsvoll 25. oktober.</p>'
     + '<div class="seriegull-tall">'
     + [[s.kamper, 'kamper'], [s.seire, 'seire'], [s.uavgjort, 'uavgjort'], [s.tap, 'tap'], [s.mal, 'mål'], [s.poeng, 'poeng']]
@@ -4085,7 +4090,152 @@ function visSesong() {
     + SESONG_2026.cuper.map(([klasse, merke, navn, tekst]) => '<li><span class="medalje ' + klasse + '" aria-hidden="true">' + esc(merke) + '</span>'
       + '<div><b>' + esc(navn) + ' · ' + esc({ gull: 'gull', solv: 'sølv', bronse: 'bronse' }[klasse] || (merke === 'KF' ? 'kvartfinale' : 'semifinale')) + '</b><span>' + esc(tekst) + '</span></div></li>').join('')
     + '</ul></section>'
+    + galleriHtml()
     + '<p class="dempet liten">Kilder: NFF, arrangørene og Oppegård Avis.</p>';
+}
+
+/* ---------- Sesongen i bilder ----------
+ * Bildene og videoene ligger kryptert i img/feed/, og nøklene i media, som bare innloggede kan lese.
+ * Hva som vises og i hvilken rekkefølge, står i siden «sesong-bilder» (JSON):
+ * { topp: { sesong: media-id, spillmodell: media-id },
+ *   kapitler: [{ tittel, tekst, elementer: [{ bilde: id } | { video: id, plakat: id }] }] }
+ */
+let GALLERI = null;
+let galleriLukk = null;
+
+function galleri() {
+  const side = S.sider && S.sider['sesong-bilder'];
+  const kilde = side ? side.body : '';
+  if (!GALLERI || GALLERI.kilde !== kilde) {
+    let d = {};
+    try {
+      d = kilde ? JSON.parse(kilde) : {};
+    } catch (e) {
+      d = {};
+    }
+    const gyldig = (e) => e && (typeof e.bilde === 'string' || (typeof e.video === 'string' && typeof e.plakat === 'string'));
+    const kapitler = (Array.isArray(d.kapitler) ? d.kapitler : [])
+      .map((k) => ({ tittel: String((k && k.tittel) || ''), tekst: String((k && k.tekst) || ''), elementer: (k && Array.isArray(k.elementer) ? k.elementer : []).filter(gyldig) }))
+      .filter((k) => k.elementer.length);
+    GALLERI = {
+      kilde,
+      topp: d.topp && typeof d.topp === 'object' ? d.topp : {},
+      kapitler,
+      alle: kapitler.flatMap((k) => k.elementer.map((e) => Object.assign({ kapittel: k.tittel }, e)))
+    };
+  }
+  return GALLERI;
+}
+
+function bannerbilde(hvor) {
+  const id = galleri().topp[hvor];
+  return typeof id === 'string' ? '<img class="bannerbilde" data-bilde="' + esc(id) + '" alt="">' : '';
+}
+
+function galleriHtml() {
+  const G = galleri();
+  if (!G.alle.length) return '';
+  let n = 0;
+  return '<section class="galleri"><h2>Sesongen i bilder</h2>'
+    + G.kapitler.map((k) => '<div class="galleri-kapittel"><div class="galleri-hode"><h3>' + esc(k.tittel) + '</h3>'
+      + (k.tekst ? '<span>' + esc(k.tekst) + '</span>' : '') + '</div><div class="galleri-rad">'
+      + k.elementer.map((e) => {
+        const i = n++;
+        return '<button type="button" class="galleri-flis' + (e.video ? ' video' : '') + '" data-handling="galleri" data-i="' + i + '" aria-label="'
+          + (e.video ? 'Spill av videoen' : 'Vis bildet') + '"><img data-bilde="' + esc(e.video ? e.plakat : e.bilde) + '" alt="">'
+          + (e.video ? '<span class="galleri-spill" aria-hidden="true">' + IKON.spill + '</span>' : '') + '</button>';
+      }).join('') + '</div></div>').join('')
+    + '</section>';
+}
+
+/* Bildene i fullskjerm: sveip eller piltaster for neste, Esc eller krysset for å lukke. */
+function apneGalleri(start) {
+  const alle = galleri().alle;
+  if (!alle.length) return;
+  if (galleriLukk) galleriLukk();
+  let i = Math.max(0, Math.min(alle.length - 1, start || 0));
+  let teller = 0;
+  const fokus = document.activeElement;
+  const lag = document.createElement('div');
+  lag.className = 'galleri-lag';
+  lag.setAttribute('role', 'dialog');
+  lag.setAttribute('aria-modal', 'true');
+  lag.setAttribute('aria-label', 'Sesongen i bilder');
+  const pil = (d) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  lag.innerHTML = '<div class="galleri-topp"><span class="galleri-teller"></span>'
+    + '<button type="button" class="galleri-lukk" aria-label="Lukk">' + pil('M6 6l12 12M18 6 6 18') + '</button></div>'
+    + '<div class="galleri-scene"></div><p class="galleri-tekst"></p>'
+    + '<button type="button" class="galleri-pil forrige" aria-label="Forrige">' + pil('M15 5l-7 7 7 7') + '</button>'
+    + '<button type="button" class="galleri-pil neste" aria-label="Neste">' + pil('M9 5l7 7-7 7') + '</button>';
+  document.body.appendChild(lag);
+  document.body.classList.add('galleri-apen');
+  const scene = lag.querySelector('.galleri-scene');
+  const tekst = lag.querySelector('.galleri-tekst');
+  const stopp = () => scene.querySelectorAll('video').forEach((v) => v.pause());
+  const vis = async (ny, retning) => {
+    i = (ny + alle.length) % alle.length;
+    const e = alle[i];
+    const min = ++teller;
+    stopp();
+    lag.querySelector('.galleri-teller').textContent = (i + 1) + ' / ' + alle.length + ' · ' + e.kapittel;
+    tekst.textContent = '';
+    scene.innerHTML = '<p class="galleri-laster" role="status">' + (e.video ? 'Laster videoen …' : 'Laster …') + '</p>';
+    const [b, p] = await Promise.all([hentBilde(e.video || e.bilde), e.video ? hentBilde(e.plakat) : null]);
+    if (min !== teller) return;
+    if (!b) {
+      scene.innerHTML = '<p class="galleri-laster">Dette kunne ikke vises.</p>';
+      return;
+    }
+    let el;
+    if (e.video) {
+      el = document.createElement('video');
+      el.controls = true;
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      if (p) el.poster = p.url;
+      el.src = b.url;
+    } else {
+      el = document.createElement('img');
+      el.src = b.url;
+      el.alt = b.alt;
+    }
+    el.className = 'galleri-medie' + (retning > 0 ? ' fra-hoyre' : retning < 0 ? ' fra-venstre' : '');
+    scene.innerHTML = '';
+    scene.appendChild(el);
+    tekst.textContent = b.alt;
+    if (e.video) el.play().catch(() => {});
+    for (const n of [alle[(i + 1) % alle.length], alle[(i - 1 + alle.length) % alle.length]]) hentBilde(n.video ? n.plakat : n.bilde);
+  };
+  const tast = (ev) => {
+    if (ev.key === 'Escape') lukk();
+    else if (ev.key === 'ArrowRight') vis(i + 1, 1);
+    else if (ev.key === 'ArrowLeft') vis(i - 1, -1);
+  };
+  const lukk = () => {
+    stopp();
+    document.removeEventListener('keydown', tast);
+    window.removeEventListener('hashchange', lukk);
+    lag.remove();
+    document.body.classList.remove('galleri-apen');
+    galleriLukk = null;
+    if (fokus && fokus.isConnected && fokus.focus) fokus.focus();
+  };
+  galleriLukk = lukk;
+  document.addEventListener('keydown', tast);
+  window.addEventListener('hashchange', lukk);
+  lag.querySelector('.galleri-lukk').addEventListener('click', lukk);
+  lag.querySelector('.forrige').addEventListener('click', () => vis(i - 1, -1));
+  lag.querySelector('.neste').addEventListener('click', () => vis(i + 1, 1));
+  let x0 = null;
+  scene.addEventListener('pointerdown', (ev) => { x0 = ev.target.tagName === 'VIDEO' ? null : ev.clientX; });
+  scene.addEventListener('pointerup', (ev) => {
+    if (x0 == null) return;
+    const dx = ev.clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) vis(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  });
+  vis(i, 0);
+  lag.querySelector('.galleri-lukk').focus();
 }
 
 /* ---------- Spillmodell: taktikkbrettet ----------
