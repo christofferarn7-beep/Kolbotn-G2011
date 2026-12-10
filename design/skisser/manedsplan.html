@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Månedsplan – skisse 5</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <div class="topp-rad">
+        <a class="tilbake" href="utvikling.html" aria-label="Tilbake til Utvikling"><svg class="ikon" aria-hidden="true"><use href="#i-tilbake"/></svg></a>
+        <h1 class="h1">Månedsplan</h1>
+      </div>
+      <p class="meta">Februar, måned 2 av 6</p>
+    </div>
+  </header>
+
+  <nav class="maneder" aria-label="Måneder i planen">
+    <a class="maned ferdig" href="#">jan<small>Ferdig</small></a>
+    <a class="maned" href="#" aria-current="true">feb<small>Nå</small></a>
+    <a class="maned" href="#">mar<small>&nbsp;</small></a>
+    <a class="maned" href="#">apr<small>&nbsp;</small></a>
+    <a class="maned" href="#">mai<small>&nbsp;</small></a>
+    <a class="maned" href="#">jun<small>&nbsp;</small></a>
+  </nav>
+
+  <section class="tavle" aria-labelledby="hoved">
+    <h2 class="tavle-etikett" id="hoved">Hovedfokus</h2>
+    <p class="felt-tekst">Venstrefoten i alle pasninger på trening, også når det går fort.</p>
+  </section>
+
+  <section class="tavle glatt" aria-labelledby="jobbe">
+    <div class="seksjon-hode"><h2 class="tavle-etikett" id="jobbe">Jobbe med</h2><span class="meta">2 av 3 denne uka</span></div>
+    <ul>
+      <li class="sjekk"><span class="boks pa" aria-hidden="true"><svg class="ikon ikon-liten"><use href="#i-sjekk"/></svg></span><span class="rad-tekst"><span>50 pasninger med venstre etter økta</span><span class="rad-under"><span class="kode liten">C4</span> Venstrefot-programmet, 12 min</span></span></li>
+      <li class="sjekk"><span class="boks pa" aria-hidden="true"><svg class="ikon ikon-liten"><use href="#i-sjekk"/></svg></span><span class="rad-tekst"><span>Skulderblikk i smålagsspill</span><span class="rad-under"><span class="kode liten">B4</span> Se demoen «Orientering»</span></span></li>
+      <li class="sjekk"><span class="boks" aria-hidden="true"></span><span class="rad-tekst"><span>Sprintprogram 1, to ganger</span><span class="rad-under"><span class="kode liten">D2</span> 20 min, før lagtreningen</span></span></li>
+    </ul>
+  </section>
+
+  <section class="seksjon" aria-labelledby="forslag">
+    <h2 class="h3" id="forslag">Forslag fra prioriteringene</h2>
+    <div class="forslag">
+      <span class="rad-tekst"><span class="rad-tittel">Vendinger med venstre</span><span class="rad-under">3D-demo og øvelse, 8 min</span></span>
+      <button class="knapp sekundar liten"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-pluss"/></svg>Legg til</button>
+    </div>
+  </section>
+
+  <section class="tavle glatt" aria-labelledby="aktiv">
+    <h2 class="tavle-etikett" id="aktiv">Spesielle aktiviteter</h2>
+    <ul>
+      <li class="sjekk"><b class="niva-pil">13. feb</b><span>Treningskamp borte, oppmøte 10.00</span></li>
+      <li class="sjekk"><b class="niva-pil">20. feb</b><span>Vinterferie, egentrening etter plan</span></li>
+    </ul>
+  </section>
+
+  <section class="tavle glatt" aria-labelledby="evaljan">
+    <div class="seksjon-hode"><h2 class="tavle-etikett" id="evaljan">Evaluering av januar</h2><span class="merke ok">Levert</span></div>
+    <p>Kom i gang med venstrefoten, men glemte det i kamp. Februar: mer av det samme, også i kamp.</p>
+  </section>
+</main>
+<nav data-fanebar="utvikling"></nav>
+</body>
+</html>

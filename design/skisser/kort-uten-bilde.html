@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Kortet uten bilde – skisse 2</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">Utvikling</h1>
+      <p class="meta">Kortet uten bilde ser ferdig ut</p>
+    </div>
+  </header>
+
+  <!-- Variant 1: uten bilde (ikke samtykke ennå, eller spilleren har fjernet bildet) -->
+  <article class="spillerkort" aria-label="Spillerkortet til Ola Testesen, uten bilde">
+    <div class="kort-lag"><img data-lag-logo alt="" src="data:,"><span data-lag-kortnavn></span></div>
+    <div class="kort-topp">
+      <div class="kort-portrett">
+        <span class="kort-initialer" aria-hidden="true">OT</span>
+        <span class="kort-nr-merke">7</span>
+      </div>
+      <div class="kort-id">
+        <h2 class="kort-navn">Ola Testesen</h2>
+        <p class="kort-pos">Sentral midtbane, høyrebeint</p>
+        <a class="kort-knapp" href="meg.html"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-kamera"/></svg>Legg inn bilde</a>
+      </div>
+    </div>
+    <div>
+      <div class="soyler" role="img" aria-label="Søyler for områdene A til E. Høyere enn forrige runde i alle fem områdene.">
+        <div class="soyle" data-na="3.4" data-forrige="3.0"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.1" data-forrige="2.6"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="2.9" data-forrige="2.7"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.6" data-forrige="3.2"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.8" data-forrige="2.9"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+      </div>
+      <div class="soyle-merker" aria-hidden="true">
+        <span class="soyle-merke"><span class="soyle-bokstav">A</span><span class="soyle-navn">Mentalt</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">B</span><span class="soyle-navn">Spill&shy;forståelse</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">C</span><span class="soyle-navn">Teknikk</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">D</span><span class="soyle-navn">Fysisk</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">E</span><span class="soyle-navn">Rutiner</span></span>
+      </div>
+    </div>
+    <p class="forklaring"><span><i class="prikk"></i>Nå, vår 2027</span><span><i class="prikk forrige"></i>Forrige, høst 2026</span></p>
+  </article>
+
+  <section class="seksjon" aria-labelledby="forste">
+    <div class="seksjon-hode"><h2 class="h3" id="forste">Før første runde</h2><span class="meta">Ny spiller</span></div>
+    <!-- Variant 2: tomt kort – ingen bilde og ingen evaluering ennå -->
+    <article class="spillerkort tomt" aria-label="Spillerkortet til Emil Prøvesen, før første egenevaluering">
+      <div class="kort-lag"><img data-lag-logo alt="" src="data:,"><span data-lag-kortnavn></span></div>
+      <div class="kort-topp">
+        <div class="kort-portrett">
+          <span class="kort-initialer" aria-hidden="true">EP</span>
+          <span class="kort-nr-merke">14</span>
+        </div>
+        <div class="kort-id">
+          <h3 class="kort-navn">Emil Prøvesen</h3>
+          <p class="kort-pos">Back</p>
+        </div>
+      </div>
+      <div>
+        <div class="soyler" aria-hidden="true">
+          <div class="soyle"></div><div class="soyle"></div><div class="soyle"></div><div class="soyle"></div><div class="soyle"></div>
+        </div>
+        <div class="soyle-merker" aria-hidden="true">
+          <span class="soyle-merke"><span class="soyle-bokstav">A</span></span>
+          <span class="soyle-merke"><span class="soyle-bokstav">B</span></span>
+          <span class="soyle-merke"><span class="soyle-bokstav">C</span></span>
+          <span class="soyle-merke"><span class="soyle-bokstav">D</span></span>
+          <span class="soyle-merke"><span class="soyle-bokstav">E</span></span>
+        </div>
+      </div>
+      <p class="tomt-tekst">Søylene fylles når du har levert første egenevaluering. Det tar rundt 10 minutter, og du kan lagre underveis.</p>
+      <a class="kort-knapp" href="egenevaluering.html">Kom i gang</a>
+    </article>
+  </section>
+</main>
+<nav data-fanebar="utvikling"></nav>
+</body>
+</html>

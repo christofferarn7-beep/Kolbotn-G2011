@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Meg – skisse 9</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">Meg</h1>
+      <p class="meta" data-lag-navn></p>
+    </div>
+  </header>
+
+  <section class="profil" aria-label="Profil">
+    <div class="mini-kort" aria-hidden="true">OT<span class="kort-nr-merke">7</span></div>
+    <div class="seksjon">
+      <div class="rad-tekst"><span class="h3">Ola Testesen</span><span class="rad-under">Sentral midtbane, nr. 7</span></div>
+      <div class="brikker">
+        <a class="knapp sekundar liten" href="#"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-kamera"/></svg>Bytt kortbilde</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="seksjon" aria-labelledby="belastning">
+    <div class="seksjon-hode"><h2 class="h3" id="belastning">Belastning denne uka</h2><span class="meta">265 min</span></div>
+    <div class="liste">
+      <div class="rad">
+        <div class="belastning rad-tekst" role="img" aria-label="Minutter per dag: mandag 30, tirsdag 90, onsdag hvile, torsdag 25, fredag 0, lørdag 120, søndag 0">
+          <div class="belastning-dag"><i data-h="25"></i><b>30</b><small>man</small></div>
+          <div class="belastning-dag"><i data-h="75"></i><b>90</b><small>tir</small></div>
+          <div class="belastning-dag"><i class="tom"></i><b>&nbsp;</b><small>ons</small></div>
+          <div class="belastning-dag"><i data-h="21"></i><b>25</b><small>tor</small></div>
+          <div class="belastning-dag"><i class="tom"></i><b>&nbsp;</b><small>fre</small></div>
+          <div class="belastning-dag"><i data-h="100"></i><b>120</b><small>lør</small></div>
+          <div class="belastning-dag"><i class="tom"></i><b>&nbsp;</b><small>søn</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="liste" aria-label="Kropp og samtykke">
+    <a class="rad" href="#"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-hoyde"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Høyde 168,5 cm</span><span class="rad-under">Målt 3. februar, 1,5 cm siste 3 måneder</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+    <a class="rad" href="#"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-skjold"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Samtykke til bilde</span><span class="rad-under">Du har sagt ja. Venter på forelder.</span></span><span class="merke varsel">Venter</span></a>
+  </nav>
+
+  <section class="seksjon" aria-labelledby="innst">
+    <h2 class="h3" id="innst">Innstillinger</h2>
+    <div class="liste">
+      <div class="rad"><span class="rad-tekst"><span class="rad-tittel" id="b1">Stemme i demoene</span><span class="rad-under">Treneren forklarer øvelsen</span></span><button class="bryter" role="switch" aria-checked="true" aria-labelledby="b1"></button></div>
+      <div class="rad"><span class="rad-tekst"><span class="rad-tittel" id="b2">Mindre bevegelse</span><span class="rad-under">Følger telefonen, kan slås på her</span></span><button class="bryter" role="switch" aria-checked="false" aria-labelledby="b2"></button></div>
+      <a class="rad" href="#"><span class="rad-tekst"><span class="rad-tittel">Logg ut</span></span></a>
+    </div>
+  </section>
+</main>
+<nav data-fanebar="meg"></nav>
+</body>
+</html>

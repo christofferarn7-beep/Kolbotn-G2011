@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Egenevaluering – skisse 3</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <div class="topp-rad">
+        <a class="tilbake" href="utvikling.html" aria-label="Tilbake til Utvikling"><svg class="ikon" aria-hidden="true"><use href="#i-tilbake"/></svg></a>
+        <h1 class="h1">Egenevaluering</h1>
+      </div>
+      <p class="meta">Runde 4, vår 2027</p>
+    </div>
+  </header>
+
+  <div class="seksjon">
+    <div class="seksjon-hode"><span class="tavle-etikett">B Spillforståelse</span><span class="meta">Punkt 4 av 15</span></div>
+    <div class="fremdrift" aria-hidden="true"><i class="ferdig"></i><i class="ferdig"></i><i class="ferdig"></i><i class="her"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <!-- Vanlig punkt: nivå nå + ønsket nivå om 6 måneder -->
+  <section class="tavle" aria-labelledby="p-b4">
+    <div class="tavle-hode"><span class="kode">B4</span><h2 class="h3" id="p-b4">Orientering før mottak</h2></div>
+    <p class="brod-2">Ser du deg rundt før ballen kommer, så du vet hva du skal gjøre med den?</p>
+
+    <fieldset class="niva">
+      <legend><span class="tavle-etikett">Nivå nå</span><span class="meta">Prikken viser forrige runde</span></legend>
+      <div class="niva-rad" role="radiogroup" aria-label="Nivå nå" data-tekst="t-na">
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1" data-tekst="Mangelfullt">1</button>
+        <button class="magnet forrige-runde" role="radio" aria-checked="false" tabindex="-1" data-tekst="Noe mangelfullt">2</button>
+        <button class="magnet" role="radio" aria-checked="true" tabindex="0" data-tekst="Referansenivå. Du skiller deg ut i din aldersgruppe.">3</button>
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1" data-tekst="Sterk ferdighet. Langt fremme nasjonalt.">4</button>
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1" data-tekst="Toppnivå">5</button>
+      </div>
+      <p class="niva-tekst" id="t-na" aria-live="polite"><b>3</b> Referansenivå. Du skiller deg ut i din aldersgruppe.</p>
+    </fieldset>
+
+    <fieldset class="niva">
+      <legend><span class="tavle-etikett">Ønsket nivå om 6 måneder</span></legend>
+      <div class="niva-rad" role="radiogroup" aria-label="Ønsket nivå om 6 måneder" data-tekst="t-mal">
+        <button class="magnet mal" role="radio" aria-checked="false" tabindex="-1" data-tekst="Mangelfullt">1</button>
+        <button class="magnet mal" role="radio" aria-checked="false" tabindex="-1" data-tekst="Noe mangelfullt">2</button>
+        <button class="magnet mal" role="radio" aria-checked="false" tabindex="-1" data-tekst="Referansenivå. Du skiller deg ut i din aldersgruppe.">3</button>
+        <button class="magnet mal" role="radio" aria-checked="true" tabindex="0" data-tekst="Sterk ferdighet. Langt fremme nasjonalt.">4</button>
+        <button class="magnet mal" role="radio" aria-checked="false" tabindex="-1" data-tekst="Toppnivå">5</button>
+      </div>
+      <p class="niva-tekst" id="t-mal" aria-live="polite"><b>4</b> Sterk ferdighet. Langt fremme nasjonalt.</p>
+    </fieldset>
+  </section>
+
+  <!-- C-punkt: høyre og venstre som to verdier, svak fot tydelig -->
+  <section class="tavle" aria-labelledby="p-c4">
+    <div class="tavle-hode"><span class="kode">C4</span><h2 class="h3" id="p-c4">Kortpasning</h2></div>
+    <div class="fot-sammenlign">
+      <span>Høyre</span><span class="fot-strek"><i data-v="4"></i></span><b>4</b>
+      <span>Venstre</span><span class="fot-strek svak"><i data-v="2"></i></span><b>2</b>
+    </div>
+
+    <div class="fot">
+      <div class="fot-hode"><span class="tavle-etikett">Høyre fot</span></div>
+      <div class="niva-rad" role="radiogroup" aria-label="Høyre fot, nivå nå">
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1">1</button>
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1">2</button>
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1">3</button>
+        <button class="magnet" role="radio" aria-checked="true" tabindex="0">4</button>
+        <button class="magnet" role="radio" aria-checked="false" tabindex="-1">5</button>
+      </div>
+      <p class="niva-tekst"><b>4</b> Sterk ferdighet. Ønsket om 6 måneder: 4.</p>
+    </div>
+
+    <div class="fot svak">
+      <div class="fot-hode">
+        <span class="tavle-etikett">Venstre fot</span>
+        <span class="merke varsel"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-pil-opp"/></svg>Svak fot</span>
+      </div>
+      <div class="niva-rad" role="radiogroup" aria-label="Venstre fot, nivå nå">
+        <button class="magnet svak" role="radio" aria-checked="false" tabindex="-1">1</button>
+        <button class="magnet svak" role="radio" aria-checked="true" tabindex="0">2</button>
+        <button class="magnet svak" role="radio" aria-checked="false" tabindex="-1">3</button>
+        <button class="magnet svak" role="radio" aria-checked="false" tabindex="-1">4</button>
+        <button class="magnet svak" role="radio" aria-checked="false" tabindex="-1">5</button>
+      </div>
+      <p class="niva-tekst"><b>2</b> Noe mangelfullt. Ønsket om 6 måneder: 3.</p>
+      <p class="meta">Venstre er 2 nivåer under høyre. Velg den som prioritering, så foreslår appen egentrening.</p>
+    </div>
+  </section>
+
+  <div class="skjema-bunn">
+    <span class="lagret"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-sjekk"/></svg>Lagret</span>
+    <a class="knapp primar" href="plan-6mnd.html">Neste punkt</a>
+  </div>
+</main>
+<nav data-fanebar="utvikling"></nav>
+</body>
+</html>

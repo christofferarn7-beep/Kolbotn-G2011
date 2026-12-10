@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Trening – skisse 7</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">Trening</h1>
+      <p class="meta">Koblet til prioriteringene dine</p>
+    </div>
+  </header>
+
+  <nav class="segment" aria-label="Trening">
+    <a href="#" aria-current="page">Egentrening</a>
+    <a href="#">Treningsbank</a>
+    <a href="#">Spillmodell</a>
+  </nav>
+
+  <!-- A Kampdag: mørk flate der 3D-motoren (bot 5) tegner. Her en flat stand-in. -->
+  <section class="kamp" aria-labelledby="demo">
+    <div class="kamp-flate">
+      <svg viewBox="0 0 400 300" role="img" aria-label="Demo: vending med utsiden rundt kjegle, så pasning med venstre">
+        <path class="demo-bane" d="M60 70 H340 L400 300 H0 Z"/>
+        <path class="demo-linje" d="M60 70 H340 L400 300 H0 Z"/>
+        <path class="demo-linje" d="M30 185 H370"/>
+        <ellipse class="demo-linje" cx="200" cy="185" rx="62" ry="22"/>
+        <path class="demo-spor" d="M118 250 C150 205 196 180 228 160 S 300 150 312 112"/>
+        <path class="demo-spor-pil" d="M304 118 L313 109 L315 122"/>
+        <g class="demo-kjegle-g">
+          <ellipse class="demo-skygge" cx="232" cy="171" rx="11" ry="3.5"/><path class="demo-kjegle" d="M226 170 L232 150 L238 170 Z"/>
+          <ellipse class="demo-skygge" cx="150" cy="128" rx="8" ry="2.6"/><path class="demo-kjegle" d="M146 127 L150 113 L154 127 Z"/>
+          <ellipse class="demo-skygge" cx="276" cy="128" rx="8" ry="2.6"/><path class="demo-kjegle" d="M272 127 L276 113 L280 127 Z"/>
+        </g>
+        <ellipse class="demo-skygge" cx="122" cy="262" rx="16" ry="5"/>
+        <rect class="demo-spiller" x="112" y="214" width="20" height="44" rx="10"/>
+        <circle class="demo-spiller" cx="122" cy="204" r="9"/>
+        <circle class="demo-ball" cx="138" cy="257" r="5"/>
+      </svg>
+      <div class="kamp-kontroll">
+        <span class="kamp-pille">Sakte, 0,5x</span>
+        <button class="kamp-knapp" aria-label="Stemme på"><svg class="ikon" aria-hidden="true"><use href="#i-lyd"/></svg></button>
+        <button class="kamp-knapp" aria-label="Snu kameraet"><svg class="ikon" aria-hidden="true"><use href="#i-roter"/></svg></button>
+      </div>
+    </div>
+    <div class="kamp-tekst">
+      <div class="kamp-tittel">
+        <button class="kamp-knapp spill" aria-label="Spill av demoen"><svg class="ikon" aria-hidden="true"><use href="#i-spill"/></svg></button>
+        <div class="rad-tekst"><h2 class="h3" id="demo">Vending med utsiden</h2><p>Ta imot på skrå, vend med utsiden av venstre, spill videre. 40 sek med stemme.</p></div>
+      </div>
+      <div class="tidslinje" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <section class="seksjon" aria-labelledby="prio">
+    <h2 class="h3" id="prio">Til prioriteringene dine</h2>
+    <nav class="liste">
+      <a class="rad" href="#"><span class="kode">C4</span><span class="rad-tekst"><span class="rad-tittel">Venstrefot-programmet</span><span class="rad-under">12 min, vegg og ball, 3 demoer</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+      <a class="rad" href="#"><span class="kode">B4</span><span class="rad-tekst"><span class="rad-tittel">Orientering før mottak</span><span class="rad-under">Spillmodellen, prinsipp 2</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+      <a class="rad" href="#"><span class="kode">D2</span><span class="rad-tekst"><span class="rad-tittel">Sprintprogram 1</span><span class="rad-under">20 min, 10–30 meter</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+    </nav>
+  </section>
+</main>
+<nav data-fanebar="trening"></nav>
+</body>
+</html>

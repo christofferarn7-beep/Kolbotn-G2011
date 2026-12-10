@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Kalender – skisse 8</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">Kalender</h1>
+      <p class="meta">Lagets økter og din egen plan</p>
+    </div>
+  </header>
+
+  <div class="segment" role="group" aria-label="Vis">
+    <button data-gruppe="vis" aria-pressed="true">Alt</button>
+    <button data-gruppe="vis" aria-pressed="false">Laget</button>
+    <button data-gruppe="vis" aria-pressed="false">Min kalender</button>
+  </div>
+
+  <section class="tavle glatt" aria-labelledby="uke">
+    <div class="uke-hode">
+      <button class="ikon-knapp" aria-label="Forrige uke"><svg class="ikon" aria-hidden="true"><use href="#i-tilbake"/></svg></button>
+      <h2 class="h3" id="uke">Uke 6, 8.–14. februar</h2>
+      <button class="ikon-knapp" aria-label="Neste uke"><svg class="ikon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    </div>
+
+    <div>
+      <div class="dag">
+        <div class="dag-merke"><small>man</small><b>8</b></div>
+        <div class="hendelser">
+          <div class="hendelse min"><span class="hendelse-type"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-loper"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Egentrening, sprint</span><span class="rad-under">Min kalender</span></span><span class="tid">16.00</span></div>
+        </div>
+      </div>
+      <div class="dag i-dag" aria-current="date">
+        <div class="dag-merke"><small>tir</small><b>9</b></div>
+        <div class="hendelser">
+          <div class="hendelse"><span class="hendelse-type"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-trening"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Trening</span><span class="rad-under">Kunstgress, bane 2</span></span><span class="tid">17.30</span></div>
+        </div>
+      </div>
+      <div class="dag">
+        <div class="dag-merke"><small>ons</small><b>10</b></div>
+        <p class="ingen">Hvile</p>
+      </div>
+      <div class="dag">
+        <div class="dag-merke"><small>tor</small><b>11</b></div>
+        <div class="hendelser">
+          <div class="hendelse avlyst"><span class="hendelse-type"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-trening"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Trening</span><span class="rad-under"><span class="merke feil-merke">Avlyst</span> Stengt bane</span></span><span class="tid">17.30</span></div>
+          <div class="hendelse min"><span class="hendelse-type"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-ball"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Venstrefot, 12 min</span><span class="rad-under">Min kalender</span></span><span class="tid">18.00</span></div>
+        </div>
+      </div>
+      <div class="dag">
+        <div class="dag-merke"><small>lør</small><b>13</b></div>
+        <div class="hendelser">
+          <div class="hendelse kamp-type"><span class="hendelse-type"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-ball"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Treningskamp, borte</span><span class="rad-under">Oppmøte 10.00</span></span><span class="tid">11.00</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <button class="knapp sekundar hel"><svg class="ikon" aria-hidden="true"><use href="#i-pluss"/></svg>Legg til i min kalender</button>
+</main>
+<nav data-fanebar="kalender"></nav>
+</body>
+</html>

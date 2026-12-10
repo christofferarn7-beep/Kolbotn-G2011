@@ -1,0 +1,25 @@
+﻿{
+  "id": "testlag-fk",
+  "navn": "Testlag FK G2011",
+  "kortnavn": "TFK",
+  "klubb": "Testlag FK",
+  "logo": "design/lag/testlag-fk-logo.svg",
+  "logoAlt": "Testlag FK",
+  "farger": {
+    "primar": "#12684A",
+    "paPrimar": "#FFFFFF",
+    "sekundar": "#F3C74B",
+    "aksent": "#F3C74B",
+    "blekk": "#0E5A3F",
+    "kort": {
+      "bakgrunn": "#0D2C22",
+      "bakgrunn2": "#174A39",
+      "tekst": "#FFFFFF",
+      "tekst2": "#BFD9CC",
+      "na": "#F3C74B",
+      "forrige": "#5AA885",
+      "spor": "rgba(255, 255, 255, 0.14)"
+    }
+  },
+  "_merknad": "Oppdiktet lag for å vise at bytte av oppsettfil virker. Ingen kode er endret for dette laget."
+}

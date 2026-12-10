@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>I dag – skisse 6</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">I dag</h1>
+      <p class="meta">Tirsdag 9. februar</p>
+    </div>
+    <img class="topp-logo" data-lag-logo alt="" src="data:,">
+  </header>
+
+  <!-- Etter trening: det viktigste først -->
+  <section class="logg" aria-labelledby="logg">
+    <div class="logg-hode">
+      <span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-klokke"/></svg></span>
+      <div class="rad-tekst">
+        <h2 class="rad-tittel" id="logg">Økta i går er ikke logget</h2>
+        <span class="rad-under">Belastning, minutter, smerter og bra/bedre. Tar ett minutt.</span>
+      </div>
+    </div>
+    <a class="knapp primar hel" href="#">Logg økta</a>
+  </section>
+
+  <section class="okt" aria-labelledby="neste">
+    <div>
+      <p class="okt-type" id="neste">Trening i kveld</p>
+      <p class="okt-tid">17.30–19.00</p>
+    </div>
+    <div class="okt-info">
+      <span><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-sted"/></svg>Kunstgress, bane 2</span>
+      <span><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-klokke"/></svg>Oppmøte 17.15, ta med vannflaske</span>
+    </div>
+    <div class="valg-par" role="group" aria-label="Oppmøte">
+      <button class="valg" data-gruppe="oppmote" aria-pressed="true"><svg class="ikon ikon-liten" aria-hidden="true"><use href="#i-sjekk"/></svg>Kommer</button>
+      <button class="valg" data-gruppe="oppmote" aria-pressed="false">Kommer ikke</button>
+    </div>
+  </section>
+
+  <section class="fokus-blokk" aria-labelledby="ukefokus">
+    <div class="seksjon-hode"><h2 class="h3" id="ukefokus">Ukens fokus</h2><span class="kode liten">C4</span></div>
+    <p>Venstrefoten i alle pasninger på trening, også når det går fort.</p>
+    <a class="meta" href="trening.html">Egentrening: venstrefot-programmet, 12 min</a>
+  </section>
+
+  <section class="kommentar" aria-label="Fra treneren">
+    <svg class="ikon kommentar-ikon" aria-hidden="true"><use href="#i-kommentar"/></svg>
+    <div>
+      <p>Lørdag: treningskamp borte. Buss fra klubbhuset 09.15, husk leggskinn.</p>
+      <p class="hvem">Kari, trener, i går</p>
+    </div>
+  </section>
+
+  <nav class="liste" aria-label="Kommer">
+    <a class="rad" href="kalender.html"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-ball"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Treningskamp, lørdag 11.00</span><span class="rad-under">Borte, oppmøte 10.00</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+  </nav>
+</main>
+<nav data-fanebar="idag"></nav>
+</body>
+</html>

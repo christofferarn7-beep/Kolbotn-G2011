@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A4A5E">
+<title>Utvikling – skisse 1</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="skisser.css">
+<script src="skisser.js" defer></script>
+</head>
+<body>
+<main class="skjerm">
+  <header class="topp">
+    <div class="topp-tekst">
+      <h1 class="h1">Utvikling</h1>
+      <p class="meta">Vår 2027, runde 3 levert 14. januar</p>
+    </div>
+  </header>
+
+  <article class="spillerkort" aria-label="Spillerkortet til Ola Testesen">
+    <div class="kort-lag"><img data-lag-logo alt="" src="data:,"><span data-lag-kortnavn></span></div>
+    <div class="kort-topp">
+      <div class="kort-portrett">
+        <!-- Stand-in for spillerbilde. Ekte bilde: <img> med object-fit: cover, kryptert lagring. -->
+        <svg viewBox="0 0 104 128" aria-hidden="true">
+          <circle class="portrett-figur" cx="52" cy="50" r="19"/>
+          <path class="portrett-drakt" d="M14 128c0-24 14-38 38-38s38 14 38 38z"/>
+          <path class="portrett-krage" d="M42 92l10 9 10-9"/>
+        </svg>
+        <span class="kort-nr-merke">7</span>
+      </div>
+      <div class="kort-id">
+        <h2 class="kort-navn">Ola Testesen</h2>
+        <p class="kort-pos">Sentral midtbane, høyrebeint</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="soyler" role="img" aria-label="Søyler for områdene A til E. Høyere enn forrige runde i alle fem områdene.">
+        <div class="soyle" data-na="3.4" data-forrige="3.0"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.1" data-forrige="2.6"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="2.9" data-forrige="2.7"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.6" data-forrige="3.2"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+        <div class="soyle" data-na="3.8" data-forrige="2.9"><i class="soyle-forrige"></i><i class="soyle-na"></i></div>
+      </div>
+      <div class="soyle-merker" aria-hidden="true">
+        <span class="soyle-merke"><span class="soyle-bokstav">A</span><span class="soyle-navn">Mentalt</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">B</span><span class="soyle-navn">Spill&shy;forståelse</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">C</span><span class="soyle-navn">Teknikk</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">D</span><span class="soyle-navn">Fysisk</span></span>
+        <span class="soyle-merke"><span class="soyle-bokstav">E</span><span class="soyle-navn">Rutiner</span></span>
+      </div>
+    </div>
+    <p class="forklaring"><span><i class="prikk"></i>Nå, vår 2027</span><span><i class="prikk forrige"></i>Forrige, høst 2026</span></p>
+  </article>
+
+  <section class="seksjon" aria-labelledby="prio">
+    <div class="seksjon-hode"><h2 class="h3" id="prio">Mine 3 prioriteringer</h2><a class="meta" href="plan-6mnd.html">Endre</a></div>
+    <ul class="brikker">
+      <li class="brikke"><span class="kode">C4</span>Kortpasning, venstre</li>
+      <li class="brikke"><span class="kode">B4</span>Orientering før mottak</li>
+      <li class="brikke"><span class="kode">D2</span>Toppfart</li>
+    </ul>
+  </section>
+
+  <section class="kommentar" aria-label="Trenerens kommentar">
+    <svg class="ikon kommentar-ikon" aria-hidden="true"><use href="#i-kommentar"/></svg>
+    <div>
+      <p>Godt valg med venstrefoten. Ta 50 pasninger med venstre etter hver økt, så ser vi på det sammen i mars.</p>
+      <p class="hvem">Kari, trener, 16. januar</p>
+    </div>
+  </section>
+
+  <a class="knapp primar hel" href="egenevaluering.html">Start ny egenevaluering</a>
+
+  <nav class="liste" aria-label="Utviklingsdelen">
+    <a class="rad" href="egenevaluering.html"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-tavle"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Egenevaluering</span><span class="rad-under">A–D, 52 punkter, og E som ukesjekk</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+    <a class="rad" href="plan-6mnd.html"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-utvikling"/></svg></span><span class="rad-tekst"><span class="rad-tittel">6-månedersplan</span><span class="rad-under">Januar til juni</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+    <a class="rad" href="manedsplan.html"><span class="rad-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-kalender"/></svg></span><span class="rad-tekst"><span class="rad-tittel">Månedsplan</span><span class="rad-under">Februar, måned 2 av 6</span></span><svg class="ikon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+  </nav>
+</main>
+<nav data-fanebar="utvikling"></nav>
+</body>
+</html>

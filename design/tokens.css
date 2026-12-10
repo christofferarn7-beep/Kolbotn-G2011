@@ -1,0 +1,130 @@
+/* =========================================================================
+   Lagappen 3.0 – designtokens
+   Lagfargene under "Lag" er bare nøytrale standardverdier. De ekte verdiene
+   kommer fra lagets oppsettfil (design/lag/<lag>.json) og settes på :root
+   av appen (i skissene: skisser/skisser.js). Komponentene bruker ALDRI hex
+   direkte, bare variablene her.
+   ========================================================================= */
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/barlow-condensed-700.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Lag (overskrives fra oppsettfila) ---------- */
+  --lag-primar: #3A4A5E;        /* farger.primar   – knapper, aktiv fane */
+  --lag-pa-primar: #FFFFFF;     /* farger.paPrimar – tekst på primær */
+  --lag-sekundar: #FFFFFF;      /* farger.sekundar */
+  --lag-aksent: #9FB3C8;        /* farger.aksent   – lys aksent på mørke flater */
+  --lag-blekk: #2E3B4C;         /* farger.blekk    – lagfarget tekst på lys flate (≥4.5:1) */
+  --kort-bg: #1A2433;           /* farger.kort.bakgrunn */
+  --kort-bg-2: #26344A;         /* farger.kort.bakgrunn2 (glans øverst) */
+  --kort-tekst: #FFFFFF;        /* farger.kort.tekst */
+  --kort-tekst-2: #B9C4D2;      /* farger.kort.tekst2 */
+  --kort-na: #C9D6E5;           /* farger.kort.na      – søyle nå */
+  --kort-forrige: #6F829A;      /* farger.kort.forrige – søyle forrige runde */
+  --kort-spor: rgba(255, 255, 255, 0.14);
+  --lag-logo: none;             /* settes som url() fra farger.logo */
+
+  /* Avledet fra lagfargen (ingen ekstra felt i oppsettfila) */
+  --lag-tint: color-mix(in oklab, var(--lag-primar) 9%, #FFFFFF);
+  --lag-tint-2: color-mix(in oklab, var(--lag-primar) 18%, #FFFFFF);
+  --lag-strek: color-mix(in oklab, var(--lag-primar) 35%, #FFFFFF);
+
+  /* ---------- Nøytrale (felles for alle lag) ---------- */
+  --app-bg: #F1F3F6;            /* lys app (C) */
+  --flate: #FFFFFF;
+  --flate-2: #E8ECF1;
+  --blekk: #0E1A2A;             /* 15.7:1 på app-bg */
+  --blekk-2: #44546A;           /* 6.9:1 på app-bg */
+  --blekk-3: #5A697C;           /* 5.0:1 på app-bg, 5.6:1 på hvit */
+  --strek: #D5DCE4;
+  --strek-2: #BCC6D2;
+
+  /* B Garderobetavla */
+  --tavle: #FBFCFD;
+  --tavle-linje: #DFE5EC;
+  --tavle-ramme: #C9D2DC;
+  --magnet-skygge: 0 1px 0 rgba(255,255,255,.35) inset, 0 2px 3px rgba(14, 26, 42, 0.22);
+
+  /* A Kampdag (mørk, 3D-flater) */
+  --kamp-bg: #08121E;
+  --kamp-flate: #0E1C2D;
+  --kamp-bane: #0F2A22;
+  --kamp-linje: rgba(234, 242, 251, 0.22);
+  --kamp-tekst: #EAF2FB;        /* 16.7:1 */
+  --kamp-tekst-2: #A9BCD0;      /* 9.7:1 */
+  --kjegle: #F08A3C;            /* kjegler i demoene, lik for alle lag */
+
+  /* Status (tekst og ikon, alltid med ord ved siden av) */
+  --ok: #1E6B45;
+  --ok-bg: #E3F2EA;
+  --varsel: #8A4B00;            /* svak fot, ikke logget – 6.1:1 på varsel-bg */
+  --varsel-bg: #FBF1E2;
+  --feil: #B3261E;
+  --feil-bg: #FCE9E7;
+
+  /* ---------- Typografi ---------- */
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
+  --font-tekst: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --t-mikro: 0.75rem;     /* 12 – bare etiketter med store bokstaver */
+  --t-liten: 0.8125rem;   /* 13 */
+  --t-brod: 1rem;         /* 16 */
+  --t-ingress: 1.0625rem; /* 17 */
+  --t-h3: 1.25rem;        /* 20 display */
+  --t-h2: 1.625rem;       /* 26 display */
+  --t-h1: 2.125rem;       /* 34 display */
+  --t-kortnavn: 2.375rem; /* 38 display, navn på kortet */
+  --t-nummer: 4.5rem;     /* 72 display, draktnummer uten bilde */
+  --lh-tett: 1.05;
+  --lh-brod: 1.5;
+  --sperring-display: 0.01em;
+  --sperring-etikett: 0.08em;
+
+  /* ---------- Rom og form ---------- */
+  --r-1: 4px;
+  --r-2: 8px;
+  --r-3: 14px;
+  --r-kort: 22px;
+  --r-pille: 999px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --kant: 18px;            /* sidemarg på mobil */
+  --treff: 44px;           /* minste trykkflate */
+  --fanebar-h: 64px;
+
+  --skygge-1: 0 1px 2px rgba(14, 26, 42, 0.06), 0 2px 8px -2px rgba(14, 26, 42, 0.08);
+  --skygge-kort: 0 2px 4px rgba(8, 18, 32, 0.12), 0 18px 36px -14px color-mix(in oklab, var(--kort-bg) 70%, transparent);
+
+  /* ---------- Bevegelse (emil-design-eng) ---------- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-skuff: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-trykk: 140ms;
+  --d-liten: 180ms;
+  --d-mellom: 240ms;
+  --d-skuff: 380ms;
+  --d-soyle: 620ms;        /* søyler som vokser etter ny runde, sjelden hendelse */
+
+  /* Fokus */
+  --fokus: 0 0 0 2px var(--app-bg), 0 0 0 4px var(--lag-primar);
+  --fokus-mork: 0 0 0 2px var(--kamp-bg), 0 0 0 4px var(--lag-aksent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-trykk: 0ms;
+    --d-soyle: 0ms;
+    --d-skuff: 160ms;   /* skuffer toner inn i stedet for å gli */
+  }
+}

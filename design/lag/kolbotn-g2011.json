@@ -1,0 +1,25 @@
+﻿{
+  "id": "kolbotn-g2011",
+  "navn": "Kolbotn G2011",
+  "kortnavn": "G2011",
+  "klubb": "Kolbotn IL",
+  "logo": "img/kolbotn-logo.png",
+  "logoAlt": "Kolbotn IL",
+  "farger": {
+    "primar": "#11589A",
+    "paPrimar": "#FFFFFF",
+    "sekundar": "#FFFFFF",
+    "aksent": "#7CC4FF",
+    "blekk": "#0F4F8A",
+    "kort": {
+      "bakgrunn": "#0B2244",
+      "bakgrunn2": "#14396B",
+      "tekst": "#FFFFFF",
+      "tekst2": "#B7CBE3",
+      "na": "#8FD0FF",
+      "forrige": "#5A95D8",
+      "spor": "rgba(255, 255, 255, 0.14)"
+    }
+  },
+  "_merknad": "Utkast fra bot 2 (design). Bot 4 utvider fila med Supabase, sesong, tidssone og sted. Farger hentet fra 2.0 (style.css) og logoen."
+}
