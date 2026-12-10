@@ -1,0 +1,41 @@
+{
+  "id": "kolbotn-g2011",
+  "navn": "Kolbotn G2011",
+  "kortnavn": "G2011",
+  "klubb": "Kolbotn IL",
+  "undertittel": "Lagets side for TG1",
+  "logo": "logo.png",
+  "logoAlt": "Kolbotn IL",
+  "ikoner": { "180": "ikon-180.png", "192": "ikon-192.png", "512": "ikon-512.png" },
+  "farger": {
+    "primar": "#11589A",
+    "paPrimar": "#FFFFFF",
+    "sekundar": "#FFFFFF",
+    "aksent": "#7CC4FF",
+    "blekk": "#0F4F8A",
+    "kort": {
+      "bakgrunn": "#0B2244",
+      "bakgrunn2": "#14396B",
+      "tekst": "#FFFFFF",
+      "tekst2": "#B7CBE3",
+      "na": "#8FD0FF",
+      "forrige": "#5A95D8",
+      "spor": "rgba(255, 255, 255, 0.14)"
+    }
+  },
+  "supabase": {
+    "url": "https://vuptixwhbeykgchasafj.supabase.co",
+    "nokkel": "sb_publishable_vPkmCpoGKglwHVimm5V_1A_QSqpE_SP",
+    "epostDomene": "brukere.kolbotn-g2011.invalid",
+    "skjema": "v3"
+  },
+  "sesong": {
+    "navn": "2026/27",
+    "perioder": [
+      { "id": "host-2026", "navn": "Høst 2026", "fra": "2026-07-01", "til": "2026-12-31" },
+      { "id": "var-2027", "navn": "Vår 2027", "fra": "2027-01-01", "til": "2027-06-30" }
+    ]
+  },
+  "tidssone": "Europe/Oslo",
+  "sted": "Sofiemyr kunstgress"
+}

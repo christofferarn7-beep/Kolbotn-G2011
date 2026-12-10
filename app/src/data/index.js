@@ -1,0 +1,35 @@
+// Datalaget: ett grensesnitt, to kilder.
+//  - «demo»: oppdiktede data i koden (Ola Testesen, nr. 7). Brukes når VITE_DEMO=1, uten innlogging.
+//  - «supabase»: lagets Supabase-prosjekt (adresse og nøkkel fra oppsettfila), skjema v3.
+// Sidene bruker bare funksjonene under, aldri kildene direkte.
+//
+// Grensesnittet (alle er async):
+//  innlogget()                      -> boolean
+//  loggInn(brukernavn, passord)     forsteGang({kode, brukernavn, passord})    nyttPassord({kode, passord})    loggUt()
+//  hentMeg()                        -> { rolle: 'spiller'|'forelder'|'trener', navn, spiller|null }
+//                                      spiller = { id, navn, nr, posisjon, fot: 'hoyre'|'venstre', bilde: url|null }
+//  hentOmrader()                    -> [{ kode, navn, kort, punkter: [{ kode, navn, sporsmal, sider }] }]  (A–D)
+//  hentKort(spillerId)              -> { na: Runde|null, forrige: Runde|null }  Runde = { id, navn, levert, verdier: {A..E} }
+//  hentPrioriteringer(spillerId)    -> [{ kode, navn, fra, til, tiltak }]  (maks 3)
+//  hentKommentar(spillerId, hva)    -> { tekst, hvem, dato } | null       hva: 'evaluering' | 'plan'
+//  lagreKommentar(spillerId, hva, tekst)                                  (bare trener)
+//  hentUtkast(spillerId)            -> { id, navn, svar, forrigeSvar, prioriteringer, resultatmal }
+//  lagreSvar(utkastId, kode, svar)  svar = { na, mal } eller { hoyre: {na, mal}, venstre: {na, mal} }
+//  leverRunde(utkastId, { prioriteringer, resultatmal })
+//  hentPlan(spillerId)              -> { periode, resultatmal, prioriteringer, fokus: [{ tekst, gjort }], evalueringApner, evaluering }
+//  hentManeder(spillerId)           -> [{ nr, kort, navn, status, hovedfokus, jobbeMed, aktiviteter, evaluering }]
+//  hentForslag(spillerId)           -> [{ tittel, under }]
+//  hentIDag()                       -> { ikkeLogget, neste, ukefokus, beskjed, kommer, lagstatus }
+//  hentKalender(fraIso, tilIso)     -> [{ id, dato, tid, tittel, under, type: 'trening'|'kamp'|'egen', avlyst }]
+//  hentTrening(spillerId)           -> { demo: { id, tittel, tekst }, tilPrioriteringer: [{ kode, tittel, under }] }
+//  hentMegData(spillerId)           -> { belastning: [{ dag, min }], hoyde: { cm, dato, endring } | null, samtykke: { status, tekst } }
+//  hentLaget()                      -> [{ spiller, prioriteringer }]  (bare trener)
+//  settDemoRolle(rolle), nullstillDemo()                              (bare demo)
+
+const DEMO = import.meta.env.VITE_DEMO === '1';
+
+// Supabase-klienten lastes bare når den trengs, så demoen ikke laster den.
+const kilde = DEMO ? await import('./demo.js') : await import('./supabase.js');
+
+export const erDemo = DEMO;
+export const data = kilde;

@@ -1,0 +1,40 @@
+{
+  "id": "testlag-fk",
+  "navn": "Testlag FK G2011",
+  "kortnavn": "TFK",
+  "klubb": "Testlag FK",
+  "undertittel": "Oppdiktet lag for testing",
+  "logo": "logo.svg",
+  "logoAlt": "Testlag FK",
+  "farger": {
+    "primar": "#12684A",
+    "paPrimar": "#FFFFFF",
+    "sekundar": "#F3C74B",
+    "aksent": "#F3C74B",
+    "blekk": "#0E5A3F",
+    "kort": {
+      "bakgrunn": "#0D2C22",
+      "bakgrunn2": "#174A39",
+      "tekst": "#FFFFFF",
+      "tekst2": "#BFD9CC",
+      "na": "#F3C74B",
+      "forrige": "#5AA885",
+      "spor": "rgba(255, 255, 255, 0.14)"
+    }
+  },
+  "supabase": {
+    "url": "https://testlag-fk-eksempel.supabase.co",
+    "nokkel": "sb_publishable_FYLL_INN",
+    "epostDomene": "brukere.testlag-fk.invalid",
+    "skjema": "v3"
+  },
+  "sesong": {
+    "navn": "2026/27",
+    "perioder": [
+      { "id": "host-2026", "navn": "Høst 2026", "fra": "2026-07-01", "til": "2026-12-31" },
+      { "id": "var-2027", "navn": "Vår 2027", "fra": "2027-01-01", "til": "2027-06-30" }
+    ]
+  },
+  "tidssone": "Europe/Oslo",
+  "sted": "Testbanen kunstgress"
+}

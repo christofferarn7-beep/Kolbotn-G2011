@@ -1,0 +1,111 @@
+// Lagappen 3.0 – skallet: innlogging, fanebar og ruter. Alt lagspesifikt kommer fra virtual:lag (oppsettfila).
+import './tokens.css';
+import 'virtual:lag.css';
+import './app.css';
+import lag from 'virtual:lag';
+import { data, erDemo } from './data/index.js';
+import { leggInnIkoner, ikon } from './ikoner.js';
+import { esc } from './util.js';
+import { visInngang, sendInngang } from './sider/inngang.js';
+import * as idag from './sider/idag.js';
+import * as utvikling from './sider/utvikling.js';
+import * as egenevaluering from './sider/egenevaluering.js';
+import * as plan from './sider/plan.js';
+import * as maned from './sider/maned.js';
+import * as trening from './sider/trening.js';
+import * as kalender from './sider/kalender.js';
+import * as meg from './sider/meg.js';
+
+const app = document.getElementById('app');
+
+const FANER = [
+  ['i-dag', 'I dag', 'idag'],
+  ['utvikling', 'Utvikling', 'utvikling'],
+  ['trening', 'Trening', 'trening'],
+  ['kalender', 'Kalender', 'kalender'],
+  ['meg', 'Meg', 'meg']
+];
+
+// Rute -> side. Parametre etter rutenavnet sendes videre (f.eks. utvikling/spiller/<id>).
+const SIDER = {
+  'i-dag': idag, utvikling, 'utvikling/egenevaluering': egenevaluering, 'utvikling/plan': plan,
+  'utvikling/maned': maned, trening, kalender, meg
+};
+
+let ctx = null;
+let rydd = () => {};
+
+async function loggUt() { await data.loggUt(); ctx = null; location.hash = '#/logg-inn'; }
+function oppfrisk() { ctx = null; vis(); }
+
+const rute = () => location.hash.replace(/^#\/?/, '');
+const gaTil = (r) => { if (rute() === r) vis(); else location.hash = '#/' + r; };
+
+function fanebar(aktiv) {
+  return `<nav class="fanebar" aria-label="Hovedmeny">${FANER.map(([r, navn, id]) =>
+    `<a class="fane" href="#/${r}"${r === aktiv ? ' aria-current="page"' : ''}><span class="fane-ikon">${ikon(id)}</span>${navn}</a>`).join('')}</nav>`;
+}
+
+function finnSide(r) {
+  const deler = r.split('/');
+  for (let n = deler.length; n > 0; n--) {
+    const navn = deler.slice(0, n).join('/');
+    if (SIDER[navn]) return { side: SIDER[navn], param: deler.slice(n) };
+  }
+  return null;
+}
+
+async function vis() {
+  rydd(); rydd = () => {};
+  const r = rute().split('?')[0];
+  if (!(await data.innlogget())) {
+    ctx = null;
+    app.innerHTML = visInngang(r, { gaTil: start });
+    return;
+  }
+  if (!ctx) ctx = { meg: await data.hentMeg(), gaTil, lag, loggUt, oppfrisk };
+  const treff = finnSide(r) || { side: idag, param: [] };
+  const fane = r.split('/')[0] in SIDER ? r.split('/')[0] : 'i-dag';
+  try {
+    const { html, koble } = await treff.side.vis(ctx, treff.param);
+    app.innerHTML = `<main class="skjerm" id="innhold">${html}</main>${fanebar(fane)}`;
+    rydd = (koble && koble(app.querySelector('#innhold'))) || (() => {});
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<main class="skjerm"><h1 class="h1" tabindex="-1">Noe gikk galt</h1><p class="feilmelding" role="alert">${esc(e.message)}</p>
+      <a class="knapp sekundar" href="#/i-dag">Til I dag</a></main>${fanebar(fane)}`;
+  }
+  // Ny side: til toppen og fokus på overskriften (ingen animasjon på fanebytte).
+  window.scrollTo(0, 0);
+  const h1 = app.querySelector('h1');
+  if (h1 && document.activeElement !== document.body) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+}
+
+async function start(r = 'i-dag') {
+  ctx = null;
+  gaTil(r);
+}
+
+leggInnIkoner();
+window.addEventListener('hashchange', vis);
+// Skjemaene på innloggingssidene håndteres her, siden de vises før ctx finnes.
+app.addEventListener('submit', async (e) => {
+  const skjema = e.target.closest('form[data-inngang]');
+  if (!skjema) return;
+  e.preventDefault();
+  const feltFeil = skjema.querySelector('.feilmelding');
+  const knapp = skjema.querySelector('button[type="submit"]');
+  knapp.disabled = true;
+  feltFeil.hidden = true;
+  try {
+    const d = Object.fromEntries(new FormData(skjema));
+    const neste = await sendInngang(skjema.dataset.inngang, d);
+    start(neste);
+  } catch (err) {
+    feltFeil.textContent = err instanceof TypeError ? 'Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen.' : err.message;
+    feltFeil.hidden = false;
+    knapp.disabled = false;
+  }
+});
+if (erDemo) document.documentElement.dataset.demo = '1';
+vis();
