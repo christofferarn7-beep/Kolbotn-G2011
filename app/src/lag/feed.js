@@ -31,11 +31,14 @@ function kildeFor(url) {
     };
   }
   if (vert.endsWith('tiktok.com')) {
-    // Offisiell embed (iframe, ingen skript hos oss). Korte delelenker (vm.tiktok.com/…) har ingen id: lenke ut.
+    // Offisiell embed (iframe, ingen skript hos oss). Korte delelenker (vm.tiktok.com/…, tiktok.com/t/…) har ingen id;
+    // de slås opp hos TikTok (oEmbed) først når noen trykker (media.js), og bygges så inn som vanlig.
     const m = sti.match(/\/(?:video|embed\/v2|embed|player\/v1)\/(\d{8,25})/);
+    const kort = !m && (vert === 'vm.tiktok.com' || vert === 'vt.tiktok.com' || /^\/t\/\w+/.test(sti));
     return {
       navn: 'TikTok', type: 'tiktok', handling: 'videoen', bilde: null,
-      innbygg: m ? 'https://www.tiktok.com/embed/v2/' + m[1] + '?lang=nb-NO' : null,
+      innbygg: m ? 'https://www.tiktok.com/embed/v2/' + m[1] + '?lang=nb-NO'
+        : kort ? 'https://www.tiktok.com/embed/v2/?kort=' + encodeURIComponent(u.href) : null,
       format: 'staaende'
     };
   }

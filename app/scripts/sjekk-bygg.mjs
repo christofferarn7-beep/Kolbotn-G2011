@@ -15,7 +15,8 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
 sjekk(csp.includes("default-src 'self'"), "CSP mangler default-src 'self'");
 sjekk(csp.includes("script-src 'self';") && csp.includes("style-src 'self';"), 'CSP: script-src/style-src skal være bare self');
-sjekk(new RegExp(`connect-src 'self' ${lag.supabase.url.replace(/[.]/g, '\\.')};`).test(csp), `CSP: connect-src skal være 'self' ${lag.supabase.url}`);
+const forventetConnect = ["'self'", lag.supabase.url, ...(lag.csp?.connect || [])].join(' ');
+sjekk(csp.includes(`connect-src ${forventetConnect};`), `CSP: connect-src skal være ${forventetConnect}`);
 // Media (bot 7): img-src og frame-src skal ha nøyaktig kildene fra oppsettfila, ikke mer. media-src 'self' (lyd) og blob: (krypterte videoer).
 const direktiv = Object.fromEntries(csp.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([navn, ...v]) => [navn, v]));
 const lik = (a, b) => a.length === b.length && a.every((x) => b.includes(x));

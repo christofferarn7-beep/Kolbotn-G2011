@@ -72,7 +72,31 @@ export const videoListe = (urler, tittel) => (urler.length
 // Bare én innebygd spiller om gangen: starter du en ny, går den forrige tilbake til plakaten (stopper lyden).
 let aktiv = null;
 
-function spill(knapp) {
+// Korte TikTok-delelenker (vm.tiktok.com/…) har ingen video-id. TikToks oEmbed gir id-en (krever
+// https://www.tiktok.com i csp.connect). Går det ikke, åpnes lenken utenfor appen som før.
+const KORT = 'https://www.tiktok.com/embed/v2/?kort=';
+async function losTikTok(knapp) {
+  const original = decodeURIComponent(knapp.dataset.innbygg.slice(KORT.length));
+  try {
+    if (!(lag.media?.connect || []).includes('https://www.tiktok.com')) throw new Error('ingen tilgang');
+    const svar = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(original), { referrerPolicy: 'no-referrer', credentials: 'omit' });
+    const id = String((await svar.json()).embed_product_id || '');
+    if (!/^\d{8,25}$/.test(id)) throw new Error('fant ikke videoen');
+    knapp.dataset.innbygg = 'https://www.tiktok.com/embed/v2/' + id + '?lang=nb-NO';
+    return true;
+  } catch {
+    window.open(original, '_blank', 'noopener');
+    return false;
+  }
+}
+
+async function spill(knapp) {
+  if (knapp.dataset.innbygg.startsWith(KORT)) {
+    knapp.setAttribute('aria-busy', 'true');
+    const ok = await losTikTok(knapp);
+    knapp.removeAttribute('aria-busy');
+    if (!ok) return;
+  }
   if (aktiv && aktiv.ramme.isConnected) aktiv.ramme.replaceWith(aktiv.knapp);
   const f = document.createElement('iframe');
   f.src = knapp.dataset.innbygg;

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROT = path.dirname(fileURLToPath(import.meta.url));
 const HEX = /^#[0-9a-fA-F]{6}$/;
 // csp.img: miniatyrbilder (YouTube: https://i.ytimg.com). csp.frame: innebygde spillere (youtube-nocookie, tiktok, …).
-const CSP_NOKLER = ['img', 'frame'];
+const CSP_NOKLER = ['img', 'frame', 'connect'];
 const CSP_KILDE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 export const cspKilder = (lag, navn) => (lag.csp?.[navn] || []).filter((u) => CSP_KILDE.test(u));
 
@@ -62,7 +62,7 @@ function csp(lag) {
     `img-src 'self' data: blob: ${ekstra('img')}`.trim(),
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' ${lag.supabase.url}`,
+    `connect-src 'self' ${lag.supabase.url} ${ekstra('connect')}`.trim(),
     "manifest-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -100,7 +100,7 @@ export function lagPlugin(id) {
     sesong: lag.sesong || { navn: '', perioder: [] },
     resultater: lag.resultater || null,
     tema: lag.tema === 'mork' ? 'mork' : 'lys',
-    media: { frame: cspKilder(lag, 'frame'), img: cspKilder(lag, 'img') },
+    media: { frame: cspKilder(lag, 'frame'), img: cspKilder(lag, 'img'), connect: cspKilder(lag, 'connect') },
     demo3d: lag.demo3d === 'ny' ? 'ny' : '2.0', // 3D-motoren (bot 5): "2.0" til Chris har godkjent den nye
     supabase: { url: lag.supabase.url, nokkel: lag.supabase.nokkel, epostDomene: lag.supabase.epostDomene, skjema: lag.supabase.skjema || 'v3', forrigeOkt: lag.supabase.forrigeOkt || null }
   };

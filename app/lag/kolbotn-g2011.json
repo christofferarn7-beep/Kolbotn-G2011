@@ -62,6 +62,9 @@
     "frame": [
       "https://www.youtube-nocookie.com",
       "https://www.tiktok.com"
+    ],
+    "connect": [
+      "https://www.tiktok.com"
     ]
   },
   "resultater": {
