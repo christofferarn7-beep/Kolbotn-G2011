@@ -1,0 +1,56 @@
+# Publiserer 3.0 til GitHub Pages når main endres.
+# Forutsetning (gjøres én gang ved lansering): Settings → Pages → Source = «GitHub Actions».
+# Bygget kommer fra app/ (Vite). De krypterte lagbildene i img/feed/ (fra 2.0) kopieres
+# med, så de ligger på samme adresse som før.
+name: Publiser til GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Installer
+        working-directory: app
+        run: npm ci
+      - name: Test datalaget
+        working-directory: app
+        run: npm test
+      - name: Bygg for laget
+        working-directory: app
+        run: node scripts/bygg.mjs kolbotn-g2011
+      - name: Ta med lagbildene fra 2.0
+        run: |
+          if [ -d img/feed ]; then mkdir -p app/dist/img && cp -r img/feed app/dist/img/; fi
+          touch app/dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  publiser:
+    needs: bygg
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publisering.outputs.page_url }}
+    steps:
+      - id: publisering
+        uses: actions/deploy-pages@v4
