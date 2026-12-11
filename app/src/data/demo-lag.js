@@ -33,8 +33,9 @@ function start() {
     sider: {
       samtykke: { slug: 'samtykke', title: 'Samtykke', body: 'Vi lagrer **belastning**, **høyde** og **mål** for å tilpasse treningen. Bare spilleren og trenerne ser dette.\n\nDu kan trekke samtykket når som helst.' },
       utviklingsplan: { slug: 'utviklingsplan', title: 'Utviklingsplan', body: '## Slik jobber vi\nVi deler året i perioder med ett fokus hver.\n\n- Mye ball\n- Lite kø\n- Alle spiller like mye' },
-      spillmodell: { slug: 'spillmodell', title: 'Spillmodell', body: '## Grunnformasjon\nVi spiller 4-3-3 med en sentral midtbane som snur spillet.\n\n## Med ball\nBred og dyp. Spill på tredjemann.\n\n## Uten ball\nPress samlet, vinn ballen høyt.\n\n## Felles språk\nVend, Hjem, Tid, Press\n\n## Tekniske standarder\n- Første touch bort fra press\n- Se over skulderen før mottak' },
-      treningsbank: { slug: 'treningsbank', title: 'Treningsbank', body: '## Øvelse 01 – Pasning i firkant\n**Type:** Teknikk\n**Bane:** 10 x 10 m\nFire spillere slår pasninger rundt firkanten.\n\n- To touch\n- Bytt retning hvert minutt\n\n## Øvelse 03 – Rondo 4 mot 1\n**Type:** Spill\n**Bane:** 12 x 12 m\nHold ballen i laget. Den som mister ballen går inn i midten.' }
+      spillmodell: { slug: 'spillmodell', title: 'Spillmodell', body: '## Grunnformasjon\nVi spiller 4-3-3 med en sentral midtbane som snur spillet.\n\n## Med ball\nBred og dyp. Spill på tredjemann.\n\nhttps://youtu.be/demoVideo02\n\n## Uten ball\nPress samlet, vinn ballen høyt.\n\n## Felles språk\nVend, Hjem, Tid, Press\n\n## Tekniske standarder\n- Første touch bort fra press\n- Se over skulderen før mottak' },
+      'sesong-bilder': { slug: 'sesong-bilder', title: 'Sesongen', body: JSON.stringify({ kapitler: [{ tittel: 'Høstcupen', tekst: 'Høydepunkter fra cupen. (Plassholder i demoen.)', elementer: [{ lenke: 'https://www.youtube.com/watch?v=demoVideo04', tittel: 'Målene fra finalen' }] }] }) },
+      treningsbank: { slug: 'treningsbank', title: 'Treningsbank', body: '## Øvelse 01 – Pasning i firkant\n**Type:** Teknikk\n**Bane:** 10 x 10 m\n**Video:** https://www.youtube.com/watch?v=demoVideo03\nFire spillere slår pasninger rundt firkanten.\n\n- To touch\n- Bytt retning hvert minutt\n\n## Øvelse 03 – Rondo 4 mot 1\n**Type:** Spill\n**Bane:** 12 x 12 m\n**Video:** https://www.tiktok.com/@eksempel/video/7000000000000000002\nHold ballen i laget. Den som mister ballen går inn i midten.' }
     },
     programmer: [
       { id: 'pr1', category: 'ball', title: 'Venstrefot-programmet', minutes: 12, summary: 'Vegg og ball, tre runder.', purpose: 'Tørre å bruke svak fot i kamp.', body: '## Oppvarming\n- 2 min triksing\n\n## Vegg\n- 50 pasninger med venstre\n- 20 mottak med utsiden\n\n[3D: vending-utside | Se vendingen i 3D]', sort: 1 },
@@ -42,7 +43,8 @@ function start() {
       { id: 'pr3', category: 'styrke', title: 'Kjernestyrke', minutes: 15, summary: 'Uten utstyr.', purpose: 'Stå bedre i duellene.', body: '- Planke 3 x 30 sek\n- Sideplanke 2 x 20 sek\n- Utfall 3 x 10', sort: 3 }
     ],
     inspirasjon: [
-      { id: 'i1', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Scanning før mottak', note: 'Se hvor ofte han ser seg rundt før ballen kommer.', image_id: null, route: null, created_at: ts(-2, '20:00') },
+      { id: 'i1', url: 'https://www.youtube.com/watch?v=demoVideo01', title: 'Scanning før mottak', note: 'Se hvor ofte han ser seg rundt før ballen kommer. (Plassholder i demoen.)', image_id: null, route: null, created_at: ts(-2, '20:00') },
+      { id: 'i3', url: 'https://www.tiktok.com/@eksempel/video/7000000000000000001', title: 'Vending på ett touch', note: 'Kort klipp til egentreningen. (Plassholder i demoen.)', image_id: null, route: null, created_at: ts(-3, '19:00') },
       { id: 'i2', url: null, title: 'Husk leggskinn lørdag', note: 'Oppmøte 10.00 ved klubbhuset.', image_id: 'demo-bilde', route: 'kalender', created_at: ts(-1, '18:00') }
     ],
     samtaler: [{ id: 'sa1', title: 'Spillersamtaler høst', details: '15 minutter med treneren om målene dine.', location: 'Klubbhuset', apen: true, created_at: ts(-5, '12:00') }],

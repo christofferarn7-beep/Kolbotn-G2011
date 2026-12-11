@@ -54,15 +54,14 @@
   },
   "tidssone": "Europe/Oslo",
   "sted": "Sofiemyr kunstgress",
+  "demo3d": "2.0",
   "csp": {
     "img": [
       "https://i.ytimg.com"
     ],
     "frame": [
       "https://www.youtube-nocookie.com",
-      "https://player.vimeo.com",
-      "https://www.tiktok.com",
-      "https://www.instagram.com"
+      "https://www.tiktok.com"
     ]
   },
   "resultater": {

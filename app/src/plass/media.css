@@ -1,0 +1,47 @@
+/* Mediekomponenten (bot 7). Grunnstilen for .feed-media/.feed-ramme/.spill-merke ligger i app.css. */
+
+.media-video { display: grid; gap: var(--s-2); margin: 0; min-width: 0; }
+.media-liste { display: grid; gap: var(--s-4); }
+.media-tekst { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--s-1) var(--s-3); font-size: var(--t-liten); color: var(--blekk-2); min-width: 0; }
+.media-tekst > span { overflow-wrap: anywhere; }
+.media-tekst .feed-lenke { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Plakaten: miniatyr over tittelen. Mangler miniatyren, står tittelen igjen. */
+.media-spill { color: var(--blekk); text-decoration: none; isolation: isolate; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.media-spill img { position: absolute; inset: 0; z-index: 1; }
+.media-spill .media-plakat { color: var(--blekk); overflow-wrap: anywhere; place-items: end start; text-align: left; padding: var(--s-4); text-wrap: balance; }
+.media-spill .spill-merke { z-index: 2; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); transition: transform 160ms var(--ease-out); }
+.media-kilde { position: absolute; z-index: 2; left: var(--s-2); top: var(--s-2); padding: 2px var(--s-2); border-radius: var(--r-pille); background: rgba(0, 0, 0, 0.62); color: #fff; font-size: var(--t-liten); font-weight: 600; line-height: 1.5; }
+
+/* TikTok har ingen miniatyr uten å spørre TikTok: da står tittelen på en rolig flate (flate-2 fra .feed-media). */
+.media-spill.tiktok, .media-spill.instagram, .media-spill.uten-plakat { background: var(--flate-2); }
+
+/* Stående video (TikTok, Shorts, Reels): smal og midtstilt, aldri bredere enn skjermen. Plakaten er lavere enn spilleren. */
+.feed-media.staaende { aspect-ratio: 4 / 5; width: min(100%, 320px); justify-self: center; margin-inline: auto; }
+.feed-ramme.staaende { aspect-ratio: 9 / 16; width: min(100%, 340px); max-height: 78vh; justify-self: center; margin-inline: auto; }
+.feed-ramme.tiktok { aspect-ratio: 325 / 740; max-height: none; }
+.feed-media.insta, .feed-ramme.insta { aspect-ratio: 4 / 5; width: min(100%, 400px); justify-self: center; margin-inline: auto; }
+.feed-ramme { display: block; max-width: 100%; background: #000; }
+
+/* Trykk og fokus (DESIGN.md: 2px luft + 2px ring i lagfargen). */
+.media-spill:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--fokus); }
+.feed-ramme:focus-visible { outline: 2px solid var(--lag-primar); outline-offset: 2px; }
+.media-spill:active .spill-merke { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) {
+  .media-spill:hover .spill-merke { background: rgba(0, 0, 0, 0.72); }
+}
+.feed-media[aria-busy='true'] { cursor: progress; opacity: 0.7; }
+
+/* Spilleren toner inn når den kommer (opasitet, ingen flytting). */
+.feed-ramme, .galleri-video { transition: opacity 200ms var(--ease-out); }
+@starting-style { .feed-ramme, .galleri-video { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .media-spill .spill-merke, .feed-ramme, .galleri-video { transition: none; }
+  .media-spill:active .spill-merke { transform: none; }
+}
+.mindre-bevegelse .media-spill .spill-merke, .mindre-bevegelse .feed-ramme, .mindre-bevegelse .galleri-video { transition: none; }
+.mindre-bevegelse .media-spill:active .spill-merke { transform: none; }
+
+/* Treningsbanken: liten markør på øvelser med video. */
+.merke-video { white-space: nowrap; }

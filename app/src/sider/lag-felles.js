@@ -4,6 +4,7 @@ import { data } from '../data/index.js';
 import { esc } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { kildeFor, erVideo, beskjedRute } from '../lag/feed.js';
+import { videoKort, monterMedia } from '../plass/media.js';
 import {
   dagInfo, tidTekst, klokke, osloDatoStr, idagStr, sluttTid, HENDELSE_TYPE, KAL_KATEGORI, UKEDAG_LANG, pad,
   datoUtenAar, DAG_MS, isoUke, ukeTekst, mandagFor, datoFraStr, ruteParam
@@ -149,33 +150,15 @@ export function feedKort(i, trener) {
   }
   const k = kildeFor(i.url);
   const lenke = ` href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"`;
-  const plakat = (k.bilde ? `<img src="${esc(k.bilde)}" alt="" loading="lazy">` : `<span class="feed-plakat">${esc(i.title)}</span>`)
-    + `<span class="spill-merke" aria-hidden="true">${ikon('spill')}</span>`;
-  const media = k.innbygg
-    ? `<button type="button" class="feed-media ${esc(k.type)} ${esc(k.format || 'bred')}" data-handling="spill" data-innbygg="${esc(k.innbygg)}" aria-label="Spill av: ${esc(i.title)}">${plakat}</button>`
-    : erVideo(k) ? `<a class="feed-media ${esc(k.type)} ${esc(k.format || 'bred')}"${lenke} aria-label="Åpne i ${esc(k.navn)}">${plakat}</a>` : '';
+  const media = videoKort(i.url, { tittel: i.title, bildetekst: false });
   return `<article class="feed-kort">${feedHode(k.navn, i.created_at)}${media}
     <div class="feed-tekst"><h3 class="h3">${esc(i.title)}</h3>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>
     <a class="feed-lenke"${lenke}>${erVideo(k) ? 'Åpne i ' + esc(k.navn) : (k.type === 'artikkel' ? 'Les artikkelen' : 'Les mer')} ›</a>${slett}</article>`;
 }
 
-/** Fyller inn krypterte bilder og kobler videoknappene (spilleren lastes først ved trykk, som i 2.0). */
+/** Krypterte bilder og videoene (spilleren lastes først ved trykk, som i 2.0). Selve jobben: plass/media.js. */
 export function monterFeed(rot, ferdig) {
-  rot.querySelectorAll('img[data-bilde]').forEach((img) => {
-    const boks = img.closest('.feed-media');
-    data.hentBilde(img.dataset.bilde).then((b) => {
-      if (b) { img.src = b.url; img.alt = b.alt; boks?.classList.add('lastet'); } else boks?.classList.add('feil');
-    });
-  });
-  rot.querySelectorAll('[data-handling="spill"]').forEach((k) => k.addEventListener('click', () => {
-    const f = document.createElement('iframe');
-    f.src = k.dataset.innbygg;
-    f.title = k.getAttribute('aria-label') || 'Video';
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    f.setAttribute('allowfullscreen', '');
-    f.className = 'feed-ramme';
-    k.replaceWith(f);
-  }));
+  monterMedia(rot);
   kobleHandling(rot, 'slett-inspirasjon', async (d) => { await data.slettInspirasjon(d.id, d.bilde || null); ferdig(); }, 'Slette innlegget for alle?');
 }
 

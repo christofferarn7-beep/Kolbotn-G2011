@@ -3,6 +3,7 @@
 // Tilbake-knappen på mobilen lukker den (egen historikk-oppføring).
 import '../demo3d.css';
 import { data } from '../data/index.js';
+import { spillStemme, stoppStemme, harStemme, stemmePa } from '../plass/stemme.js';
 
 const spec = {};
 let apen = null;
@@ -12,6 +13,7 @@ function lukk() {
   if (!a) return;
   apen = null;
   try { a.spiller?.stopp?.(); } catch { /* lukkes uansett */ }
+  stoppStemme();
   a.lag.remove();
   document.body.classList.remove('demo-apen');
   window.removeEventListener('popstate', a.tilbake);
@@ -56,7 +58,10 @@ export async function apneDemo(id, knapp) {
   apen = { lag, knapp, tilbake, spiller: null };
   history.pushState({ demo: id }, '', location.href);
   window.addEventListener('popstate', tilbake);
-  apen.spiller = globalThis.Demo3D.vis(indre, spec[id], { lukk: () => history.back() });
+  // Innlest trenerstemme (ElevenLabs) når den finnes og er slått på; da tier motorens egen talesyntese.
+  const medStemme = harStemme(id) && stemmePa();
+  apen.spiller = globalThis.Demo3D.vis(indre, spec[id], { lukk: () => history.back(), lyd: !medStemme });
+  if (medStemme) spillStemme(id);
 }
 
 /** Kobler alle 3D-knappene i et område. Lukker en åpen demo når siden byttes. */

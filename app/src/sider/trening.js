@@ -6,8 +6,8 @@ import { data } from '../data/index.js';
 import { esc } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp } from './felles.js';
-import { monterMedia } from '../plass/media.js';
-import { param, monterFeed } from './lag-felles.js';
+import { monterMedia, videoKort, videoerITekst, videoListe, kanSpilles } from '../plass/media.js';
+import { param } from './lag-felles.js';
 import { kobleDemoer, antallDemoer } from '../lag/apne-demo.js';
 import {
   md, mdInline, seksjoner, listepunkter, PROGRAM_GRUPPER, SPESIELLE_SEKSJONER, periodeNavn, periodeTekst, idagStr, datoFraStr, DAG_MS
@@ -57,6 +57,7 @@ async function visEgentrening(ctx) {
   };
 }
 
+// Fargede kategorimerker som i 2.0 (ball blå, sprint oransje, styrke grønn).
 const KAT_IKON = { ball: "ball", sprint: "lyn", styrke: "vekt", annet: "balanse" };
 function katMerke(kat) {
   const k = KAT_IKON[kat] ? kat : "annet";
@@ -120,14 +121,19 @@ function visBank(L) {
     const o = liste.find((x) => x.nr === String(nr).padStart(2, '0'));
     if (!o) return { html: topp('Fant ikke øvelsen', '', tilbake) };
     const url = (o.video || o.lenke).match(/https?:\/\/[^\s)<>"]+/);
-    const tekst = md(o.tekst).replace(/<p><strong>Tenk på:<\/strong>\s*([\s\S]*?)<\/p>/g, '<div class="tenk-pa"><p><strong>Tenk på</strong> $1</p></div>');
+    // Videoen spilles i appen (plass/media.js); andre lenker, og video som ikke kan bygges inn, åpnes ute.
+    const video = url && videoKort(url[0], { tittel: o.navn });
+    const iTekst = videoerITekst(o.tekst);
+    const tekst = md(iTekst.tekst).replace(/<p><strong>Tenk på:<\/strong>\s*([\s\S]*?)<\/p>/g, '<div class="tenk-pa"><p><strong>Tenk på</strong> $1</p></div>');
     return {
       html: topp(o.navn, 'Øvelse ' + o.nr, tilbake)
         + ([o.type, o.bane].some(Boolean) ? `<div class="brikker">${[o.type, o.bane].filter(Boolean).map((b) => `<span class="brikke">${esc(b)}</span>`).join('')}</div>` : '')
         + (o.ingress ? `<section class="tavle"><h2 class="tavle-etikett">Dette trener vi</h2><p>${mdInline(esc(o.ingress.replace(/\s*\n\s*/g, ' ')))}</p></section>` : '')
-        + (o.tekst ? `<section class="tavle tekst-md">${tekst}</section>` : '')
-        + (url ? `<a class="knapp primar" href="${esc(url[0])}" target="_blank" rel="noopener noreferrer">${ikon('spill', 'ikon-liten')}${o.video ? 'Se videoen' : 'Åpne lenken'}</a>` : ''),
-      koble: (rot) => kobleDemoer(rot)
+        + (video ? `<section class="seksjon" aria-label="Video">${video}</section>` : '')
+        + (iTekst.tekst ? `<section class="tavle tekst-md">${tekst}</section>` : '')
+        + videoListe(iTekst.urler, o.navn)
+        + (url && !video ? `<a class="knapp primar" href="${esc(url[0])}" target="_blank" rel="noopener noreferrer">${ikon('spill', 'ikon-liten')}${o.video ? 'Se videoen' : 'Åpne lenken'}</a>` : ''),
+      koble: (rot) => { monterMedia(rot); return kobleDemoer(rot); }
     };
   }
   let html = topp('Trening', 'Øvelsene vi bruker på trening') + segment('bank');
@@ -141,7 +147,7 @@ function visBank(L) {
   const vist = valgt === 'alle' ? liste : liste.filter((o) => o.type === valgt);
   return {
     html: html + `<nav class="liste">${vist.map((o) => `<a class="rad" href="#/trening/bank?nr=${esc(o.nr)}"><span class="kode">${esc(o.nr)}</span>
-      <span class="rad-tekst"><span class="rad-tittel">${esc(o.navn)}</span><span class="rad-under">${esc([o.type, (o.ingress || o.bane).replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(' · '))}</span></span>${ikon('chevron', 'chevron')}</a>`).join('')}</nav>`
+      <span class="rad-tekst"><span class="rad-tittel">${esc(o.navn)}</span><span class="rad-under">${esc([o.type, (o.ingress || o.bane).replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(' · '))}</span></span>${kanSpilles((o.video.match(/https?:\/\/\S+/) || [])[0]) ? `<span class="merke merke-video">${ikon('spill', 'ikon-liten')}Video</span>` : ''}${ikon('chevron', 'chevron')}</a>`).join('')}</nav>`
   };
 }
 
@@ -162,11 +168,11 @@ function visSpillmodell(L) {
   const faser = deler.filter((d) => d.tittel && !SPESIELLE_SEKSJONER.includes(d.tittel.toLowerCase()));
   const valgt = faser.find((f) => f.tittel === param('fase')) || faser[0];
   const grunn = finn('grunnformasjon');
-  if (grunn) html += `<section class="tavle"><h2 class="tavle-etikett">Grunnformasjon</h2><div class="tekst-md">${md(grunn.tekst)}</div></section>`;
+  if (grunn) { const g = videoerITekst(grunn.tekst); html += `<section class="tavle"><h2 class="tavle-etikett">Grunnformasjon</h2><div class="tekst-md">${md(g.tekst)}</div></section>${videoListe(g.urler, 'Grunnformasjon')}`; }
   if (valgt) {
     html += `<section class="seksjon"><h2 class="h3">Prinsipper</h2><div class="chips" role="group" aria-label="Velg fase">${faser.map((f) =>
       `<a class="chip" href="#/trening/spillmodell?fase=${esc(encodeURIComponent(f.tittel))}"${f === valgt ? ' aria-current="true"' : ''}><b>${esc(f.tittel)}</b></a>`).join('')}</div>
-      <div class="tavle"><h3 class="h3">${esc(valgt.tittel)}</h3><div class="tekst-md">${md(valgt.tekst)}</div></div></section>`;
+      <div class="tavle"><h3 class="h3">${esc(valgt.tittel)}</h3><div class="tekst-md">${md(videoerITekst(valgt.tekst).tekst)}</div></div>${videoListe(videoerITekst(valgt.tekst).urler, valgt.tittel)}</section>`;
   }
   const sprak = finn('felles språk');
   if (sprak) {
@@ -179,7 +185,7 @@ function visSpillmodell(L) {
     html += `<section class="seksjon"><h2 class="h3">Tekniske standarder</h2><div class="tavle">${punkter.length
       ? `<ul class="sjekkliste">${punkter.map((p) => `<li>${ikon('sjekk', 'ikon-liten')}<span>${mdInline(esc(p))}</span></li>`).join('')}</ul>` : `<div class="tekst-md">${md(std.tekst)}</div>`}</div></section>`;
   }
-  return { html: html + '<a class="knapp sekundar" href="#/trening/plan">Utviklingsplanen</a>', koble: (rot) => { monterFeed(rot, () => {}); return kobleDemoer(rot); } };
+  return { html: html + '<a class="knapp sekundar" href="#/trening/plan">Utviklingsplanen</a>', koble: (rot) => { monterMedia(rot); return kobleDemoer(rot); } };
 }
 
 // ---------- Utviklingsplan (sider.utviklingsplan) med årshjulet ----------
@@ -207,6 +213,8 @@ function visPlan(L) {
 }
 
 // ---------- Sesongen (resultater fra oppsettfila, offentlige; ingen spillernavn) og bildene (kryptert media) ----------
+const galleri = (liste, flis) => (liste.length ? `<div class="galleri">${liste.map(flis).join('')}</div>` : '');
+
 function visSesong(L) {
   const r = lag.resultater;
   const tilbake = { tilbake: 'trening/plan', tilbakeNavn: 'Trening' };
@@ -224,27 +232,17 @@ function visSesong(L) {
   let g = {};
   try { g = JSON.parse(L.sider['sesong-bilder']?.body || '{}'); } catch { g = {}; }
   const kapitler = (Array.isArray(g.kapitler) ? g.kapitler : []).map((k) => ({ tittel: String(k?.tittel || ''), tekst: String(k?.tekst || ''),
-    elementer: (Array.isArray(k?.elementer) ? k.elementer : []).filter((e) => e && (typeof e.bilde === 'string' || (typeof e.video === 'string' && typeof e.plakat === 'string'))) }))
+    elementer: (Array.isArray(k?.elementer) ? k.elementer : []).filter((e) => e && (typeof e.bilde === 'string' || (typeof e.video === 'string' && typeof e.plakat === 'string') || (typeof e.lenke === 'string' && kanSpilles(e.lenke)))) }))
     .filter((k) => k.elementer.length);
   for (const k of kapitler) {
-    html += `<section class="seksjon"><h2 class="h3">${esc(k.tittel)}</h2>${k.tekst ? `<p class="meta">${esc(k.tekst)}</p>` : ''}<div class="galleri">${k.elementer.map((e) => (e.video
+    html += `<section class="seksjon"><h2 class="h3">${esc(k.tittel)}</h2>${k.tekst ? `<p class="meta">${esc(k.tekst)}</p>` : ''}${galleri(k.elementer.filter((e) => !e.lenke), (e) => (e.video
       ? `<button type="button" class="feed-media foto galleri-flis video" data-video="${esc(e.video)}" aria-label="Spill av video"><img data-bilde="${esc(e.plakat)}" alt=""><span class="spill-merke" aria-hidden="true">${ikon('spill')}</span></button>`
-      : `<div class="feed-media foto galleri-flis"><img data-bilde="${esc(e.bilde)}" alt=""></div>`)).join('')}</div></section>`;
+      : `<div class="feed-media foto galleri-flis"><img data-bilde="${esc(e.bilde)}" alt=""></div>`))}`
+      + `${k.elementer.filter((e) => e.lenke).map((e) => videoKort(e.lenke, { tittel: String(e.tittel || k.tittel) })).join('')}</section>`;
   }
   if (r?.kilder) html += `<p class="meta">${esc(r.kilder)}</p>`;
   return {
     html,
-    koble: (rot) => {
-      monterFeed(rot, () => {});
-      rot.querySelectorAll('[data-video]').forEach((k) => k.addEventListener('click', async () => {
-        k.disabled = true;
-        const v = await data.hentBilde(k.dataset.video);
-        if (!v) { k.disabled = false; k.classList.add('feil'); return; }
-        const el = document.createElement('video');
-        el.src = v.url; el.controls = true; el.autoplay = true; el.playsInline = true; el.className = 'galleri-video';
-        el.setAttribute('aria-label', v.alt || 'Video');
-        k.replaceWith(el);
-      }));
-    }
+    koble: (rot) => monterMedia(rot)
   };
 }
