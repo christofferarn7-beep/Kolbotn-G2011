@@ -30,7 +30,7 @@ Skriptet
 
 Vil du justere fargene selv, rett i `app/lag/<id>.json` og bygg på nytt (steg 4). Kontrollen står i `design/DESIGN.md` under «Nytt lag». App-ikoner i PNG (180, 192 og 512 px) kan legges i `app/lag/<id>/` og føres opp under `"ikoner"`, som i `kolbotn-g2011.json`. Uten dem brukes logoen.
 
-Andre felt i oppsettfila: `sesong` (navn og perioder for 6-månedersplanene), `tidssone` og `sted` (standardsted for økter).
+Andre felt i oppsettfila: `sesong` (navn og perioder for 6-månedersplanene), `tidssone` og `sted` (standardsted for økter). Har laget en eldre app på samme adresse, sett `supabase.forrigeOkt` til nøkkelen den gamle appen lagret innloggingen under (for Kolbotn 2.0: `kolbotn-g2011-okt`). Da kommer spillerne rett inn første gang 3.0 åpnes. Nytt lag uten gammel app: utelat feltet.
 
 ## 3. Sett opp databasen **(kommer)**
 1. Kjør migrasjonene i `supabase/` mot lagets prosjekt (skjema `v3`, tilgangsregler, funksjoner). **(kommer)**

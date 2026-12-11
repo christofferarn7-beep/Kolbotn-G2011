@@ -305,4 +305,25 @@ await test('v3 ikke eksponert (PGRST106): rolig tom tilstand, ikke krasj', async
   await assert.rejects(kilde.hentUtkast('p1'), /ikke slått på/);
 });
 
+await test('2.0-innlogging hentes inn første gang (samme adresse)', async () => {
+  const lager = new Map([['kolbotn-g2011-okt', JSON.stringify({ access_token: 'a', refresh_token: 'rt-2.0', utloper: 0, bruker: 'u1' })]]);
+  globalThis.localStorage = { getItem: (k) => lager.get(k) ?? null, removeItem: (k) => lager.delete(k) };
+  let brukt = null;
+  const sb = falskKlient((k) => standard(k));
+  sb.auth.refreshSession = async ({ refresh_token }) => { brukt = refresh_token; return { data: { session: { access_token: 'ny' } }, error: null }; };
+  const lagMed = { ...lag, supabase: { ...lag.supabase, forrigeOkt: 'kolbotn-g2011-okt' } };
+  assert.equal(await lagKilde(sb, lagMed).innlogget(), true);
+  assert.equal(brukt, 'rt-2.0');
+  assert.equal(lager.has('kolbotn-g2011-okt'), false, 'gammel økt fjernet');
+  // Utløpt 2.0-økt: ikke innlogget, og den gamle nøkkelen røres ikke.
+  lager.set('kolbotn-g2011-okt', JSON.stringify({ refresh_token: 'gammel' }));
+  sb.auth.refreshSession = async () => ({ data: { session: null }, error: { message: 'Invalid Refresh Token' } });
+  assert.equal(await lagKilde(sb, lagMed).innlogget(), false);
+  assert.equal(lager.has('kolbotn-g2011-okt'), true);
+  // Lag uten forrigeOkt: ingen forsøk.
+  sb.auth.refreshSession = async () => { throw new Error('skal ikke kalles'); };
+  assert.equal(await lagKilde(sb, { ...lag, supabase: { ...lag.supabase, forrigeOkt: undefined } }).innlogget(), false);
+  delete globalThis.localStorage;
+});
+
 console.log(`\n${ok} tester ok${process.exitCode ? ', noen feilet' : ''}.`);

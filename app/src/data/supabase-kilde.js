@@ -57,7 +57,23 @@ export function lagKilde(sb, lag) {
   // ---------- Innlogging ----------
   async function innlogget() {
     const { data } = await sb.auth.getSession();
-    return !!data.session;
+    if (data.session) return true;
+    return hentForrigeOkt();
+  }
+  // Første gang 3.0 åpnes på samme adresse som 2.0: bruk 2.0-innloggingen
+  // (lag.supabase.forrigeOkt = nøkkelen 2.0 lagret økta under), så spilleren
+  // slipper å logge inn på nytt. Virker bare på samme adresse (localStorage).
+  async function hentForrigeOkt() {
+    const nokkel = lag.supabase?.forrigeOkt;
+    const lager = globalThis.localStorage;
+    if (!nokkel || !lager) return false;
+    let gammel;
+    try { gammel = JSON.parse(lager.getItem(nokkel)); } catch { return false; }
+    if (!gammel?.refresh_token) return false;
+    const { data, error } = await sb.auth.refreshSession({ refresh_token: gammel.refresh_token });
+    if (error || !data?.session) return false;
+    lager.removeItem(nokkel); // tokenet er brukt opp nå; 3.0 har sin egen økt
+    return true;
   }
   async function loggInn(brukernavn, passord) {
     const { error } = await sb.auth.signInWithPassword({ email: epost(brukernavn), password: passord });
