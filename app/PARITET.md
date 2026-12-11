@@ -14,7 +14,7 @@ Gamle lenker: `GAMLE` i `src/main.js` sender `#/hjem`, `#/uke`, `#/kalender`, `#
 | 3 | #/nytt-passord | nytt passord med kode | fn `konto` (nytt_passord) | Inngang | ferdig |
 | 4 | Meg: bytt passord | alle | auth user PUT | Meg | ferdig |
 | 5 | Meg: logg ut | alle | auth | Meg | ferdig |
-| 6 | #/hjem: neste økt (tavle, nedtelling) | alle | events | I dag | delvis (ingen nedtelling) |
+| 6 | #/hjem: neste økt (tavle, nedtelling) | alle | events | I dag | ferdig |
 | 7 | #/hjem: feed «Fra trenerne» (lenker, YouTube/Vimeo/TikTok/Instagram, artikler) | alle leser | inspiration | I dag | ferdig |
 | 8 | #/hjem: «Del noe nytt» + slett | trener | inspiration (+ media ved sletting) | I dag | ferdig |
 | 9 | Feed-bilder (krypterte) | alle | media (nokkel, iv) + `./img/feed/<id>.bin`, WebCrypto → blob: | I dag | ferdig |

@@ -7,7 +7,7 @@ import { esc, langDato } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp, rad } from './felles.js';
 import {
-  beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, nesteOkt, hendelseRad, oktTavle,
+  beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, nesteOkt, hendelseRad, oktTavle, kobleNedtelling,
   feedKort, monterFeed, param
 } from './lag-felles.js';
 import { samtaleKort } from './samtale.js';
@@ -81,7 +81,8 @@ export async function vis(ctx, sti) {
   return {
     html,
     koble: (rot) => {
-      monterFeed(rot, ctx.oppfrisk);
+      const ryddFeed = monterFeed(rot, ctx.oppfrisk);
+      const ryddNedtelling = kobleNedtelling(rot);
       kobleSkjema(rot, 'inspirasjon', async (d) => {
         const url = tekstFelt(d.url);
         if (!url || !/^https?:\/\/\S+$/i.test(url)) throw new Error('Lim inn en lenke som starter med https://');
@@ -92,6 +93,7 @@ export async function vis(ctx, sti) {
         settBeskjed('Delt med laget.');
         ctx.oppfrisk();
       });
+      return () => { ryddNedtelling(); if (typeof ryddFeed === 'function') ryddFeed(); };
     }
   };
 }

@@ -83,12 +83,48 @@ export function hendelseRad(h, trener) {
 }
 
 /** Den store økt-tavla øverst på I dag. */
+// ---------- Nedtelling til neste økt (samme regler som 2.0) ----------
+export function nedtellingTekst(h, naa = Date.now()) {
+  const start = new Date(h.starts_at).getTime();
+  const slutt = sluttTid(h).getTime();
+  if (naa >= start && naa <= slutt) return { tekst: 'Pågår nå', live: true };
+  if (start < naa) return { tekst: 'Ferdig', live: false };
+  const min = Math.max(1, Math.round((start - naa) / 60000));
+  if (min < 60) return { tekst: 'Om ' + min + ' min', live: false };
+  const timer = Math.floor(min / 60);
+  if (timer < 24) {
+    const rest = min % 60;
+    return { tekst: 'Om ' + timer + ' t' + (rest ? ' ' + rest + ' min' : ''), live: false };
+  }
+  const dager = Math.round((datoFraStr(osloDatoStr(new Date(start))) - datoFraStr(idagStr())) / DAG_MS);
+  return { tekst: dager <= 1 ? 'I morgen' : 'Om ' + dager + ' dager', live: false };
+}
+function nedtelling(h) {
+  const n = nedtellingTekst(h);
+  return `<span class="nedtelling${n.live ? ' live' : ''}" data-okt-start="${esc(h.starts_at)}" data-okt-slutt="${esc(sluttTid(h).toISOString())}">`
+    + `<span class="prikk" aria-hidden="true"></span><span class="nt-tekst">${esc(n.tekst)}</span></span>`;
+}
+/** Oppdaterer nedtellingene hvert halve minutt mens siden er åpen. Gir tilbake en ryddefunksjon. */
+export function kobleNedtelling(rot) {
+  const oppdater = () => rot.querySelectorAll('.nedtelling[data-okt-start]').forEach((el) => {
+    const n = nedtellingTekst({ starts_at: el.dataset.oktStart, ends_at: el.dataset.oktSlutt });
+    const t = el.querySelector('.nt-tekst');
+    if (t && t.textContent !== n.tekst) t.textContent = n.tekst;
+    el.classList.toggle('live', n.live);
+  });
+  const id = setInterval(oppdater, 30000);
+  const synlig = () => { if (!document.hidden) oppdater(); };
+  document.addEventListener('visibilitychange', synlig);
+  return () => { clearInterval(id); document.removeEventListener('visibilitychange', synlig); };
+}
+
 export function oktTavle(h) {
   if (!h) return '<section class="tavle"><p>Ingen økter lagt inn de neste dagene.</p></section>';
   const d = dagInfo(h.starts_at);
   const idag = osloDatoStr(new Date(h.starts_at)) === idagStr();
   return `<section class="okt" aria-labelledby="neste">
-    <div><p class="okt-type" id="neste">${esc(idag ? HENDELSE_TYPE[h.kind] + ' i dag' : d.lang)}</p><p class="okt-tid">${esc(tidTekst(h))}</p>
+    <div class="okt-topp"><p class="okt-type" id="neste">${esc(idag ? HENDELSE_TYPE[h.kind] + ' i dag' : d.lang)}</p>${nedtelling(h)}</div>
+    <div><p class="okt-tid">${esc(tidTekst(h))}</p>
     <p class="okt-tittel">${esc(h.title)}</p></div>
     <div class="okt-info">
       ${h.location ? `<span>${ikon('sted', 'ikon-liten')}${esc(h.location)}</span>` : ''}

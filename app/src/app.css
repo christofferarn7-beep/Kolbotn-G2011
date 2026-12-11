@@ -727,3 +727,25 @@ details.tavle:not([open]) { padding-block: var(--s-2); }
   :focus-visible, .valg-boks input:focus-visible + span, .rpe input:focus-visible + span,
   .kort-knapp:focus-visible, .valg:focus-visible, .kamp-knapp:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
 }
+
+/* ---------- Nedtelling til neste økt (som 2.0) ---------- */
+.okt-topp { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.nedtelling {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: var(--r-pille);
+  background: color-mix(in oklab, var(--kort-na) 16%, transparent);
+  border: 1px solid color-mix(in oklab, var(--kort-na) 35%, transparent);
+  color: var(--kort-tekst);
+  font-size: 0.9375rem; font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.nedtelling .prikk { width: 8px; height: 8px; border-radius: 50%; background: var(--kort-na); }
+.nedtelling.live { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.nedtelling.live .prikk { background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .nedtelling.live .prikk { animation: puls 1.6s ease-out infinite; }
+  @keyframes puls {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent); }
+    100% { box-shadow: 0 0 0 9px transparent; }
+  }
+}
