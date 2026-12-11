@@ -1,0 +1,2050 @@
+/*
+ * 3d/kjerne.js – bevegelsene i 3D-demoene: stillinger, figuren (IK), løp, hopp, styrke, brett og ball,
+ * og kompileringen av en demo-spesifikasjon (tabellen public.demos). Flyttet uendret fra 2.0-motoren
+ * (vendor/demo3d.js), så den nye three.js-motoren leser nøyaktig de samme spesifikasjonene.
+ * Det som er nytt i 3.0 står i triks.js (triksing) og scene.js (tegning med three.js).
+ * Ingen DOM og ingen WebGL her, bortsett fra lagBakke som tegner bakkemerkene på et lerret.
+ */
+/* eslint-disable */
+/* ---------- Matte ---------- */
+
+const D2R = Math.PI / 180;
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const EASE = {
+  lin: (t) => t,
+  io: (t) => t * t * (3 - 2 * t),
+  in: (t) => t * t,
+  out: (t) => 1 - (1 - t) * (1 - t),
+  in3: (t) => t * t * t,
+  out3: (t) => 1 - Math.pow(1 - t, 3)
+};
+
+/* 4x4-matriser, kolonnevis slik WebGL vil ha dem. */
+function M4() {
+  const m = new Float32Array(16);
+  m[0] = m[5] = m[10] = m[15] = 1;
+  return m;
+}
+function mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+    o[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    o[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    o[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    o[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return o;
+}
+function mulN() {
+  let m = arguments[0];
+  for (let i = 1; i < arguments.length; i++) m = mul(m, arguments[i]);
+  return m;
+}
+function T(x, y, z) { const m = M4(); m[12] = x; m[13] = y; m[14] = z; return m; }
+function S(x, y, z) { const m = M4(); m[0] = x; m[5] = y; m[10] = z; return m; }
+function RX(a) { const m = M4(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; }
+function RY(a) { const m = M4(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; }
+function RZ(a) { const m = M4(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; }
+/* Punkt, retning og retning tilbake (transponert rotasjon). */
+function tp(m, x, y, z) {
+  return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+}
+function td(m, x, y, z) {
+  return [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z];
+}
+function tdi(m, x, y, z) {
+  return [m[0] * x + m[1] * y + m[2] * z, m[4] * x + m[5] * y + m[6] * z, m[8] * x + m[9] * y + m[10] * z];
+}
+function persp(fovy, asp, n, f) {
+  const t = 1 / Math.tan(fovy / 2), m = new Float32Array(16);
+  m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = (2 * f * n) / (n - f);
+  return m;
+}
+function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function lookAt(e, c, up) {
+  const f = norm3([c[0] - e[0], c[1] - e[1], c[2] - e[2]]);
+  const s = norm3(cross(f, up));
+  const u = cross(s, f);
+  const m = M4();
+  m[0] = s[0]; m[4] = s[1]; m[8] = s[2];
+  m[1] = u[0]; m[5] = u[1]; m[9] = u[2];
+  m[2] = -f[0]; m[6] = -f[1]; m[10] = -f[2];
+  m[12] = -dot(s, e); m[13] = -dot(u, e); m[14] = dot(f, e);
+  return m;
+}
+
+/* ---------- Former ---------- */
+
+/* Dreiet form rundt Y-aksen. Ringene går nedenfra og opp: [y, rx, rz]. */
+function lathe(rings, seg) {
+  seg = seg || 18;
+  const P = [], N = [], I = [];
+  const n = rings.length;
+  const rz = (r) => (r.length > 2 ? r[2] : r[1]);
+  for (let i = 0; i < n; i++) {
+    const r = rings[i];
+    const a = rings[Math.max(0, i - 1)], b = rings[Math.min(n - 1, i + 1)];
+    const dy = b[0] - a[0], drx = b[1] - a[1], drz = rz(b) - rz(a);
+    for (let j = 0; j <= seg; j++) {
+      const t = (j / seg) * TAU, c = Math.cos(t), s = Math.sin(t);
+      P.push(r[1] * c, r[0], rz(r) * s);
+      let nx, ny, nz;
+      if (r[1] < 1e-6 && rz(r) < 1e-6) {
+        nx = 0; nz = 0; ny = i === 0 ? -1 : 1;
+      } else {
+        const ax = -r[1] * s, az = rz(r) * c;
+        const bx = drx * c, by = dy, bz = drz * s;
+        nx = by * az; ny = bz * ax - bx * az; nz = -by * ax;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+      }
+      N.push(nx, ny, nz);
+    }
+  }
+  const w = seg + 1;
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < seg; j++) {
+      const a = i * w + j, b = a + w;
+      I.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return { P, N, I };
+}
+
+function ellipsoid(rx, ry, rz, seg, cy) {
+  const rings = [];
+  const n = 12;
+  for (let k = 0; k <= n; k++) {
+    const th = -Math.PI / 2 + (Math.PI * k) / n;
+    rings.push([(cy || 0) + ry * Math.sin(th), rx * Math.cos(th), rz * Math.cos(th)]);
+  }
+  return lathe(rings, seg || 18);
+}
+
+/* Lem langs -Y fra leddet: r0 ved leddet, r1 i enden, eventuelt en bule på veien. */
+function limb(L, r0, r1, bulge) {
+  const rings = [];
+  for (let k = 0; k <= 4; k++) {
+    const th = -Math.PI / 2 + (Math.PI / 2) * (k / 4);
+    rings.push([-L + r1 * Math.sin(th), r1 * Math.cos(th)]);
+  }
+  if (bulge) rings.push([-L * bulge[0], bulge[1]]);
+  for (let k = 0; k <= 4; k++) {
+    const th = (Math.PI / 2) * (k / 4);
+    rings.push([r0 * Math.sin(th), r0 * Math.cos(th)]);
+  }
+  rings.sort((a, b) => a[0] - b[0]);
+  return lathe(rings, 16);
+}
+
+function box(w, h, d, cy) {
+  const x = w / 2, y = h / 2, z = d / 2, o = cy || 0;
+  const F = [
+    [[1, 0, 0], [[x, -y, -z], [x, y, -z], [x, y, z], [x, -y, z]]],
+    [[-1, 0, 0], [[-x, -y, z], [-x, y, z], [-x, y, -z], [-x, -y, -z]]],
+    [[0, 1, 0], [[-x, y, -z], [-x, y, z], [x, y, z], [x, y, -z]]],
+    [[0, -1, 0], [[-x, -y, z], [-x, -y, -z], [x, -y, -z], [x, -y, z]]],
+    [[0, 0, 1], [[x, -y, z], [x, y, z], [-x, y, z], [-x, -y, z]]],
+    [[0, 0, -1], [[-x, -y, -z], [-x, y, -z], [x, y, -z], [x, -y, -z]]]
+  ];
+  const P = [], N = [], I = [];
+  for (const [n, q] of F) {
+    const b = P.length / 3;
+    for (const p of q) { P.push(p[0], p[1] + o, p[2]); N.push(n[0], n[1], n[2]); }
+    I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  return { P, N, I };
+}
+
+/* Snur en form (punkter og normaler) med en matrise. Brukes for foten, som peker framover. */
+function bake(g, m) {
+  const P = [], N = [];
+  for (let i = 0; i < g.P.length; i += 3) {
+    const p = tp(m, g.P[i], g.P[i + 1], g.P[i + 2]);
+    const n = td(m, g.N[i], g.N[i + 1], g.N[i + 2]);
+    P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]);
+  }
+  return { P, N, I: g.I };
+}
+
+function merge(list) {
+  const P = [], N = [], I = [];
+  for (const g of list) {
+    const b = P.length / 3;
+    P.push(...g.P); N.push(...g.N);
+    for (const i of g.I) I.push(i + b);
+  }
+  return { P, N, I };
+}
+
+/* Kvaternioner for ballen som ruller: [x, y, z, w] */
+function qMul(a, b) {
+  return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+}
+function qMat(q) {
+  const [x, y, z, w] = q, m = M4();
+  m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + z * w); m[2] = 2 * (x * z - y * w);
+  m[4] = 2 * (x * y - z * w); m[5] = 1 - 2 * (x * x + z * z); m[6] = 2 * (y * z + x * w);
+  m[8] = 2 * (x * z + y * w); m[9] = 2 * (y * z - x * w); m[10] = 1 - 2 * (x * x + y * y);
+  return m;
+}
+
+/* Kritisk dempet fjær: myk start og myk stopp, uavhengig av bildefrekvensen. */
+function demp(x, mal, v, tid, dt) {
+  const w = 2 / Math.max(tid, 0.0001), a = w * dt;
+  const e = 1 / (1 + a + 0.48 * a * a + 0.235 * a * a * a);
+  const d = x - mal, tmp = (v + w * d) * dt;
+  return [mal + (d + tmp) * e, (v - w * tmp) * e];
+}
+
+/* ---------- Figuren ---------- */
+
+/* Mål i meter for en spiller på ca. 1,72 m. Figuren ser langs +Z, venstre er +X. */
+const B = { hipW: 0.09, hipY: -0.065, th: 0.42, sh: 0.41, ank: 0.075, spY: 0.035, shW: 0.18, shY: 0.41, neckY: 0.465, up: 0.285, fo: 0.25 };
+const STAND_PH = B.ank + B.sh + B.th - B.hipY;
+
+const ANG = ['pitch', 'roll', 'sp', 'sr', 'sy', 'hp', 'hy',
+  'lsf', 'lsa', 'lst', 'lef', 'rsf', 'rsa', 'rst', 'ref',
+  'lhf', 'lha', 'lht', 'lkf', 'laf', 'rhf', 'rha', 'rht', 'rkf', 'raf'];
+const NUM = ['lift', 'px', 'pz', 'lfl', 'rfl'];
+const TGT = ['lF', 'rF', 'lH', 'rH'];
+
+/* Stillinger skrives i grader og gjøres om til radianer når de leses. */
+const POSE_DEG = {
+  stand: { sp: 2, lsf: 4, rsf: 4, lsa: 8, rsa: 8, lef: 12, ref: 12, lhf: 1, rhf: 1, lha: 3, rha: 3, lkf: 3, rkf: 3, lfl: 1, rfl: 1 },
+  ready: { pitch: 6, sp: 16, hp: -14, lsf: 18, rsf: 18, lsa: 14, rsa: 14, lef: 65, ref: 65, lhf: 38, rhf: 38, lha: 9, rha: 9, lkf: 52, rkf: 52, lfl: 1, rfl: 1 },
+  hips: { sp: 2, lsf: -12, rsf: -12, lsa: 38, rsa: 38, lef: 100, ref: 100, lst: -85, rst: 85, lhf: 1, rhf: 1, lha: 4, rha: 4, lkf: 3, rkf: 3, lfl: 1, rfl: 1 }
+};
+
+function blankPose() {
+  const p = {};
+  for (const k of ANG) p[k] = 0;
+  for (const k of NUM) p[k] = 0;
+  p.lfl = 1; p.rfl = 1;
+  return p;
+}
+
+/* Leser en stilling fra spesifikasjonen: navn, eller objekt med grader (base gir utgangspunktet). */
+function lesPose(def) {
+  const p = blankPose();
+  const fyll = (d) => {
+    if (!d) return;
+    if (typeof d === 'string') { fyll(POSE_DEG[d] || POSE_DEG.stand); return; }
+    if (d.base) fyll(d.base);
+    for (const k in d) {
+      if (k === 'base') continue;
+      const v = d[k];
+      if (ANG.includes(k)) p[k] = v * D2R;
+      else if (NUM.includes(k) || k === 'ph') p[k] = v;
+      else if (TGT.includes(k) || k === 'kP' || k === 'eP') p[k] = v ? v.slice() : v;
+    }
+  };
+  if (typeof def === 'string') fyll(def);
+  else {
+    if (!def || def.base == null) fyll('stand');
+    fyll(def);
+  }
+  return p;
+}
+
+function kopierPose(a) {
+  const p = Object.assign({}, a);
+  for (const k of TGT) if (a[k]) p[k] = a[k].slice();
+  return p;
+}
+
+/* Blander to stillinger. Mål for hender og føtter blandes bare når begge har dem. */
+function blandPose(a, b, u) {
+  const p = {};
+  for (const k of ANG) p[k] = a[k] + (b[k] - a[k]) * u;
+  for (const k of NUM) p[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * u;
+  if (a.ph != null && b.ph != null) p.ph = a.ph + (b.ph - a.ph) * u;
+  for (const k of TGT) {
+    if (a[k] && b[k]) p[k] = [lerp(a[k][0], b[k][0], u), lerp(a[k][1], b[k][1], u), lerp(a[k][2], b[k][2], u)];
+  }
+  p.kP = u < 0.5 ? a.kP || b.kP : b.kP || a.kP;
+  p.eP = u < 0.5 ? a.eP || b.eP : b.eP || a.eP;
+  return p;
+}
+
+/* To-leddet IK i lokale koordinater. pole viser hvor kneet eller albuen skal peke. */
+function ik2(v, L1, L2, pole, arm) {
+  const d = Math.hypot(v[0], v[1], v[2]);
+  const dd = clamp(d, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
+  const u = d > 1e-6 ? [v[0] / d, v[1] / d, v[2] / d] : [0, -1, 0];
+  const cosA = clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1);
+  const sinA = Math.sqrt(1 - cosA * cosA);
+  const pd = dot(pole, u);
+  let w = [pole[0] - pd * u[0], pole[1] - pd * u[1], pole[2] - pd * u[2]];
+  const wl = Math.hypot(w[0], w[1], w[2]);
+  if (wl < 1e-5) w = arm ? [0, 0, -1] : [0, 0, 1];
+  else w = [w[0] / wl, w[1] / wl, w[2] / wl];
+  const t = [cosA * u[0] + sinA * w[0], cosA * u[1] + sinA * w[1], cosA * u[2] + sinA * w[2]];
+  const sa = Math.asin(clamp(t[0], -1, 1));
+  const f = Math.atan2(t[2], -t[1]);
+  const M0 = mul(RX(-f), RZ(sa));
+  const q = tdi(M0, (u[0] * dd - L1 * t[0]) / L2, (u[1] * dd - L1 * t[1]) / L2, (u[2] * dd - L1 * t[2]) / L2);
+  const bend = Math.acos(clamp(-q[1], -1, 1));
+  let tw = 0;
+  if (Math.sin(bend) > 0.03) tw = arm ? Math.atan2(q[0], q[2]) : Math.atan2(-q[0], -q[2]);
+  return { f, sa, tw, bend };
+}
+
+/* Former til figuren. Lages én gang per tegneflate. */
+function figurFormer(G) {
+  const f = {};
+  f.pelvis = G.mesh(ellipsoid(0.15, 0.1, 0.105, 18, -0.03));
+  f.torso = G.mesh(lathe([[-0.02, 0, 0], [0.0, 0.12, 0.085], [0.1, 0.13, 0.09], [0.22, 0.15, 0.095], [0.33, 0.17, 0.1], [0.41, 0.175, 0.098], [0.455, 0.15, 0.085], [0.49, 0.09, 0.065], [0.505, 0, 0]], 20));
+  f.neck = G.mesh(lathe([[-0.01, 0], [0, 0.046], [0.11, 0.042], [0.12, 0]], 14));
+  f.head = G.mesh(ellipsoid(0.092, 0.113, 0.102, 20, 0));
+  f.nose = G.mesh(ellipsoid(0.02, 0.026, 0.022, 10, 0));
+  f.upper = G.mesh(limb(B.up, 0.05, 0.041, [0.4, 0.052]));
+  f.fore = G.mesh(limb(B.fo, 0.04, 0.03, [0.3, 0.043]));
+  f.hand = G.mesh(ellipsoid(0.03, 0.05, 0.042, 12, -0.05));
+  f.thigh = G.mesh(limb(B.th, 0.078, 0.052, [0.35, 0.08]));
+  f.shin = G.mesh(limb(B.sh, 0.054, 0.036, [0.3, 0.06]));
+  f.foot = G.mesh(bake(ellipsoid(0.046, 0.125, 0.038, 14, 0), mul(T(0, -0.04, 0.07), RX(Math.PI / 2))));
+  f.jSh = G.mesh(ellipsoid(0.052, 0.052, 0.052, 14));
+  f.jEl = G.mesh(ellipsoid(0.041, 0.041, 0.041, 12));
+  f.jKn = G.mesh(ellipsoid(0.055, 0.055, 0.055, 12));
+  f.jAn = G.mesh(ellipsoid(0.038, 0.038, 0.038, 10));
+  return f;
+}
+
+/*
+ * Bygger figuren: matriser for hver del, kontaktpunkter og navngitte punkter.
+ * st: { x, z, yaw (modellvinkel), floor }. Står figuren på bakken (ingen ph og ingen mål),
+ * flyttes den opp eller ned så laveste punkt treffer gulvet, pluss lift.
+ */
+function byggFigur(st, pose, former) {
+  const floor = st.floor || 0;
+  const A = mul(T(st.x, 0, st.z), RY(st.yaw));
+  const harMal = !!(pose.lF || pose.rF || pose.lH || pose.rH);
+  const fast = pose.ph != null || harMal;
+  const ph = pose.ph != null ? pose.ph : STAND_PH;
+  const P = mulN(A, T(-(pose.px || 0), ph + floor, pose.pz || 0), RX(pose.pitch), RZ(pose.roll));
+  const Sp = mulN(P, T(0, B.spY, 0), RX(pose.sp), RZ(pose.sr), RY(-pose.sy));
+  const Hd = mulN(Sp, T(0, B.neckY, 0), RX(pose.hp), RY(-pose.hy));
+  const deler = [];
+  const kontakt = [];
+  const pkt = {};
+  const ang = {};
+  deler.push(['pelvis', P], ['torso', Sp], ['neck', Hd]);
+  const hode = mul(Hd, T(0, 0.205, 0));
+  deler.push(['head', hode], ['nose', mul(hode, T(0, -0.01, 0.098))]);
+  kontakt.push([tp(hode, 0, 0, 0), 0.105]);
+  kontakt.push([tp(P, 0, -0.08, -0.07), 0.09], [tp(P, 0, -0.05, 0.09), 0.03]);
+  kontakt.push([tp(Sp, 0, 0.3, 0.1), 0.02], [tp(Sp, 0, 0.26, -0.09), 0.02]);
+  pkt.head = tp(hode, 0, 0.02, 0.02);
+  pkt.headTop = tp(hode, 0, 0.115, 0.03);
+  pkt.chest = tp(Sp, 0, 0.32, 0.12);
+  for (const s of ['l', 'r']) {
+    const sg = s === 'l' ? 1 : -1;
+    /* Bein */
+    const J = mul(P, T(sg * B.hipW, B.hipY, 0));
+    let hf = pose[s + 'hf'], ha = pose[s + 'ha'], ht = pose[s + 'ht'], kf = pose[s + 'kf'];
+    const ft = pose[s + 'F'];
+    if (ft) {
+      const w = tp(A, -ft[0], ft[1] + floor, ft[2]);
+      const v = tdi(J, w[0] - J[12], w[1] - J[13], w[2] - J[14]);
+      const kp = pose.kP ? [pose.kP[0] * sg, pose.kP[1], pose.kP[2]] : [sg * 0.12, 0, 1];
+      const r = ik2(v, B.th, B.sh, kp, false);
+      hf = r.f; ha = sg * r.sa; ht = r.tw; kf = r.bend;
+      ang[s + 'hf'] = hf; ang[s + 'ha'] = ha; ang[s + 'ht'] = ht; ang[s + 'kf'] = kf;
+    }
+    const Th = mulN(J, RX(-hf), RZ(sg * ha), RY(ht));
+    const Kn = mulN(Th, T(0, -B.th, 0), RX(kf));
+    let af = pose[s + 'af'];
+    const fl = pose[s + 'fl'];
+    if (fl > 0) {
+      const kz = td(Kn, 0, 0, 1), ky = td(Kn, 0, -1, 0);
+      if (Math.abs(ky[1]) > 0.2) af += fl * Math.atan(-kz[1] / ky[1]);
+    }
+    const An = mulN(Kn, T(0, -B.sh, 0), RX(af));
+    deler.push(['thigh', Th], ['jKn', Kn], ['shin', Kn], ['jAn', mul(Kn, T(0, -B.sh, 0))], ['foot', An]);
+    kontakt.push([tp(An, 0, -0.078, -0.045), 0], [tp(An, 0, -0.075, 0.175), 0], [tp(An, 0, -0.076, 0.12), 0], [tp(Kn, 0, -0.01, 0.045), 0.03]);
+    pkt[s + 'Foot'] = tp(An, 0, -0.03, 0.12);
+    pkt[s + 'Toe'] = tp(An, 0, -0.04, 0.2);
+    pkt[s + 'Knee'] = tp(Kn, 0, 0, 0.05);
+    pkt[s + 'Thigh'] = tp(Th, 0, -0.3, 0.09);
+    /* Armer */
+    const JS = mul(Sp, T(sg * B.shW, B.shY, 0));
+    let sf = pose[s + 'sf'], sa = pose[s + 'sa'], stw = pose[s + 'st'], ef = pose[s + 'ef'];
+    const ht2 = pose[s + 'H'];
+    if (ht2) {
+      const w = tp(A, -ht2[0], ht2[1] + floor, ht2[2]);
+      const v = tdi(JS, w[0] - JS[12], w[1] - JS[13], w[2] - JS[14]);
+      const ep = pose.eP ? [pose.eP[0] * sg, pose.eP[1], pose.eP[2]] : [sg * 0.35, -0.2, -1];
+      const r = ik2(v, B.up, B.fo + 0.06, ep, true);
+      sf = r.f; sa = sg * r.sa; stw = r.tw; ef = r.bend;
+      ang[s + 'sf'] = sf; ang[s + 'sa'] = sa; ang[s + 'st'] = stw; ang[s + 'ef'] = ef;
+    }
+    const U = mulN(JS, RX(-sf), RZ(sg * sa), RY(stw));
+    const F = mulN(U, T(0, -B.up, 0), RX(-ef));
+    const W = mul(F, T(0, -B.fo, 0));
+    deler.push(['jSh', JS], ['upper', U], ['jEl', F], ['fore', F], ['hand', W]);
+    kontakt.push([tp(W, 0, -0.06, 0), 0.035], [tp(F, 0, 0, 0), 0.04]);
+    pkt[s + 'Hand'] = tp(W, 0, -0.06, 0);
+  }
+  let dy = 0;
+  if (!fast) {
+    let min = Infinity;
+    for (const [p, r] of kontakt) min = Math.min(min, p[1] - r);
+    dy = floor - min + (pose.lift || 0);
+  } else {
+    dy = pose.lift || 0;
+  }
+  if (dy !== 0) {
+    for (const d of deler) {
+      const m = new Float32Array(d[1]);
+      m[13] += dy;
+      d[1] = m;
+    }
+    for (const k in pkt) pkt[k] = [pkt[k][0], pkt[k][1] + dy, pkt[k][2]];
+  }
+  pkt.pelvis = [P[12], P[13] + dy, P[14]];
+  return { deler, pkt, dy, ang, ph: P[13] + dy - floor };
+}
+
+/* Høyden på bekkenet når stillingen står på bakken (brukes når nøkler blandes). */
+function bekkenHoyde(pose) {
+  const r = byggFigur({ x: 0, z: 0, yaw: 0, floor: 0 }, pose, null);
+  return r.ph;
+}
+
+/* ---------- Bevegelse ---------- */
+
+/* Løpesteg: hofte, kne og ankel gjennom ett steg (fase 0 = foten treffer bakken). */
+const CYC = {
+  sprint: { h: [25, 5, -15, -28, -8, 35, 62, 48], k: [18, 38, 22, 25, 95, 125, 85, 30], a: [-8, -8, 12, 40, 25, 0, -10, -12] },
+  jog: { h: [20, 6, -10, -18, -5, 18, 32, 30], k: [15, 38, 25, 22, 65, 90, 60, 22], a: [-8, -10, 5, 28, 20, 5, -8, -10] },
+  walk: { h: [22, 14, 2, -10, -14, 4, 22, 26], k: [4, 14, 6, 6, 38, 60, 22, 4], a: [-12, 0, 4, 8, 18, 4, -6, -12] },
+  quick: { h: [18, 8, -6, -12, 4, 30, 42, 30], k: [22, 36, 26, 30, 78, 100, 70, 32], a: [2, 0, 10, 34, 30, 10, 0, 0] }
+};
+function cyc(arr, p) {
+  const n = arr.length;
+  const x = (((p % 1) + 1) % 1) * n;
+  const i = Math.floor(x), t = x - i;
+  const p0 = arr[(i - 1 + n) % n], p1 = arr[i % n], p2 = arr[(i + 1) % n], p3 = arr[(i + 2) % n];
+  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+}
+
+function stegLengde(v, style) {
+  if (style === 'dribble') return 2 * (0.36 + 0.1 * v);
+  if (style === 'quick') return 2 * (0.3 + 0.05 * v);
+  const w = clamp((2.3 - v) / 0.9, 0, 1);
+  return lerp(2 * (0.55 + 0.165 * v), 2 * (0.38 + 0.24 * v), w);
+}
+
+function runPose(ph, v, acc, lat, style) {
+  const p = lesPose('stand');
+  const walkW = style === 'quick' ? 0 : clamp((2.3 - v) / 0.9, 0, 1);
+  const sI = clamp((v - 3) / 4.5, 0, 1);
+  const drib = style === 'dribble';
+  const quick = style === 'quick';
+  const val = (key, q) => {
+    if (quick) return cyc(CYC.quick[key], q);
+    const run = lerp(cyc(CYC.jog[key], q), cyc(CYC.sprint[key], q), drib ? sI * 0.3 : sI);
+    return lerp(run, cyc(CYC.walk[key], q), walkW);
+  };
+  for (const s of ['l', 'r']) {
+    const q = ph + (s === 'l' ? 0 : 0.5);
+    p[s + 'hf'] = val('h', q) * D2R;
+    p[s + 'kf'] = (val('k', q) + (drib ? 12 : 0)) * D2R;
+    p[s + 'af'] = val('a', q) * D2R;
+    p[s + 'fl'] = 0;
+    p[s + 'ha'] = 3 * D2R;
+    const hipO = val('h', ph + (s === 'l' ? 0.5 : 0));
+    let gain = lerp(lerp(0.8, 1.15, sI), 0.55, walkW);
+    let elb = lerp(lerp(88, 84, sI), 18, walkW);
+    if (quick) { gain = 1.0; elb = 88; }
+    if (drib) { gain *= 0.45; elb = 40; }
+    const sf = gain * hipO + (quick ? 0 : lerp(-4, 0, walkW));
+    p[s + 'sf'] = sf * D2R;
+    p[s + 'ef'] = (elb + (walkW < 1 && !drib ? 0.22 * sf * (1 - walkW) : 0)) * D2R;
+    p[s + 'sa'] = (drib ? 24 : lerp(8, 10, sI)) * D2R;
+  }
+  const lean = lerp(lerp(6, 10, sI), 3, walkW) + (drib ? 10 : 0) + (quick ? 6 : 0) + clamp(acc * 3.2, -14, 30);
+  p.pitch = lean * D2R;
+  p.sp = (drib ? 12 : 3) * D2R;
+  p.roll = clamp(lat * 2.4, -26, 26) * D2R;
+  p.hp = -lean * 0.55 * D2R + (drib ? 10 * D2R : 0);
+  const w = clamp(v / 0.5, 0, 1);
+  return w < 1 ? blandPose(lesPose(drib ? { base: 'ready', pitch: 10, sp: 16 } : 'stand'), p, w) : p;
+}
+
+/* ---------- Stier (kartkoordinater: x mot høyre, y framover/oppover på kartet) ---------- */
+
+function vinkelDiff(a, b) {
+  let d = b - a;
+  while (d > Math.PI) d -= TAU;
+  while (d < -Math.PI) d += TAU;
+  return d;
+}
+
+/* Sentripetal Catmull-Rom gjennom punktene, tett samplet. */
+function lagSti(pts) {
+  const Q = [];
+  for (const p of pts) {
+    const l = Q[Q.length - 1];
+    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 1e-3) Q.push([p[0], p[1]]);
+  }
+  if (Q.length === 1) Q.push([Q[0][0], Q[0][1] + 0.01]);
+  const n = Q.length;
+  const E = [[2 * Q[0][0] - Q[1][0], 2 * Q[0][1] - Q[1][1]], ...Q, [2 * Q[n - 1][0] - Q[n - 2][0], 2 * Q[n - 1][1] - Q[n - 2][1]]];
+  const ut = [];
+  const kt = (a, b, t) => t + Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.5) + 1e-6;
+  for (let i = 1; i < E.length - 2; i++) {
+    const p0 = E[i - 1], p1 = E[i], p2 = E[i + 1], p3 = E[i + 2];
+    const t0 = 0, t1 = kt(p0, p1, t0), t2 = kt(p1, p2, t1), t3 = kt(p2, p3, t2);
+    const m = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.05));
+    for (let j = 0; j < m; j++) {
+      const t = t1 + ((t2 - t1) * j) / m;
+      const L = (a, b, ta, tb) => [((tb - t) * a[0] + (t - ta) * b[0]) / (tb - ta), ((tb - t) * a[1] + (t - ta) * b[1]) / (tb - ta)];
+      const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+      const B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3);
+      ut.push(L(B1, B2, t1, t2));
+    }
+  }
+  ut.push(Q[n - 1]);
+  const S = [];
+  let s = 0;
+  for (let i = 0; i < ut.length; i++) {
+    if (i > 0) s += Math.hypot(ut[i][0] - ut[i - 1][0], ut[i][1] - ut[i - 1][1]);
+    S.push({ x: ut[i][0], y: ut[i][1], s });
+  }
+  let hPrev = null;
+  for (let i = 0; i < S.length; i++) {
+    const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)];
+    let h = Math.atan2(b.x - a.x, b.y - a.y);
+    if (hPrev != null) h = hPrev + vinkelDiff(hPrev, h);
+    S[i].h = h;
+    hPrev = h;
+  }
+  for (let i = 0; i < S.length; i++) {
+    const a = S[Math.max(0, i - 2)], b = S[Math.min(S.length - 1, i + 2)];
+    S[i].k = b.s - a.s > 1e-4 ? (b.h - a.h) / (b.s - a.s) : 0;
+  }
+  return S;
+}
+
+/* ---------- Segmenter ---------- */
+/*
+ * Et segment er en bit av bevegelsen til én figur: dur, ev(t) -> ramme og slutt-tilstand.
+ * Tilstand: { x, y (kart), h (retning, 0 = framover på kartet, med klokka), pose, phase, floor }.
+ */
+
+function frameFra(st, pose) {
+  return { x: st.x, y: st.y, h: st.h, pose, floor: st.floor || 0 };
+}
+
+function segVent(st, dur, pose) {
+  const p = pose || st.pose;
+  return {
+    dur,
+    blend: 0.25,
+    ev(t) {
+      const q = kopierPose(p);
+      const b = Math.sin(t * 2.2) * 0.012;
+      q.sp += b; q.lsa += b * 2; q.rsa += b * 2;
+      return frameFra(st, q);
+    },
+    end: Object.assign({}, st, { pose: p })
+  };
+}
+
+/* Løp langs en sti med fartsprofil: akselerasjon, nedbremsing og lavere fart i svinger. */
+function segLop(st, a) {
+  const style = a.style || 'run';
+  const pts = [[st.x, st.y]].concat(a.path || []);
+  const S = lagSti(pts);
+  const vmax = a.v || (style === 'dribble' ? 4.5 : style === 'walk' ? 1.4 : style === 'jog' ? 3.5 : 7);
+  const latMax = a.lat || (style === 'dribble' ? 3.2 : style === 'quick' ? 4 : 6.5);
+  const acc = a.acc || (style === 'dribble' ? 3 : 4.2);
+  const dec = a.dec || 6;
+  const n = S.length;
+  const v = new Array(n);
+  for (let i = 0; i < n; i++) v[i] = Math.min(vmax, Math.sqrt(latMax / Math.max(Math.abs(S[i].k), 1e-3)));
+  v[0] = Math.min(v[0], a.v0 != null ? a.v0 : 0);
+  for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] * v[i - 1] + 2 * acc * (S[i].s - S[i - 1].s)));
+  if (a.v1 != null) v[n - 1] = Math.min(v[n - 1], a.v1);
+  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * dec * (S[i + 1].s - S[i].s)));
+  let t = 0, ph = st.phase || 0;
+  const startFase = a.phase != null ? a.phase : null;
+  if (startFase != null) ph = startFase;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const ds = S[i].s - S[i - 1].s;
+      const vm = Math.max((v[i] + v[i - 1]) / 2, 0.08);
+      t += ds / vm;
+      ph += ds / (a.step ? 2 * a.step : stegLengde(vm, style));
+    }
+    S[i].t = t; S[i].v = v[i]; S[i].ph = ph;
+  }
+  for (let i = 0; i < n; i++) {
+    const b = S[Math.min(n - 1, i + 1)], c = S[Math.max(0, i - 1)];
+    S[i].acc = b.t - c.t > 1e-4 ? (b.v - c.v) / (b.t - c.t) : 0;
+    S[i].lat = v[i] * v[i] * S[i].k;
+  }
+  const dur = Math.max(t, 0.01);
+  const finn = (tt) => {
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m].t <= tt) lo = m; else hi = m; }
+    const A = S[lo], Bq = S[hi];
+    const u = Bq.t - A.t > 1e-6 ? clamp((tt - A.t) / (Bq.t - A.t), 0, 1) : 0;
+    return {
+      x: lerp(A.x, Bq.x, u), y: lerp(A.y, Bq.y, u), h: lerp(A.h, Bq.h, u), v: lerp(A.v, Bq.v, u),
+      acc: lerp(A.acc, Bq.acc, u), lat: lerp(A.lat, Bq.lat, u), ph: lerp(A.ph, Bq.ph, u), s: lerp(A.s, Bq.s, u)
+    };
+  };
+  const last = S[n - 1];
+  const hEnd = a.endH != null ? a.endH * D2R : last.h;
+  const endPose = runPose(last.ph, last.v, 0, 0, style);
+  return {
+    dur,
+    blend: a.blend != null ? a.blend : 0.22,
+    sti: S,
+    style,
+    at: finn,
+    ev(tt) {
+      const q = finn(tt);
+      const pose = runPose(q.ph, q.v, a.lean === false ? 0 : q.acc, q.lat, style);
+      return { x: q.x, y: q.y, h: q.h, pose, floor: st.floor || 0, v: q.v, s: q.s };
+    },
+    end: { x: last.x, y: last.y, h: hEnd, pose: endPose, phase: last.ph, floor: st.floor || 0 }
+  };
+}
+
+/*
+ * Nøkkelbilder. keys: [{ t, p (stilling), dr, df (meter, i retning ved start), dh (rad), e }].
+ * arcs: [{ t0, t1, h }] gir hopp: bekkenet følger en bue mellom to nøkler.
+ */
+const LEM_VINKLER = { lF: ['lhf', 'lha', 'lht', 'lkf'], rF: ['rhf', 'rha', 'rht', 'rkf'], lH: ['lsf', 'lsa', 'lst', 'lef'], rH: ['rsf', 'rsa', 'rst', 'ref'] };
+
+function loesNokkel(k) {
+  k.fast = k.p.ph != null || TGT.some((n) => k.p[n]);
+  if (k.fast) {
+    k.phRes = k.p.ph != null ? k.p.ph : STAND_PH;
+    const r = byggFigur({ x: 0, z: 0, yaw: 0, floor: 0 }, Object.assign(kopierPose(k.p), { ph: k.phRes, lift: 0 }), null);
+    k.res = kopierPose(k.p);
+    for (const n of TGT) {
+      if (!k.p[n]) continue;
+      for (const a of LEM_VINKLER[n]) if (r.ang[a] != null) k.res[a] = r.ang[a];
+      delete k.res[n];
+    }
+  } else {
+    k.phRes = bekkenHoyde(Object.assign(kopierPose(k.p), { lift: 0 }));
+    k.res = k.p;
+  }
+}
+
+function utenMal(p, res, n) {
+  const q = kopierPose(p);
+  for (const a of LEM_VINKLER[n]) q[a] = res[a];
+  delete q[n];
+  return q;
+}
+
+function segNokler(st, keys, arcs, opt) {
+  opt = opt || {};
+  keys = keys.map((k) => Object.assign({ dr: 0, df: 0, dh: 0 }, k));
+  keys.sort((a, b) => a.t - b.t);
+  for (const k of keys) loesNokkel(k);
+  arcs = arcs || [];
+  const phVed = (tid) => {
+    let best = keys[0];
+    for (const k of keys) if (Math.abs(k.t - tid) < Math.abs(best.t - tid)) best = k;
+    return best.phRes;
+  };
+  const dur = keys[keys.length - 1].t;
+  const h0 = st.h;
+  const til = (dr, df) => [st.x + dr * Math.cos(h0) + df * Math.sin(h0), st.y - dr * Math.sin(h0) + df * Math.cos(h0)];
+  const ev = (t) => {
+    t = clamp(t, 0, dur);
+    let i = 0;
+    while (i < keys.length - 2 && keys[i + 1].t <= t) i++;
+    const k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)];
+    const span = k1.t - k0.t;
+    const lin = span > 1e-6 ? clamp((t - k0.t) / span, 0, 1) : 1;
+    const u = (EASE[k1.e || 'io'] || EASE.io)(lin);
+    let a = k0.p, b = k1.p;
+    for (const n of TGT) {
+      if (a[n] && !b[n]) a = utenMal(a, k0.res, n);
+      if (!a[n] && b[n]) b = utenMal(b, k1.res, n);
+    }
+    const pose = blandPose(a, b, u);
+    const arc = arcs.find((ar) => t >= ar.t0 - 1e-6 && t <= ar.t1 + 1e-6);
+    let up = u;
+    if (arc) {
+      const ua = clamp((t - arc.t0) / (arc.t1 - arc.t0), 0, 1);
+      pose.ph = lerp(phVed(arc.t0), phVed(arc.t1), ua);
+      pose.lift = arc.h * 4 * ua * (1 - ua);
+      up = lin;
+    } else if (k0.fast || k1.fast) {
+      pose.ph = lerp(k0.phRes, k1.phRes, u);
+    } else {
+      delete pose.ph;
+    }
+    const dr = lerp(k0.dr, k1.dr, up), df = lerp(k0.df, k1.df, up);
+    const [x, y] = til(dr, df);
+    const fr = { x, y, h: h0 + lerp(k0.dh, k1.dh, u), pose, floor: st.floor || 0 };
+    if (opt.extra) opt.extra(t, fr);
+    return fr;
+  };
+  const kl = keys[keys.length - 1];
+  const [ex, ey] = til(kl.dr, kl.df);
+  return {
+    dur,
+    blend: opt.blend != null ? opt.blend : 0.2,
+    ev,
+    keys,
+    end: { x: ex, y: ey, h: h0 + kl.dh, pose: kl.p, phase: 0, floor: st.floor || 0 }
+  };
+}
+
+/* Gjentar en nøkkelrekke n ganger (uten å flytte figuren). */
+function gjenta(keys, n, pause) {
+  const ut = [];
+  const len = keys[keys.length - 1].t + (pause || 0);
+  for (let r = 0; r < n; r++) {
+    for (let i = 0; i < keys.length; i++) {
+      if (r > 0 && i === 0) continue;
+      ut.push(Object.assign({}, keys[i], { t: keys[i].t + r * len }));
+    }
+    if (pause && r < n - 1) ut.push(Object.assign({}, keys[keys.length - 1], { t: (r + 1) * len }));
+  }
+  return ut;
+}
+
+const K = (t, p, o) => Object.assign({ t, p: lesPose(p) }, o || {});
+
+/* Nøkkel med en stilling som allerede er lest (radianer). */
+const KP = (t, p, o) => Object.assign({ t, p }, o || {});
+
+/* Vending 180 grader med plantefot, slik som i Jingle-Jangle. */
+function segVend(st, a) {
+  const s = (a.foot || 'R').toLowerCase() === 'l' ? 'l' : 'r';
+  const o = s === 'l' ? 'r' : 'l';
+  const dir = a.dir === 'ccw' ? -1 : 1;
+  const plant = { pitch: -12, sp: 6, lsa: 30, rsa: 30, lef: 70, ref: 70 };
+  plant[s + 'hf'] = 42; plant[s + 'kf'] = 48; plant[o + 'hf'] = -12; plant[o + 'kf'] = 60;
+  plant[o + 'af'] = 25; plant[o + 'fl'] = 0.3;
+  plant[s + 'sf'] = -30; plant[o + 'sf'] = 40;
+  const lav = { pitch: 14, sp: 18, lhf: 55, rhf: 55, lkf: 75, rkf: 75, lha: 14, rha: 14, lsf: 10, rsf: 10, lsa: 35, rsa: 35, lef: 80, ref: 80, hp: -10 };
+  const fra = { pitch: 32, sp: 10, hp: -22 };
+  fra[s + 'hf'] = -20; fra[s + 'kf'] = 18; fra[s + 'af'] = 30; fra[s + 'fl'] = 0.4;
+  fra[o + 'hf'] = 62; fra[o + 'kf'] = 85;
+  fra[s + 'sf'] = 55; fra[s + 'ef'] = 90; fra[o + 'sf'] = -40; fra[o + 'ef'] = 70;
+  const d = a.dur || 0.62;
+  return segNokler(st, [
+    KP(0, st.pose || lesPose('stand')),
+    K(d * 0.22, plant),
+    K(d * 0.55, lav, { dh: dir * Math.PI * 0.7 }),
+    K(d, fra, { dh: dir * Math.PI })
+  ], null, { blend: 0.05 });
+}
+
+/* Snur seg på stedet til en retning (grader på kartet), med små steg. */
+function segSnu(st, a) {
+  const mal = a.to * D2R;
+  const dh = vinkelDiff(st.h, mal);
+  const d = a.dur || clamp(Math.abs(dh) / 3.5, 0.35, 1.2);
+  const base = a.pose || 'stand';
+  return segNokler(st, [
+    K(0, base),
+    K(d * 0.33, { base, lhf: 25, lkf: 40 }, { dh: dh * 0.4 }),
+    K(d * 0.66, { base, rhf: 25, rkf: 40 }, { dh: dh * 0.8 }),
+    K(d, base, { dh })
+  ]);
+}
+
+/*
+ * Fotarbeid: hver fot settes ned på faste punkter (lokalt [høyre, fram] fra start).
+ * Brukes i stiga, utfall-lignende steg og sidesteg. steps: [[t, 'l'|'r', r, f], ...]
+ */
+function segFot(st, a) {
+  const face = (a.face || 0) * D2R;
+  const ph = a.ph || 0.9;
+  const lift = a.lift != null ? a.lift : 0.12;
+  const rot = (r, f) => [r * Math.cos(face) - f * Math.sin(face), r * Math.sin(face) + f * Math.cos(face)];
+  const plant = {
+    l: [{ t: 0, p: a.startL || [-0.11, 0] }],
+    r: [{ t: 0, p: a.startR || [0.11, 0] }]
+  };
+  for (const [t, f, r, fw] of a.steps) plant[f].push({ t, p: [r, fw] });
+  const dur = Math.max(plant.l[plant.l.length - 1].t, plant.r[plant.r.length - 1].t) + (a.tail || 0.25);
+  const sv = a.swing || 0.2;
+  const fot = (f, t) => {
+    const L = plant[f];
+    let i = 0;
+    while (i < L.length - 1 && L[i + 1].t <= t) i++;
+    if (i === L.length - 1) return { p: L[i].p, h: 0, sw: 0 };
+    const nx = L[i + 1];
+    const start = Math.max(L[i].t + 0.02, nx.t - sv);
+    if (t < start) return { p: L[i].p, h: 0, sw: 0 };
+    const u = clamp((t - start) / (nx.t - start), 0, 1);
+    const e = EASE.io(u);
+    const flytt = Math.hypot(nx.p[0] - L[i].p[0], nx.p[1] - L[i].p[1]);
+    return { p: [lerp(L[i].p[0], nx.p[0], e), lerp(L[i].p[1], nx.p[1], e)], h: flytt > 0.02 ? lift * Math.sin(Math.PI * u) : 0, sw: Math.sin(Math.PI * u) * (nx.p[1] >= L[i].p[1] ? 1 : -1) };
+  };
+  const base = { x: st.x, y: st.y, h: st.h, floor: st.floor || 0 };
+  const lean = (a.lean != null ? a.lean : 10);
+  const lag = (t) => {
+    const L = fot('l', t), R = fot('r', t);
+    const mr = (L.p[0] + R.p[0]) / 2, mf = (L.p[1] + R.p[1]) / 2;
+    const [lr, lf] = rot(L.p[0] - mr, L.p[1] - mf);
+    const [rr, rf] = rot(R.p[0] - mr, R.p[1] - mf);
+    const pose = lesPose({ base: 'stand', pitch: lean, sp: 6, hp: -lean * 0.6, lsa: 14, rsa: 14 });
+    pose.ph = ph - 0.015 * Math.abs(L.sw + R.sw);
+    pose.pz = 0.04;
+    pose.lF = [lr, B.ank + L.h, lf];
+    pose.rF = [rr, B.ank + R.h, rf];
+    pose.laf = (L.h > 0.02 ? 20 : 0) * D2R;
+    pose.raf = (R.h > 0.02 ? 20 : 0) * D2R;
+    const arm = a.arms === false ? 0 : 1;
+    pose.lsf = (10 + arm * 45 * (R.sw - L.sw) * 0.8) * D2R;
+    pose.rsf = (10 + arm * 45 * (L.sw - R.sw) * 0.8) * D2R;
+    pose.lef = 80 * D2R; pose.ref = 80 * D2R;
+    const [wx, wy] = [base.x + mr * Math.cos(base.h) + mf * Math.sin(base.h), base.y - mr * Math.sin(base.h) + mf * Math.cos(base.h)];
+    return { x: wx, y: wy, h: base.h + face, pose, floor: base.floor };
+  };
+  const slutt = lag(dur);
+  return { dur, blend: 0.2, ev: lag, end: { x: slutt.x, y: slutt.y, h: slutt.h, pose: Object.assign(kopierPose(slutt.pose)), phase: 0, floor: base.floor } };
+}
+
+/* ---------- Øvelser: hopp, styrke, brett og ball ---------- */
+
+const motsatt = (s) => (s === 'l' ? 'r' : 'l');
+const side = (leg) => (String(leg || 'L').toLowerCase()[0] === 'r' ? 'r' : 'l');
+function med(obj, s, vals) {
+  /* Setter verdier for én side: med(o, 'l', { hf: 40 }) gir lhf: 40. */
+  for (const k in vals) obj[s + k] = vals[k];
+  return obj;
+}
+
+/* Stillinger for hopp, per stil. s = foten som tar sats (eller står), o = den andre. */
+const HOPP = {
+  both: {
+    load: () => ({ pitch: 24, sp: 20, hp: -18, lhf: 72, rhf: 72, lkf: 92, rkf: 92, lha: 7, rha: 7, lsf: -50, rsf: -50, lef: 15, ref: 15, lsa: 10, rsa: 10 }),
+    take: () => ({ pitch: 14, sp: 4, hp: -8, lhf: -4, rhf: -4, lkf: 4, rkf: 4, laf: 42, raf: 42, lfl: 0, rfl: 0, lsf: 150, rsf: 150, lsa: 12, rsa: 12, lef: 15, ref: 15 }),
+    fly: () => ({ pitch: 8, sp: 12, lhf: 62, rhf: 62, lkf: 72, rkf: 72, laf: 15, raf: 15, lfl: 0, rfl: 0, lsf: 95, rsf: 95, lef: 25, ref: 25, lsa: 10, rsa: 10 }),
+    land: () => ({ pitch: 18, sp: 18, lhf: 62, rhf: 62, lkf: 76, rkf: 76, lsf: 40, rsf: 40, lef: 35, ref: 35, lsa: 12, rsa: 12 })
+  },
+  pogo: {
+    load: () => ({ base: 'hips', pitch: 4, lhf: 14, rhf: 14, lkf: 20, rkf: 20, laf: 8, raf: 8 }),
+    take: () => ({ base: 'hips', pitch: 2, lhf: 2, rhf: 2, lkf: 4, rkf: 4, laf: 40, raf: 40, lfl: 0, rfl: 0 }),
+    fly: () => ({ base: 'hips', pitch: 2, lhf: 4, rhf: 4, lkf: 8, rkf: 8, laf: 35, raf: 35, lfl: 0, rfl: 0 }),
+    land: () => ({ base: 'hips', pitch: 3, lhf: 8, rhf: 8, lkf: 14, rkf: 14, laf: 30, raf: 30, lfl: 0.3, rfl: 0.3 })
+  },
+  pogodyp: {
+    load: () => ({ base: 'hips', pitch: 14, sp: 6, lhf: 50, rhf: 50, lkf: 68, rkf: 68 }),
+    take: () => ({ base: 'hips', pitch: 2, lhf: 2, rhf: 2, lkf: 4, rkf: 4, laf: 40, raf: 40, lfl: 0, rfl: 0 }),
+    fly: () => ({ base: 'hips', pitch: 2, lhf: 6, rhf: 6, lkf: 10, rkf: 10, laf: 32, raf: 32, lfl: 0, rfl: 0 }),
+    land: () => ({ base: 'hips', pitch: 12, sp: 6, lhf: 45, rhf: 45, lkf: 62, rkf: 62 })
+  },
+  hop: {
+    load: (s) => med(med({ pitch: 16, sp: 12, hp: -10 }, s, { hf: 46, kf: 56, sf: -38, ef: 60, sa: 14 }), motsatt(s), { hf: 22, kf: 92, fl: 0, af: 25, sf: 30, ef: 70, sa: 14 }),
+    take: (s) => med(med({ pitch: 12, sp: 4 }, s, { hf: -12, kf: 6, af: 42, fl: 0, sf: 62, ef: 82 }), motsatt(s), { hf: 74, kf: 92, fl: 0, af: 10, sf: -45, ef: 60 }),
+    fly: (s) => med(med({ pitch: 10, sp: 6 }, s, { hf: 18, kf: 88, fl: 0, af: 15, sf: 30, ef: 80 }), motsatt(s), { hf: 52, kf: 82, fl: 0, af: 10, sf: -15, ef: 70 }),
+    land: (s) => med(med({ pitch: 12, sp: 10 }, s, { hf: 40, kf: 34, sf: 0, ef: 60, sa: 14 }), motsatt(s), { hf: 28, kf: 92, fl: 0, af: 20, sf: 10, ef: 70, sa: 14 })
+  },
+  bound: {
+    load: (s) => med(med({ pitch: 14, sp: 8 }, s, { hf: 24, kf: 40, sf: -20, ef: 70 }), motsatt(s), { hf: 30, kf: 100, fl: 0, af: 20, sf: 20, ef: 70 }),
+    take: (s) => med(med({ pitch: 14, sp: 4, hp: -8 }, s, { hf: -18, kf: 8, af: 42, fl: 0, sf: 68, ef: 85 }), motsatt(s), { hf: 80, kf: 95, fl: 0, af: 5, sf: -50, ef: 50 }),
+    fly: (s) => med(med({ pitch: 10, sp: 4 }, s, { hf: -24, kf: 58, fl: 0, af: 25, sf: 55, ef: 85 }), motsatt(s), { hf: 62, kf: 48, fl: 0, af: 0, sf: -40, ef: 55 }),
+    land: (s) => med(med({ pitch: 12, sp: 6 }, motsatt(s), { hf: 36, kf: 28, sf: -10, ef: 70 }), s, { hf: -10, kf: 72, fl: 0, af: 25, sf: 25, ef: 75 })
+  },
+  split: {
+    load: (s) => med(med({ pitch: 4, sp: 2, hp: -6 }, s, { hf: 84, kf: 92, sf: -30, ef: 80, sa: 12 }), motsatt(s), { hf: -18, kf: 102, af: 45, fl: 0, sf: 40, ef: 80, sa: 12 }),
+    take: (s) => med(med({ pitch: 4 }, s, { hf: 32, kf: 12, af: 40, fl: 0, sf: 60, ef: 70 }), motsatt(s), { hf: -10, kf: 14, af: 40, fl: 0, sf: 60, ef: 70 }),
+    fly: (s) => med(med({ pitch: 4 }, s, { hf: -10, kf: 40, af: 25, fl: 0, sf: 20, ef: 80 }), motsatt(s), { hf: 44, kf: 46, af: 20, fl: 0, sf: -10, ef: 80 }),
+    land: (s) => HOPP.split.load(motsatt(s))
+  },
+  wirkola: {
+    load: (s) => med(med({ pitch: 50, sp: 20, hp: -36, lsf: -40, rsf: -40, lef: 20, ref: 20, lsa: 12, rsa: 12 }, s, { hf: 100, kf: 118 }), motsatt(s), { hf: 8, kf: 78, fl: 0, af: 30 }),
+    take: (s) => med(med({ pitch: 10, sp: 2, lsf: 150, rsf: 150, lef: 15, ref: 15 }, s, { hf: -6, kf: 5, af: 42, fl: 0 }), motsatt(s), { hf: 62, kf: 92, fl: 0, af: 10 }),
+    fly: (s) => med(med({ pitch: 12, sp: 6, lsf: 110, rsf: 110, lef: 25, ref: 25 }, s, { hf: 22, kf: 52, fl: 0, af: 20 }), motsatt(s), { hf: 46, kf: 70, fl: 0, af: 10 }),
+    land: (s) => HOPP.wirkola.load(motsatt(s))
+  },
+  ettbein: {
+    load: (s) => med(med({ pitch: 36, sp: 20, hp: -24, lsf: 45, rsf: 45, lef: 30, ref: 30, lsa: 12, rsa: 12 }, s, { hf: 86, kf: 96 }), motsatt(s), { hf: -6, kf: 86, fl: 0, af: 25 }),
+    take: (s) => med(med({ pitch: 10, sp: 4, lsf: 135, rsf: 135, lef: 20, ref: 20 }, s, { hf: -6, kf: 4, af: 42, fl: 0 }), motsatt(s), { hf: 20, kf: 88, fl: 0, af: 20 }),
+    fly: (s) => med(med({ pitch: 10, sp: 6, lsf: 110, rsf: 110, lef: 25, ref: 25 }, s, { hf: 10, kf: 24, af: 30, fl: 0 }), motsatt(s), { hf: 18, kf: 88, fl: 0, af: 20 }),
+    land: (s) => med(med({ pitch: 22, sp: 14, lsf: 50, rsf: 50, lef: 30, ref: 30 }, s, { hf: 48, kf: 50 }), motsatt(s), { hf: 4, kf: 86, fl: 0, af: 25 })
+  }
+};
+HOPP.kort = {
+  load: () => ({ pitch: 10, sp: 6, hp: -10, lhf: 26, rhf: 26, lkf: 34, rkf: 34, lsf: 10, rsf: 10, lef: 85, ref: 85, lsa: 12, rsa: 12 }),
+  take: () => ({ pitch: 8, sp: 4, lhf: 6, rhf: 6, lkf: 8, rkf: 8, laf: 38, raf: 38, lfl: 0, rfl: 0, lsf: 30, rsf: 30, lef: 85, ref: 85, lsa: 12, rsa: 12 }),
+  fly: () => ({ pitch: 8, sp: 4, lhf: 30, rhf: 30, lkf: 42, rkf: 42, laf: 20, raf: 20, lfl: 0, rfl: 0, lsf: 20, rsf: 20, lef: 85, ref: 85, lsa: 12, rsa: 12 }),
+  land: () => ({ pitch: 10, sp: 6, lhf: 22, rhf: 22, lkf: 30, rkf: 30, lsf: 10, rsf: 10, lef: 85, ref: 85, lsa: 12, rsa: 12 })
+};
+HOPP.broad = HOPP.both;
+HOPP.vertical = HOPP.both;
+
+/*
+ * Hopp i serie. a: { n, style, legs ('L', 'R', 'alt' eller 'both'), step [høyre, fram] eller steps,
+ * h (løft i meter), tc (kontakttid), prep (svikt før første hopp), slutt ('stand' eller 'hold') }
+ */
+function segHopp(st, a) {
+  const style = a.style || 'broad';
+  const P = HOPP[style] || HOPP.both;
+  const steps = a.steps || Array.from({ length: a.n || 3 }, () => a.step || [0, 1]);
+  const h = a.h != null ? a.h : 0.3;
+  const tf = Math.max(0.14, 2 * Math.sqrt((2 * h) / 9.81));
+  const tc = a.tc || 0.24;
+  const enkel = style === 'hop' || style === 'ettbein';
+  const veksler = style === 'bound' || style === 'split' || style === 'wirkola' || a.legs === 'alt';
+  let leg = side(a.legs === 'alt' || !a.legs ? (a.first || 'L') : a.legs);
+  const keys = [KP(0, st.pose || lesPose('stand'))];
+  const arcs = [];
+  const counts = [];
+  let t = 0, dr = 0, df = 0;
+  const andel = a.contact != null ? a.contact : 0.16;
+  if (a.prep !== false) {
+    t += a.prepT || 0.5;
+    keys.push(K(t, P.load(leg), { e: a.slowDown ? 'io' : 'io' }));
+  }
+  for (let i = 0; i < steps.length; i++) {
+    const [sr, sf] = steps[i];
+    const ny = veksler ? motsatt(leg) : leg;
+    t += i === 0 && a.prep !== false ? 0.16 : tc * 0.55;
+    dr += sr * andel; df += sf * andel;
+    keys.push(K(t, P.take(leg), { dr, df, e: 'out' }));
+    const t0 = t;
+    t += tf / 2;
+    keys.push(K(t, P.fly(leg), { dr: dr + (sr * (1 - andel)) / 2, df: df + (sf * (1 - andel)) / 2, e: 'io' }));
+    t += tf / 2;
+    dr += sr * (1 - andel); df += sf * (1 - andel);
+    keys.push(K(t, P.land(leg), { dr, df, e: 'io' }));
+    arcs.push({ t0, t1: t, h });
+    counts.push(t);
+    leg = ny;
+    if (i < steps.length - 1) {
+      t += tc * 0.45;
+      if (a.pauseEach) {
+        t += a.pauseEach;
+        keys.push(K(t - a.pauseEach * 0.5, enkel ? P.land(leg) : 'stand', { dr, df }));
+        keys.push(K(t, P.load(leg), { dr, df }));
+      } else {
+        keys.push(K(t, P.load(leg), { dr, df, e: 'out' }));
+      }
+    }
+  }
+  t += 0.3;
+  keys.push(K(t, P.load(leg), { dr, df, e: 'out' }));
+  if (a.slutt !== 'hold') {
+    t += 0.5;
+    keys.push(K(t, enkel && a.slutt === 'ettbein' ? HOPP.hop.land(leg) : (P.load === HOPP.pogo.load || style === 'pogodyp') ? 'hips' : 'stand', { dr, df }));
+  }
+  const seg = segNokler(st, keys, arcs);
+  seg.counts = counts;
+  return seg;
+}
+
+/* ---------- Styrke ---------- */
+
+function plank(grip, opp, extra) {
+  return Object.assign({
+    base: 'stand', pitch: opp ? 69 : 86, sp: 0, hp: -18, ph: opp ? 0.44 : 0.22, pz: opp ? -0.415 : -0.36,
+    lF: [-0.1, 0.16, -1.25], rF: [0.1, 0.16, -1.25], lH: [-grip, 0.035, 0.02], rH: [grip, 0.035, 0.02],
+    eP: [0.7, -1, 0], lfl: 0, rfl: 0, laf: 0, raf: 0
+  }, extra || {});
+}
+
+function segArmheving(st, a) {
+  const grip = a.var === 'narrow' ? 0.13 : 0.3;
+  const n = a.n || 3;
+  const keys = [K(0, plank(grip, true))];
+  const counts = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    t += 0.75;
+    keys.push(K(t, plank(grip, false)));
+    if (a.var === 'clap') {
+      t += 0.28;
+      keys.push(K(t, plank(grip, true, { e: 'out' })));
+      t += 0.22;
+      keys.push(K(t, plank(grip, true, { ph: 0.56, pitch: 64, lH: [-0.05, 0.36, 0.14], rH: [0.05, 0.36, 0.14] })));
+      t += 0.22;
+      keys.push(K(t, plank(grip, true)));
+    } else {
+      t += 0.6;
+      keys.push(K(t, plank(grip, true)));
+    }
+    counts.push(t);
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  return seg;
+}
+
+function rygg(extra) {
+  return Object.assign({ base: 'stand', pitch: -88, sp: 0, hp: 8, lsf: 45, rsf: 45, lsa: -8, rsa: -8, lef: 135, ref: 135,
+    ph: 0.11, lF: [-0.13, 0.075, 0.52], rF: [0.13, 0.075, 0.52], lfl: 1, rfl: 1 }, extra || {});
+}
+
+function segSitups(st, a) {
+  const n = a.n || 3;
+  const keys = [];
+  const counts = [];
+  let t = 0;
+  if (a.var === 'legs') {
+    const flat = { base: 'stand', pitch: -88, sp: 0, hp: 10, lsf: 6, rsf: 6, lsa: 14, rsa: 14, lef: 0, ref: 0, lhf: 4, rhf: 4, lkf: 6, rkf: 6, laf: 30, raf: 30, lfl: 0, rfl: 0 };
+    keys.push(K(0, flat));
+    for (let i = 0; i < n; i++) {
+      t += 0.9; keys.push(K(t, Object.assign({}, flat, { lhf: 82, rhf: 82, lkf: 8, rkf: 8 })));
+      t += 1.1; keys.push(K(t, Object.assign({}, flat, { lhf: 10, rhf: 10 })));
+      counts.push(t);
+    }
+  } else {
+    keys.push(K(0, rygg()));
+    for (let i = 0; i < n; i++) {
+      const vri = a.var === 'twist' ? (i % 2 ? -38 : 38) : 0;
+      t += 0.8; keys.push(K(t, rygg({ sp: 62, pitch: -74, hp: 25, sy: vri, sr: vri * 0.25 })));
+      t += 0.25; keys.push(K(t, rygg({ sp: 66, pitch: -72, hp: 25, sy: vri, sr: vri * 0.25 })));
+      t += 0.8; keys.push(K(t, rygg({ sp: 4 })));
+      counts.push(t);
+    }
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  return seg;
+}
+
+function segSuperman(st, a) {
+  const n = a.n || 2;
+  const hold = a.hold || 5;
+  const ligg = { base: 'stand', pitch: 89, sp: 0, hp: -8, lsf: 176, rsf: 176, lsa: 14, rsa: 14, lef: 4, ref: 4, lhf: 0, rhf: 0, lkf: 2, rkf: 2, lha: 5, rha: 5, laf: 55, raf: 55, lfl: 0, rfl: 0 };
+  const opp = Object.assign({}, ligg, { sp: -16, hp: -28, lsf: 196, rsf: 196, lhf: -16, rhf: -16 });
+  const keys = [K(0, ligg)];
+  const counts = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    t += 1.0; keys.push(K(t, opp));
+    t += hold; keys.push(K(t, Object.assign({}, opp, { sp: -15 })));
+    t += 1.0; keys.push(K(t, ligg));
+    counts.push(t);
+    t += 0.8; keys.push(K(t, ligg));
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  seg.holds = [];
+  t = 0;
+  for (let i = 0; i < n; i++) { seg.holds.push([t + 1.0, t + 1.0 + hold]); t += 2.8 + hold; }
+  return seg;
+}
+
+function staa(extra) {
+  return Object.assign({ base: 'hips', ph: 0.95, lF: [-0.11, B.ank, 0], rF: [0.11, B.ank, 0] }, extra || {});
+}
+
+/* Utfall fram, til siden eller bak. Veksler bein. */
+function segUtfall(st, a) {
+  const n = a.n || 2;
+  const keys = [K(0, staa())];
+  const counts = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    const s = i % 2 === 0 ? side(a.first || 'L') : motsatt(side(a.first || 'L'));
+    const sg = s === 'l' ? -1 : 1;
+    const o = motsatt(s);
+    const fot = (ss, v) => { const q = {}; q[ss + 'F'] = v; return q; };
+    const hjem = [sg * 0.11, B.ank, 0];
+    const annen = [-sg * 0.11, B.ank, 0];
+    if (a.var === 'side') {
+      const ute = [sg * 0.85, B.ank, 0.05];
+      t += 0.4; keys.push(K(t, staa(Object.assign(fot(s, [sg * 0.45, 0.2, 0.02]), { ph: 0.93, px: sg * 0.1 }))));
+      t += 0.3; keys.push(K(t, staa(Object.assign(fot(s, ute), { ph: 0.86, px: sg * 0.3, pitch: 8 }))));
+      t += 0.6; keys.push(K(t, staa(Object.assign(fot(s, ute), fot(o, annen), { ph: 0.6, px: sg * 0.55, pz: -0.12, pitch: 28, sp: 8, lsf: 55, rsf: 55, lsa: 10, rsa: 10, lef: 40, ref: 40, lst: 0, rst: 0 }))));
+      t += 0.6; keys.push(K(t, staa(Object.assign(fot(s, ute), { ph: 0.86, px: sg * 0.3, pitch: 8 }))));
+      t += 0.3; keys.push(K(t, staa(Object.assign(fot(s, [sg * 0.45, 0.2, 0.02]), { ph: 0.93, px: sg * 0.1 }))));
+      t += 0.3; keys.push(K(t, staa()));
+    } else {
+      const fram = a.var !== 'back';
+      const mover = fram ? s : o;
+      const sgm = mover === 'l' ? -1 : 1;
+      const mal = fram ? [sgm * 0.13, B.ank, 0.85] : [sgm * 0.13, 0.15, -0.85];
+      const mid = fram ? [sgm * 0.12, 0.2, 0.42] : [sgm * 0.12, 0.22, -0.42];
+      const stod = fram ? [-sgm * 0.11, 0.145, -0.06] : [-sgm * 0.11, B.ank, 0];
+      const pz = fram ? 0.38 : -0.36;
+      const ekstra = {};
+      if (fram) { ekstra[o + 'af'] = 45; ekstra[o + 'fl'] = 1; } else { ekstra[mover + 'af'] = 45; ekstra[mover + 'fl'] = 1; }
+      t += 0.4; keys.push(K(t, staa(Object.assign(fot(mover, mid), { ph: 0.93, pz: pz * 0.3 }))));
+      t += 0.3; keys.push(K(t, staa(Object.assign(fot(mover, mal), { ph: 0.84, pz: pz * 0.75 }, ekstra))));
+      t += 0.7; keys.push(K(t, staa(Object.assign(fot(mover, mal), fot(fram ? o : s, stod), { ph: 0.52, pz, pitch: 3 }, ekstra))));
+      t += 0.7; keys.push(K(t, staa(Object.assign(fot(mover, mal), { ph: 0.84, pz: pz * 0.75 }, ekstra))));
+      t += 0.3; keys.push(K(t, staa(Object.assign(fot(mover, mid), { ph: 0.93, pz: pz * 0.3 }))));
+      t += 0.3; keys.push(K(t, staa()));
+    }
+    counts.push(t);
+    t += 0.25; keys.push(K(t, staa()));
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  return seg;
+}
+
+/* Knestående med rett kropp fra knærne og opp. phi = hvor langt fram kroppen er felt (grader). */
+function knestaa(phi, extra) {
+  const r = phi * D2R;
+  return Object.assign({
+    base: 'stand', pitch: phi, sp: 0, hp: -6, ph: 0.06 + 0.485 * Math.cos(r), pz: 0.485 * Math.sin(r),
+    lhf: 0, rhf: 0, lkf: 90 - phi, rkf: 90 - phi, lha: 4, rha: 4, laf: 85, raf: 85, lfl: 0, rfl: 0,
+    lsf: 55, rsf: 55, lsa: -12, rsa: -12, lef: 130, ref: 130
+  }, extra || {});
+}
+
+function segNordic(st, a) {
+  const n = a.n || 1;
+  const keys = [K(0, knestaa(0))];
+  const counts = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    t += 3.2; keys.push(K(t, knestaa(66), { e: 'in' }));
+    t += 0.4; keys.push(K(t, knestaa(76, { lsf: 80, rsf: 80, lsa: 12, rsa: 12, lef: 25, ref: 25, hp: -25 }), { e: 'lin' }));
+    t += 0.35; keys.push(K(t, knestaa(80, { lH: [-0.27, 0.035, 0.98], rH: [0.27, 0.035, 0.98], eP: [0.7, -1, 0], hp: -25 })));
+    t += 0.5; keys.push(K(t, knestaa(55, { lH: [-0.27, 0.035, 0.98], rH: [0.27, 0.035, 0.98], eP: [0.7, -1, 0], hp: -20 })));
+    t += 1.0; keys.push(K(t, knestaa(0)));
+    counts.push(t);
+    t += 0.6; keys.push(K(t, knestaa(0)));
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  return seg;
+}
+
+/* Makkeren holder anklene: knestående bak, lener seg fram med strake armer. */
+function segHolder(st, a) {
+  const d = a.dur || 6;
+  const p = knestaa(12, { sp: 48, hp: -30, lH: [-0.1, 0.14, 0.47], rH: [0.1, 0.14, 0.47], eP: [0.6, 0, -1] });
+  const keys = [K(0, p), K(d / 2, Object.assign({}, p, { sp: 50 })), K(d, p)];
+  return segNokler(st, keys);
+}
+
+function segEttbein(st, a) {
+  const n = a.n || 2;
+  const s = side(a.legs || 'L');
+  const o = motsatt(s);
+  const sg = s === 'l' ? -1 : 1;
+  const fot = (v) => { const q = {}; q[s + 'F'] = v; return q; };
+  const oppe = Object.assign({ base: 'stand', ph: 0.94, px: sg * 0.07, lsf: 15, rsf: 15, lsa: 12, rsa: 12 }, fot([sg * 0.08, B.ank, 0]));
+  med(oppe, o, { hf: 35, kf: 70, fl: 0, af: 20 });
+  const nede = Object.assign({}, oppe, { ph: a.bench ? 0.5 : 0.55, pz: -0.2, pitch: 36, sp: 14, lsf: 85, rsf: 85, lef: 10, ref: 10, hp: -20 });
+  med(nede, o, { hf: 78, kf: 8, fl: 0, af: 25 });
+  const keys = [K(0, 'stand'), K(0.6, oppe)];
+  const counts = [];
+  let t = 0.6;
+  for (let i = 0; i < n; i++) {
+    t += 1.4; keys.push(K(t, nede));
+    t += 0.25; keys.push(K(t, nede));
+    t += 0.8; keys.push(K(t, oppe));
+    counts.push(t);
+    t += 0.3; keys.push(K(t, oppe));
+  }
+  const seg = segNokler(st, keys);
+  seg.counts = counts;
+  return seg;
+}
+
+/* Killer: ned på magen, sprett opp på beina og hopp så høyt du kan. */
+function segKiller(st, a) {
+  const n = a.n || 1;
+  const keys = [K(0, 'stand')];
+  const arcs = [];
+  const counts = [];
+  let t = 0;
+  const huk = { base: 'stand', ph: 0.45, pz: -0.1, pitch: 42, sp: 30, hp: -30, lF: [-0.13, B.ank, 0], rF: [0.13, B.ank, 0], lH: [-0.22, 0.035, 0.42], rH: [0.22, 0.035, 0.42], eP: [0.7, -0.4, -1] };
+  const pl = plank(0.25, true, { pz: 0.005, lF: [-0.1, 0.16, -0.83], rF: [0.1, 0.16, -0.83], lH: [-0.25, 0.035, 0.42], rH: [0.25, 0.035, 0.42] });
+  const mage = plank(0.3, false, { pitch: 89, ph: 0.13, pz: -0.05, lF: [-0.1, 0.11, -0.95], rF: [0.1, 0.11, -0.95], lH: [-0.3, 0.035, 0.42], rH: [0.3, 0.035, 0.42], hp: -10 });
+  for (let i = 0; i < n; i++) {
+    t += 0.4; keys.push(K(t, huk));
+    t += 0.3; keys.push(K(t, pl));
+    t += 0.35; keys.push(K(t, mage));
+    t += 0.35; keys.push(K(t, pl));
+    t += 0.3; keys.push(K(t, huk));
+    t += 0.3; keys.push(K(t, HOPP.both.load()));
+    t += 0.16; keys.push(K(t, HOPP.both.take(), { e: 'out' }));
+    const t0 = t;
+    t += 0.27; keys.push(K(t, Object.assign(HOPP.both.take(), { lsf: 170, rsf: 170, laf: 30, raf: 30 })));
+    t += 0.27; keys.push(K(t, HOPP.both.land()));
+    arcs.push({ t0, t1: t, h: 0.36 });
+    t += 0.35; keys.push(K(t, 'stand'));
+    counts.push(t);
+  }
+  const seg = segNokler(st, keys, arcs);
+  seg.counts = counts;
+  return seg;
+}
+
+/* Startstillinger for øvelser på gulvet, så figuren ligger klar når demoen starter. */
+POSE_DEG.plank = plank(0.3, true);
+POSE_DEG.plankSmal = plank(0.13, true);
+POSE_DEG.rygg = rygg();
+POSE_DEG.ryggFlat = { base: 'stand', pitch: -88, sp: 0, hp: 10, lsf: 6, rsf: 6, lsa: 14, rsa: 14, lef: 0, ref: 0, lhf: 4, rhf: 4, lkf: 6, rkf: 6, laf: 30, raf: 30, lfl: 0, rfl: 0 };
+POSE_DEG.mage = { base: 'stand', pitch: 89, sp: 0, hp: -8, lsf: 176, rsf: 176, lsa: 14, rsa: 14, lef: 4, ref: 4, lhf: 0, rhf: 0, lkf: 2, rkf: 2, lha: 5, rha: 5, laf: 55, raf: 55, lfl: 0, rfl: 0 };
+POSE_DEG.kne = knestaa(0);
+POSE_DEG.kneHold = knestaa(12, { sp: 48, hp: -30, lH: [-0.1, 0.14, 0.47], rH: [0.1, 0.14, 0.47], eP: [0.6, 0, -1] });
+POSE_DEG.staa = staa();
+
+/* ---------- Balansebrett ---------- */
+
+function segBrett(st, a) {
+  const dur = a.dur || 8;
+  const mode = a.mode || 'hold';
+  const legs = a.legs || 'both';
+  const s = legs === 'both' ? null : side(legs);
+  const top = 0.095;
+  const vipp = (t) => {
+    if (mode === 'vipp') {
+      const half = dur / 2;
+      return t < half ? [11 * Math.sin((TAU * t) / 1.7), 0] : [0, 11 * Math.sin((TAU * (t - half)) / 1.7)];
+    }
+    if (mode === 'rund') return [10 * Math.sin((TAU * t) / 2.2), 10 * Math.cos((TAU * t) / 2.2)];
+    return [3 * Math.sin(t * 2.3) + 1.6 * Math.sin(t * 5.1 + 1), 3 * Math.sin(t * 1.7 + 1) + 1.4 * Math.sin(t * 4.3)];
+  };
+  const ev = (t) => {
+    const [bx, bz] = vipp(t);
+    const R = mul(RX(bx * D2R), RZ(-bz * D2R));
+    const pa = (r, f) => { const q = tp(R, -r, top + B.ank, f); return [-q[0], q[1], q[2]]; };
+    const dyp = mode === 'squat' ? (0.5 - 0.5 * Math.cos((TAU * t) / 3.2)) : 0;
+    const pose = lesPose({ base: 'stand', lsa: 48, rsa: 48, lef: 25, ref: 25, lsf: 10, rsf: 10 });
+    if (mode === 'throw') {
+      const c = (t % 2.4) / 2.4;
+      const kast = c < 0.35 ? EASE.io(c / 0.35) : c < 0.6 ? 1 - EASE.io((c - 0.35) / 0.25) : 0;
+      pose.lH = [-0.12, 1.15 + 0.15 * kast, 0.32 + 0.25 * kast];
+      pose.rH = [0.12, 1.15 + 0.15 * kast, 0.32 + 0.25 * kast];
+    }
+    const sway = 0.012;
+    if (!s) {
+      pose.lF = pa(-0.14, 0); pose.rF = pa(0.14, 0);
+      pose.ph = top + STAND_PH - 0.03 - dyp * 0.32;
+      pose.px = -bz * sway * 0.5;
+      pose.pz = bx * 0.004 - dyp * 0.12;
+      pose.pitch = (4 + dyp * 30) * D2R;
+      pose.sp = (2 + dyp * 10) * D2R;
+      pose.laf = bx * D2R; pose.raf = bx * D2R;
+      pose.lsf = (10 + dyp * 70) * D2R; pose.rsf = (10 + dyp * 70) * D2R;
+    } else {
+      const sg = s === 'l' ? -1 : 1;
+      pose[s + 'F'] = pa(0, 0);
+      med(pose, motsatt(s), { hf: 30 * D2R, kf: 75 * D2R, fl: 0, af: 20 * D2R, ha: 8 * D2R });
+      pose.ph = top + STAND_PH - 0.03 - dyp * 0.25;
+      pose.px = sg * 0.085 - bz * sway * 0.5;
+      pose.pz = bx * 0.004 - dyp * 0.1;
+      pose.pitch = (4 + dyp * 26) * D2R;
+      pose[s + 'af'] = bx * D2R;
+    }
+    return { x: st.x, y: st.y, h: st.h, pose, floor: 0, board: [bx, bz] };
+  };
+  const slutt = ev(dur);
+  return { dur, blend: 0.3, ev, end: { x: st.x, y: st.y, h: st.h, pose: slutt.pose, phase: 0, floor: 0 }, brett: true };
+}
+
+/* ---------- Ball ---------- */
+
+/* Punkt foran figuren, lokalt [høyre, fram], i kartkoordinater. */
+function lokalTilKart(st, r, f) {
+  return [st.x + r * Math.cos(st.h) + f * Math.sin(st.h), st.y - r * Math.sin(st.h) + f * Math.cos(st.h)];
+}
+function kartTilLokal(st, x, y) {
+  const dx = x - st.x, dy = y - st.y;
+  return [dx * Math.cos(st.h) - dy * Math.sin(st.h), dx * Math.sin(st.h) + dy * Math.cos(st.h)];
+}
+function punktKart(st, pose) {
+  const r = byggFigur({ x: st.x, z: -st.y, yaw: Math.PI - st.h, floor: st.floor || 0 }, pose, null).pkt;
+  const ut = {};
+  for (const k in r) ut[k] = [r[k][0], r[k][1], -r[k][2]];
+  return ut;
+}
+
+/* Kjeder flere segmenter til ett. byggere: [(st, ctx) => segment] */
+function segRekke(st, byggere, ctx) {
+  const segs = [];
+  let s = Object.assign({}, st);
+  let t = 0;
+  const counts = [], calls = [];
+  for (const f of byggere) {
+    const sub = f(s, Object.assign({}, ctx, { t: (ctx ? ctx.t : 0) + t }));
+    if (!sub) continue;
+    sub.t0 = t;
+    sub.blendFrom = s.pose;
+    segs.push(sub);
+    if (sub.counts) sub.counts.forEach((c) => counts.push(t + c));
+    if (sub.calls) sub.calls.forEach((c) => calls.push(Object.assign({}, c, { t: t + c.t })));
+    t += sub.dur;
+    s = Object.assign({}, s, sub.end);
+  }
+  return {
+    dur: t,
+    blend: 0.2,
+    counts: counts.length ? counts : null,
+    calls: calls.length ? calls : null,
+    ev(tt) {
+      let sub = segs[segs.length - 1];
+      for (const q of segs) { if (tt < q.t0 + q.dur) { sub = q; break; } }
+      const local = clamp(tt - sub.t0, 0, sub.dur);
+      const fr = sub.ev(local);
+      if (sub.blendFrom && sub.blend > 0 && local < sub.blend && sub !== segs[0]) fr.pose = blandFull(sub.blendFrom, fr.pose, EASE.io(local / sub.blend));
+      return fr;
+    },
+    end: s
+  };
+}
+
+function ballNaa(ctx, id) { return ballVed(ctx.step, id, ctx.t); }
+
+/* Sist planlagte ankomst for ballen (slutten av siste hendelse). */
+function ballAnkomst(ctx, id) {
+  const ev = ctx.step.ballEv[id] || [];
+  if (!ev.length) return null;
+  const l = ev[ev.length - 1];
+  return { t: l.t1, p: l.ev(l.t1) };
+}
+
+/*
+ * Pasning eller skudd. a: { ball, to: [x, y], foot: 'R'|'L', v (m/s), air (løftet), h (høyde i mål),
+ * kind: 'inside'|'instep', rebound: [x, y] (ballen kommer tilbake fra vegg hit) }
+ */
+function segPass(st, a, ctx) {
+  const id = a.ball || 'b';
+  const s = side(a.foot || 'R');
+  const o = motsatt(s);
+  const sg = s === 'l' ? -1 : 1;
+  const bp = ballNaa(ctx, id);
+  const hMal = Math.atan2(a.to[0] - bp[0], a.to[1] - bp[2]);
+  const dh = vinkelDiff(st.h, hMal);
+  const malSt = { x: 0, y: 0, h: st.h + dh };
+  const [ox, oy] = lokalTilKart(malSt, sg * 0.16, 0.4);
+  const want = [bp[0] - ox, bp[2] - oy];
+  const [dr, df] = kartTilLokal(st, want[0], want[1]);
+  const inside = (a.kind || (a.air ? 'instep' : 'inside')) === 'inside';
+  const vri = inside ? -sg * 65 : 0;
+  const tc = 0.36;
+  const bak = med(med({ pitch: 6, sp: 8, hp: 22, sr: -sg * 6, lsa: 30, rsa: 30, lef: 45, ref: 45 }, o, { hf: 18, kf: 30, sa: 48, sf: 20 }), s, { hf: a.air ? -40 : -30, kf: a.air ? 95 : 80, ht: vri, fl: 0, af: inside ? 0 : 35, sf: 25, sa: 20 });
+  const treff = med(med({ pitch: a.air ? -4 : 4, sp: a.air ? 2 : 8, hp: 22, lsa: 32, rsa: 32, lef: 45, ref: 45 }, o, { hf: 20, kf: 30, sa: 48, sf: 15 }), s, { hf: a.air ? 25 : 18, kf: a.air ? 28 : 22, ht: vri, fl: 0, af: inside ? 0 : 40, sf: -15, sa: 20 });
+  const gjennom = med(med({ pitch: a.air ? -8 : 2, sp: 4, hp: 10, lsa: 30, rsa: 30, lef: 45, ref: 45 }, o, { hf: 12, kf: 22, sa: 40, sf: 10, af: a.air ? 20 : 0, fl: a.air ? 0.5 : 1 }), s, { hf: a.air ? 70 : 45, kf: a.air ? 30 : 18, ht: vri * 0.6, fl: 0, af: inside ? 0 : 35, sf: -30, sa: 20 });
+  const seg = segNokler(st, [
+    KP(0, st.pose || lesPose('stand')),
+    K(0.22, bak, { dr: dr * 0.85, df: df * 0.85, dh }),
+    K(tc, treff, { dr, df, dh, e: 'in' }),
+    K(0.6, gjennom, { dr: dr + Math.sin(dh) * 0.15, df: df + Math.cos(dh) * 0.15, dh, e: 'out' }),
+    K(1.0, a.etter || 'ready', { dr: dr + Math.sin(dh) * 0.25, df: df + Math.cos(dh) * 0.25, dh })
+  ]);
+  const t0 = ctx.t + tc;
+  const dist = Math.hypot(a.to[0] - bp[0], a.to[1] - bp[2]);
+  const v = a.v || (a.air ? 18 : 11);
+  const ev = ctx.step.ballEv[id];
+  ev.push(ballFast(bp, ctx.t, t0));
+  if (a.air) {
+    const tid = a.t || Math.max(0.5, dist / (v * 0.8));
+    ev.push(ballFly([bp[0], 0.11, bp[2]], [a.to[0], a.h || 0.11, a.to[1]], t0, t0 + tid));
+    if (a.h && a.h > 0.5) {
+      const ned = [a.to[0] + Math.sin(hMal) * -1.5, 0.11, a.to[1] + Math.cos(hMal) * -1.5];
+      ev.push(ballFly([a.to[0], a.h, a.to[1]], ned, t0 + tid, t0 + tid + 0.7));
+    }
+  } else {
+    const tid = a.t || dist / (v * 0.78);
+    ev.push(ballRull([bp[0], 0.11, bp[2]], [a.to[0], 0.11, a.to[1]], t0, t0 + tid));
+    if (a.rebound) {
+      const t2 = t0 + tid;
+      const d2 = Math.hypot(a.rebound[0] - a.to[0], a.rebound[1] - a.to[1]);
+      ev.push(ballRull([a.to[0], 0.11, a.to[1]], [a.rebound[0], 0.11, a.rebound[1]], t2, t2 + d2 / (v * 0.6)));
+    }
+  }
+  if (a.call) seg.calls = [{ t: tc - 0.05, text: a.call, dur: 1.5, color: a.callColor }];
+  if (a.pop) {
+    const l = ev[ev.length - 1];
+    const tl = a.rebound ? ev[ev.length - 2].t1 : (a.air && a.h > 0.5 ? ev[ev.length - 2].t1 : l.t1);
+    ctx.step.events.push({ type: 'pop', t: tl, t1: tl + 1.6, p: a.popAt || a.to, text: a.pop, color: a.popColor });
+  }
+  return seg;
+}
+
+/*
+ * Mottak: venter på ballen, tar den med første touch i retning dir (grader på kartet).
+ * a: { ball, dir, dist, foot, scan: [-70, 70] (blikk mens ballen er på vei) }
+ */
+function segMottak(st, a, ctx) {
+  const id = a.ball || 'b';
+  const ank = ballAnkomst(ctx, id);
+  const s = side(a.foot || 'R');
+  const sg = s === 'l' ? -1 : 1;
+  const ta = ank ? Math.max(ank.t - ctx.t, 0.5) : 0.5;
+  const pa = ank ? ank.p : ballNaa(ctx, id);
+  const dir = (a.dir != null ? a.dir * D2R : st.h);
+  const dh = vinkelDiff(st.h, dir);
+  const ready = lesPose('ready');
+  const keys = [KP(0, st.pose || ready)];
+  let t = Math.min(0.35, ta - 0.5);
+  if (t > 0.05) keys.push(KP(t, ready));
+  if (a.scan && ta - 0.6 > t + 0.3) {
+    const dirs = a.scan;
+    const room = ta - 0.6 - t;
+    const each = room / (dirs.length * 1.5 + 0.5);
+    for (const d of dirs) {
+      t += each;
+      const p = kopierPose(ready); p.hy = d * D2R; p.sy = d * 0.3 * D2R;
+      keys.push(KP(t, p));
+      t += each * 0.5;
+      keys.push(KP(t, p));
+    }
+    t += each * 0.5;
+    keys.push(KP(t, ready));
+  }
+  /* Står vi feil, flytter vi oss litt mot ballen før touchen. */
+  const want = lokalTilKart({ x: 0, y: 0, h: st.h }, sg * 0.14, 0.38);
+  const [dr, df] = kartTilLokal(st, pa[0] - want[0], pa[2] - want[1]);
+  const touch = med({ base: 'ready', pitch: 8, sp: 12, hp: 25, sy: (dh / D2R) * 0.3 }, s, { hf: 28, kf: 26, ht: -sg * 50, fl: 0, af: 0 });
+  keys.push(K(Math.max(t + 0.2, ta - 0.3), 'ready', { dr: dr * 0.7, df: df * 0.7 }));
+  keys.push(K(ta, touch, { dr, df, dh: dh * 0.45 }));
+  const fw = [Math.sin(dir), Math.cos(dir)];
+  const dist = a.dist != null ? a.dist : 1.1;
+  keys.push(K(ta + 0.4, { base: 'ready', pitch: 14 }, { dr: dr + Math.sin(dh) * 0.3, df: df + Math.cos(dh) * 0.3, dh }));
+  const seg = segNokler(st, keys);
+  const ev = ctx.step.ballEv[id];
+  const til = [pa[0] + fw[0] * dist, 0.11, pa[2] + fw[1] * dist];
+  ev.push(ballRull([pa[0], 0.11, pa[2]], til, ctx.t + ta, ctx.t + ta + 0.7));
+  return seg;
+}
+
+/* Sjonglering: touch med fot (rf/lf), lår (rt/lt) og hode (h). */
+const TOUCH = {
+  f: (s) => med({ base: 'stand', pitch: 6, sp: 10, hp: 34, lsa: 38, rsa: 38, lef: 40, ref: 40, lkf: 14, rkf: 14, lhf: 8, rhf: 8 }, s, { hf: 40, kf: 44, fl: 1, af: -6 }),
+  t: (s) => med({ base: 'stand', pitch: 2, sp: 6, hp: 40, lsa: 38, rsa: 38, lef: 40, ref: 40, lkf: 12, rkf: 12 }, s, { hf: 92, kf: 92, fl: 0, af: 20 }),
+  h: () => ({ base: 'stand', pitch: -2, sp: -12, hp: -44, lsa: 40, rsa: 40, lef: 45, ref: 45, lhf: 18, rhf: 18, lkf: 26, rkf: 26 }),
+  n: () => ({ base: 'stand', pitch: 4, sp: 8, hp: 28, lsa: 36, rsa: 36, lef: 40, ref: 40, lhf: 12, rhf: 12, lkf: 18, rkf: 18 })
+};
+function touchPunkt(pk, type) {
+  if (type[1] === 'f') return [pk[type[0] + 'Foot'][0], pk[type[0] + 'Foot'][1] + 0.13, pk[type[0] + 'Foot'][2]];
+  if (type[1] === 't') return [pk[type[0] + 'Thigh'][0], pk[type[0] + 'Thigh'][1] + 0.15, pk[type[0] + 'Thigh'][2]];
+  return [pk.headTop[0], pk.headTop[1] + 0.12, pk.headTop[2]];
+}
+
+function segSjonglering(st, a, ctx) {
+  const id = a.ball || 'b';
+  const seq = a.seq || ['rf', 'lf', 'rf', 'lf'];
+  const gap = (ty) => (ty === 'h' ? 0.82 : ty[1] === 't' ? 0.7 : 0.6);
+  const keys = [KP(0, st.pose || lesPose('stand'))];
+  const kontakter = [];
+  let t = 0.45;
+  keys.push(K(0.22, TOUCH.n()));
+  const counts = [];
+  seq.forEach((ty, i) => {
+    const pose = ty === 'h' ? TOUCH.h() : TOUCH[ty[1]](ty[0]);
+    keys.push(K(t, pose));
+    const pk = punktKart(st, lesPose(pose));
+    kontakter.push({ t, p: touchPunkt(pk, ty) });
+    counts.push(t);
+    const neste = seq[i + 1];
+    const g = neste ? gap(neste) : 0.6;
+    keys.push(K(t + Math.min(0.22, g * 0.4), TOUCH.n()));
+    if (neste && g > 0.5) keys.push(K(t + g - 0.18, TOUCH.n()));
+    t += g;
+  });
+  keys.push(K(t + 0.3, a.etter || 'stand'));
+  const seg = segNokler(st, keys);
+  seg.counts = a.count === false ? null : counts;
+  const ev = ctx.step.ballEv[id];
+  const bp = ballNaa(ctx, id);
+  const foran = lokalTilKart(st, 0.12, 0.42);
+  ev.push(ballRull(bp, [foran[0], 0.11, foran[1]], ctx.t, ctx.t + 0.2));
+  ev.push(ballFly([foran[0], 0.11, foran[1]], kontakter[0].p, ctx.t + 0.2, ctx.t + kontakter[0].t));
+  for (let i = 0; i < kontakter.length - 1; i++) ev.push(ballFly(kontakter[i].p, kontakter[i + 1].p, ctx.t + kontakter[i].t, ctx.t + kontakter[i + 1].t));
+  const sist = kontakter[kontakter.length - 1];
+  const ned = lokalTilKart(st, 0.1, 0.5);
+  ev.push(ballFly(sist.p, [ned[0], 0.11, ned[1]], ctx.t + sist.t, ctx.t + sist.t + 0.6));
+  return seg;
+}
+
+/* Fem vendinger med ball. type: inside, outside, cruyff, sole, stepover. */
+function segVendingBall(st, a, ctx) {
+  const id = a.ball || 'b';
+  const s = side(a.foot || 'R');
+  const o = motsatt(s);
+  const sg = s === 'l' ? -1 : 1;
+  const type = a.type || 'inside';
+  const venstre = type === 'inside' || type === 'cruyff';
+  const dir = (venstre ? -1 : 1) * sg;
+  const base = { base: 'ready', pitch: 10, sp: 14, hp: 28 };
+  let aksjon;
+  if (type === 'inside') aksjon = med(med(Object.assign({}, base), o, { hf: 30, kf: 40 }), s, { hf: 34, kf: 48, ht: -sg * 60, fl: 0, af: 0, ha: -6 });
+  else if (type === 'outside') aksjon = med(med(Object.assign({}, base), o, { hf: 30, kf: 40 }), s, { hf: 30, kf: 52, ht: sg * 45, fl: 0, af: 10, ha: 10 });
+  else if (type === 'cruyff') aksjon = med(med(Object.assign({}, base, { pitch: 6 }), o, { hf: 25, kf: 35 }), s, { hf: 8, kf: 45, ht: -sg * 65, ha: -18, fl: 0, af: 5 });
+  else if (type === 'sole') aksjon = med(med(Object.assign({}, base), o, { hf: 28, kf: 38 }), s, { hf: 38, kf: 40, fl: 0, af: -22 });
+  else aksjon = med(med(Object.assign({}, base, { roll: sg * 10 }), o, { hf: 28, kf: 40 }), s, { hf: 48, kf: 72, ha: 22, fl: 0, af: 10 });
+  const keys = [KP(0, st.pose || lesPose('ready')), K(0.12, base)];
+  if (type === 'cruyff') keys.push(K(0.32, med(Object.assign({}, base), s, { hf: -30, kf: 80, fl: 0, af: 30 })));
+  const tt = type === 'cruyff' ? 0.55 : 0.32;
+  keys.push(K(tt, aksjon));
+  keys.push(K(tt + 0.3, Object.assign({}, base, { pitch: 16 }), { dh: dir * Math.PI * 0.6 }));
+  keys.push(K(tt + 0.6, Object.assign({}, base, { pitch: 18 }), { dh: dir * Math.PI }));
+  const seg = segNokler(st, keys);
+  const ev = ctx.step.ballEv[id];
+  const bp = ballNaa(ctx, id);
+  const ved = lokalTilKart(st, sg * 0.12, 0.38);
+  const tilbake = lokalTilKart(st, sg * 0.1, -0.7);
+  ev.push(ballRull(bp, [ved[0], 0.11, ved[1]], ctx.t, ctx.t + tt));
+  ev.push(ballRull([ved[0], 0.11, ved[1]], [tilbake[0], 0.11, tilbake[1]], ctx.t + tt, ctx.t + tt + 0.6));
+  return seg;
+}
+
+/* Overslagsfinte mens du fører: steg over ballen og ta den med deg til den andre siden. */
+function segFinte(st, a, ctx) {
+  const id = a.ball || 'b';
+  const s = side(a.foot || 'R');
+  const sg = s === 'l' ? -1 : 1;
+  const ny = -sg * (a.angle || 45) * D2R;
+  const base = { base: 'ready', pitch: 10, sp: 14, hp: 28 };
+  const over = med(Object.assign({}, base, { roll: sg * 12, sr: sg * 6 }), s, { hf: 50, kf: 72, ha: 24, fl: 0, af: 10 });
+  const ned = med(Object.assign({}, base, { roll: sg * 16, pitch: 18 }), s, { hf: 40, kf: 60, ha: 18 });
+  const keys = [KP(0, st.pose || lesPose('ready')), K(0.3, over), K(0.5, ned), K(0.85, Object.assign({}, base, { pitch: 20, roll: -sg * 8 }), { dh: ny, dr: -sg * 0.25, df: 0.25 })];
+  const seg = segNokler(st, keys);
+  const ev = ctx.step.ballEv[id];
+  const bp = ballNaa(ctx, id);
+  const fram = lokalTilKart(st, -sg * 0.1, 0.5);
+  const ut = lokalTilKart(Object.assign({}, st, { h: st.h + ny }), 0, 1.6);
+  ev.push(ballRull(bp, [fram[0], 0.11, fram[1]], ctx.t, ctx.t + 0.5));
+  ev.push(ballRull([fram[0], 0.11, fram[1]], [ut[0] + (bp[0] - fram[0]) * 0, 0.11, ut[1]], ctx.t + 0.55, ctx.t + 1.0));
+  return seg;
+}
+
+/* Opphopp etter tilløp med heading. */
+HOPP.heading = {
+  load: (s) => med(med({ pitch: 14, sp: 6, lsf: -30, rsf: -30, lef: 40, ref: 40 }, s, { hf: 34, kf: 48 }), motsatt(s), { hf: 20, kf: 60, fl: 0, af: 20 }),
+  take: (s) => med(med({ pitch: 4, sp: -4, hp: -25, lsf: 120, rsf: 120, lsa: 30, rsa: 30, lef: 60, ref: 60 }, s, { hf: -8, kf: 5, af: 40, fl: 0 }), motsatt(s), { hf: 85, kf: 95, fl: 0, af: 10 }),
+  fly: (s) => med(med({ pitch: -6, sp: -14, hp: -32, lsf: 100, rsf: 100, lsa: 45, rsa: 45, lef: 80, ref: 80 }, s, { hf: 10, kf: 60, fl: 0, af: 20 }), motsatt(s), { hf: 50, kf: 80, fl: 0 }),
+  land: () => Object.assign(HOPP.both.land(), { sp: 24, hp: 12 })
+};
+
+function segHeading(st, a, ctx) {
+  const id = a.ball;
+  const fot = a.foot || 'L';
+  const lengde = a.runup || 2.4;
+  const mal = lokalTilKart(st, 0, lengde);
+  let apex = 0;
+  const seg = segRekke(st, [
+    (s) => segLop(s, { path: [mal], v: 3.6, v0: 0.5, v1: 2.6, style: 'run' }),
+    (s, c) => {
+      const h = segHopp(s, { style: 'heading', legs: fot, n: 1, step: [0, 0.5], h: 0.42, prep: false, tc: 0.2 });
+      apex = c.t - ctx.t + h.keys.find((k, i) => i === 2).t;
+      return h;
+    }
+  ], ctx);
+  if (id) {
+    const ev = ctx.step.ballEv[id];
+    const st2 = Object.assign({}, st, { x: mal[0], y: mal[1] });
+    const hode = lokalTilKart(st2, 0, 0.62);
+    const fra = lokalTilKart(st2, 0, 4.5);
+    const ut = lokalTilKart(st2, 0, 6.5);
+    const t0 = ctx.t + apex;
+    ev.push(ballFast([fra[0], 2.6, fra[1]], ctx.t, t0 - 0.55));
+    ev.push(ballFly([fra[0], 2.6, fra[1]], [hode[0], 2.25, hode[1]], t0 - 0.55, t0));
+    ev.push(ballFly([hode[0], 2.25, hode[1]], [ut[0], 0.11, ut[1]], t0, t0 + 0.75));
+  }
+  seg.counts = [seg.dur - 0.4];
+  return seg;
+}
+
+/* Veggpasninger: slå mot veggen, ta imot med første touch, bytt fot. */
+function segVegg(st, a, ctx) {
+  const id = a.ball || 'b';
+  const n = a.n || 4;
+  const bygg = [];
+  for (let i = 0; i < n; i++) {
+    const fot = i % 2 === 0 ? 'R' : 'L';
+    const tilbake = lokalTilKart(st, (i % 2 === 0 ? -1 : 1) * 0.16, 0.42);
+    bygg.push((s, c) => segPass(s, { ball: id, to: a.wall, foot: fot, v: a.v || 9, rebound: tilbake }, c));
+    bygg.push((s, c) => segMottak(s, { ball: id, foot: fot === 'R' ? 'L' : 'R', dir: st.h / D2R + (i % 2 === 0 ? -25 : 25), dist: 0.12 }, c));
+  }
+  const seg = segRekke(st, bygg, ctx);
+  seg.counts = null;
+  return seg;
+}
+
+/* Liten dytt: ballen trilles fram før tilløpet (langpasning). */
+function segDytt(st, a, ctx) {
+  const id = a.ball || 'b';
+  const bp = ballNaa(ctx, id);
+  const til = lokalTilKart(st, a.r || 0, a.f || 1.2);
+  const seg = segNokler(st, [KP(0, st.pose || lesPose('stand')), K(0.25, med({ base: 'stand', hp: 25 }, 'r', { hf: 30, kf: 25, ht: -50, fl: 0 })), K(0.6, 'stand')]);
+  ctx.step.ballEv[id].push(ballRull(bp, [til[0], 0.11, til[1]], ctx.t + 0.25, ctx.t + 1.1));
+  return seg;
+}
+
+/* Ballkast mot vegg fra balansebrettet: ballen følger hendene, treffer veggen og kommer tilbake. */
+function ballKastVegg(ctx, id, seg, a, st) {
+  const t0 = ctx.t;
+  const d = a.wall || 2.5;
+  const syklus = 2.4;
+  const hand = (kast) => { const p = lokalTilKart(st, 0, 0.32 + 0.25 * kast + 0.12); return [p[0], 1.27 + 0.15 * kast, p[1]]; };
+  const vegg = lokalTilKart(st, a.miss ? 0.35 : 0, d - 0.25);
+  const ev = ctx.step.ballEv[id];
+  const n = Math.ceil(seg.dur / syklus);
+  for (let i = 0; i < n; i++) {
+    const s0 = t0 + i * syklus;
+    ev.push({ t0: s0, t1: s0 + 0.35 * syklus, ev: (t) => { const c = (t - s0) / syklus; return hand(c < 0.35 ? EASE.io(c / 0.35) : 1); } });
+    ev.push(ballFly(hand(1), [vegg[0], 1.5, vegg[1]], s0 + 0.35 * syklus, s0 + 0.5 * syklus));
+    const tilbake = lokalTilKart(st, a.miss ? (i % 2 ? 0.25 : -0.25) : 0, 0.5);
+    ev.push(ballFly([vegg[0], 1.5, vegg[1]], [tilbake[0], 1.3, tilbake[1]], s0 + 0.5 * syklus, s0 + 0.75 * syklus));
+    ev.push({ t0: s0 + 0.75 * syklus, t1: s0 + syklus, ev: (t) => { const c = (t - s0 - 0.75 * syklus) / (0.25 * syklus); const h0 = hand(0); return [lerp(tilbake[0], h0[0], c), lerp(1.3, h0[1], c), lerp(tilbake[1], h0[2], c)]; } });
+  }
+}
+
+const BALLKOMMANDO = {
+  pass: segPass,
+  receive: segMottak,
+  juggle: segSjonglering,
+  turnball: segVendingBall,
+  stepover: segFinte,
+  header: segHeading,
+  wallpass: segVegg,
+  nudge: segDytt
+};
+
+/* ---------- Kompilering av en demo ---------- */
+
+const FARGE = {
+  rod: '#E53935', gul: '#FDD835', bla: '#1E63C4', gronn: '#2E9E44', lilla: '#C2389A', oransje: '#FB8C00',
+  hvit: '#F4F4F4', svart: '#222222', figur: '#2F7FE8', makker: '#1C5BB8', ball: '#F7F7F2', vegg: '#B9B4AA',
+  brett: '#8D6E4E', benk: '#5E6B78', matte: '#353B44', mal: '#F2F2F2'
+};
+const FARGE_NAVN = { rod: 'Rød', gul: 'Gul', bla: 'Blå', gronn: 'Grønn', lilla: 'Lilla', oransje: 'Oransje', hvit: 'Hvit', svart: 'Svart' };
+function rgb(c) {
+  const h = (FARGE[c] || c || '#888888').replace('#', '');
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+}
+function css(c) { return FARGE[c] || c || '#888888'; }
+
+/* Gjør en stilling med mål for hender og føtter om til vinkler (for blanding). */
+function losOpp(p) {
+  if (!TGT.some((n) => p[n])) return p;
+  const ph = p.ph != null ? p.ph : STAND_PH;
+  const r = byggFigur({ x: 0, z: 0, yaw: 0, floor: 0 }, Object.assign(kopierPose(p), { ph, lift: 0 }), null);
+  const q = kopierPose(p);
+  for (const n of TGT) {
+    if (!q[n]) continue;
+    for (const k of LEM_VINKLER[n]) if (r.ang[k] != null) q[k] = r.ang[k];
+    delete q[n];
+  }
+  q.ph = ph;
+  return q;
+}
+function blandFull(a, b, u) {
+  const ar = losOpp(a), br = losOpp(b);
+  const p = blandPose(ar, br, u);
+  if (ar.ph != null || br.ph != null) {
+    const pa = ar.ph != null ? ar.ph : bekkenHoyde(ar);
+    const pb = br.ph != null ? br.ph : bekkenHoyde(br);
+    p.ph = lerp(pa, pb, u);
+  } else {
+    delete p.ph;
+  }
+  return p;
+}
+
+/* Ballhendelser: hver ball har en liste med { t0, t1, ev(t) -> [x, høyde, y] }. */
+function ballRull(p0, p1, t0, t1) {
+  return { t0, t1, ev: (t) => { const u = EASE.out(clamp((t - t0) / (t1 - t0), 0, 1)); return [lerp(p0[0], p1[0], u), 0.11, lerp(p0[2], p1[2], u)]; } };
+}
+function ballFly(p0, p1, t0, t1) {
+  const T0 = Math.max(t1 - t0, 0.05), g = 9.81;
+  const vy = (p1[1] - p0[1] + (g * T0 * T0) / 2) / T0;
+  return { t0, t1, ev: (t) => { const s = clamp(t - t0, 0, T0), u = s / T0; return [lerp(p0[0], p1[0], u), Math.max(0.11, p0[1] + vy * s - (g * s * s) / 2), lerp(p0[2], p1[2], u)]; } };
+}
+function ballFast(p, t0, t1) { return { t0, t1, ev: () => p.slice() }; }
+
+function kompiler(spec) {
+  const aktorer = {};
+  for (const a of spec.actors || [{ id: 'A' }]) {
+    const pose = lesPose(a.pose || 'stand');
+    aktorer[a.id] = {
+      id: a.id, farge: a.color || (Object.keys(aktorer).length ? 'makker' : 'figur'), navn: a.label || '',
+      st: { x: a.p ? a.p[0] : 0, y: a.p ? a.p[1] : 0, h: (a.h || 0) * D2R, pose, phase: 0, floor: a.floor || 0 }
+    };
+  }
+  const baller = {};
+  for (const b of spec.balls || []) baller[b.id] = { id: b.id, pos: [b.p[0], 0.11, b.p[1]] };
+  const steg = [];
+  for (const sd of spec.steps || []) {
+    const skjult = [];
+    if (sd.at) {
+      for (const id in sd.at) {
+        const a = aktorer[id], v = sd.at[id];
+        if (v.hide) { skjult.push(id); continue; }
+        a.st = Object.assign({}, a.st, { x: v.p[0], y: v.p[1], h: (v.h != null ? v.h : a.st.h / D2R) * D2R, phase: 0 });
+        if (v.pose) a.st.pose = lesPose(v.pose);
+      }
+    }
+    if (sd.balls) for (const id in sd.balls) if (baller[id]) baller[id].pos = [sd.balls[id][0], 0.11, sd.balls[id][1]];
+    const step = {
+      text: sd.text || '', say: sd.say === false ? '' : sd.say || sd.text || '', cam: sd.cam || null, loop: !!sd.loop,
+      min: sd.min || 0, tracks: {}, start: {}, ballStart: {}, ballEv: {}, events: [], dur: 0, merke: sd.tag || null, skjult
+    };
+    for (const id in aktorer) step.start[id] = Object.assign({}, aktorer[id].st);
+    for (const id in baller) { step.ballStart[id] = baller[id].pos.slice(); step.ballEv[id] = []; }
+    const ctx = { step, baller, aktorer };
+    const rekke = sd.do || {};
+    /* Den som tar imot, må vite når ballen kommer: pasningene til de andre regnes ut først */
+    const tarImot = (id) => (rekke[id] || []).some((c) => c && c.receive);
+    const ider = Object.keys(rekke).sort((a, b) => (tarImot(a) ? 1 : 0) - (tarImot(b) ? 1 : 0));
+    for (const id of ider) {
+      const akt = aktorer[id];
+      if (!akt) continue;
+      let st = Object.assign({}, akt.st);
+      let t = 0;
+      const segs = [];
+      let forrige = st.pose;
+      for (const c of rekke[id]) {
+        ctx.t = t;
+        ctx.id = id;
+        const seg = kommando(st, c, ctx);
+        if (!seg) continue;
+        seg.t0 = t;
+        seg.blendFrom = forrige;
+        if (seg.counts) seg.counts.forEach((tc, i) => step.events.push({ type: 'count', t: t + tc, n: i + 1, of: seg.counts.length, a: id }));
+        if (seg.holds) seg.holds.forEach(([a0, a1]) => step.events.push({ type: 'hold', t: t + a0, t1: t + a1, a: id }));
+        if (seg.calls) seg.calls.forEach((c2) => step.events.push(Object.assign({ type: 'call', a: id }, c2, { t: t + c2.t })));
+        segs.push(seg);
+        t += seg.dur;
+        st = Object.assign({}, st, seg.end);
+        forrige = seg.end.pose;
+      }
+      step.tracks[id] = segs;
+      akt.st = st;
+      step.dur = Math.max(step.dur, t);
+    }
+    if (sd.events) for (const e of sd.events) step.events.push(Object.assign({}, e));
+    step.dur = Math.max(step.dur, step.min, 0.5);
+    for (const id in baller) {
+      const ev = step.ballEv[id];
+      if (ev.length) {
+        const l = ev[ev.length - 1];
+        baller[id].pos = l.ev(l.t1);
+      }
+    }
+    step.events.sort((a, b) => a.t - b.t);
+    steg.push(step);
+  }
+  return { spec, aktorer, baller, steg };
+}
+
+/* Ballen ved tid t i et steg. */
+function ballVed(step, id, t) {
+  const ev = step.ballEv[id] || [];
+  let p = step.ballStart[id];
+  for (const e of ev) {
+    if (t < e.t0) break;
+    p = e.ev(Math.min(t, e.t1));
+  }
+  return p;
+}
+
+/* Figuren ved tid t i et steg: segment, blanding fra forrige og pust når den står stille. */
+function aktorVed(step, akt, t) {
+  const segs = step.tracks[akt.id];
+  const st = step.start[akt.id];
+  if (!segs || !segs.length) {
+    const p = kopierPose(st.pose);
+    const b = Math.sin(t * 2.2) * 0.012;
+    p.sp += b;
+    return { x: st.x, y: st.y, h: st.h, pose: p, floor: st.floor || 0 };
+  }
+  let seg = segs[segs.length - 1];
+  for (const s of segs) { if (t < s.t0 + s.dur) { seg = s; break; } }
+  const local = clamp(t - seg.t0, 0, seg.dur);
+  const fr = seg.ev(local);
+  if (seg.blendFrom && seg.blend > 0 && local < seg.blend) {
+    fr.pose = blandFull(seg.blendFrom, fr.pose, EASE.io(local / seg.blend));
+  }
+  if (t > seg.t0 + seg.dur && !seg.brett) {
+    const b = Math.sin(t * 2.2) * 0.01;
+    fr.pose = kopierPose(fr.pose);
+    fr.pose.sp += b;
+  }
+  fr.seg = seg;
+  return fr;
+}
+
+/* Hjelper for kommandoer som trenger figurens punkter (hender, føtter, hode) på et tidspunkt. */
+function punktVed(fr) {
+  return byggFigur({ x: fr.x, z: -fr.y, yaw: Math.PI - fr.h, floor: fr.floor || 0 }, fr.pose, null).pkt;
+}
+const tilKart = (p) => [p[0], p[1], -p[2]];
+
+function kommando(st, c, ctx) {
+  if (c.wait != null) return segVent(st, c.wait, c.pose ? lesPose(c.pose) : st.pose);
+  if (c.to) {
+    const s2 = Object.assign({}, st, { x: c.to[0], y: c.to[1], h: c.h != null ? c.h * D2R : st.h });
+    return { dur: 0, ev: () => frameFra(s2, st.pose), end: s2, blend: 0 };
+  }
+  if (c.pose) return segNokler(st, [KP(0, st.pose), K(c.dur || 0.6, c.pose, { dh: c.turn ? c.turn * D2R : 0 })]);
+  if (c.keys) {
+    const keys = c.keys.map((k) => K(k[0], k[1], k[2] ? Object.assign({}, k[2], { dh: (k[2].dh || 0) * D2R }) : null));
+    if (keys[0].t > 0) keys.unshift(KP(0, st.pose));
+    const ks = c.loop ? gjenta(keys, c.loop, c.pause) : keys;
+    return segNokler(st, ks, c.arcs || null);
+  }
+  if (c.run) {
+    const seg = segLop(st, c.run);
+    if (c.run.ball) ballFolg(ctx, c.run.ball, seg, c.run);
+    if (c.run.draw) (ctx.step.tegn = ctx.step.tegn || []).push({ sti: seg.sti, farge: c.run.draw === true ? 'hvit' : c.run.draw, pil: true });
+    return seg;
+  }
+  if (c.turn) return segVend(st, c.turn);
+  if (c.face != null) return segSnu(st, { to: c.face, dur: c.dur, pose: c.pose });
+  if (c.feet) return segFot(st, c.feet);
+  if (c.jumps) return segHopp(st, c.jumps);
+  if (c.ex) {
+    const f = { pushup: segArmheving, situp: segSitups, superman: segSuperman, lunge: segUtfall, nordic: segNordic, holder: segHolder, pistol: segEttbein, killer: segKiller }[c.ex];
+    return f ? f(st, c) : segVent(st, 1);
+  }
+  if (c.board) {
+    const seg = segBrett(st, c.board);
+    if (c.board.mode === 'throw' && c.board.ball) ballKastVegg(ctx, c.board.ball, seg, c.board, st);
+    return seg;
+  }
+  if (c.call) {
+    const seg = segVent(st, c.dur || 0.01, st.pose);
+    seg.calls = [{ t: 0, text: c.call, dur: c.show || 1.6, color: c.color }];
+    return seg;
+  }
+  if (c.look) return segSe(st, c.look);
+  if (typeof BALLKOMMANDO !== 'undefined') {
+    for (const k in BALLKOMMANDO) if (c[k]) return BALLKOMMANDO[k](st, c[k], ctx);
+  }
+  return segVent(st, 0.5);
+}
+
+/* Blikk: hodet og overkroppen snur seg for å se seg rundt. look: { dirs: [-70, 60], each: 0.35 } */
+function segSe(st, a) {
+  const dirs = a.dirs || [-70, 70];
+  const each = a.each || 0.38;
+  const base = st.pose ? st.pose : lesPose('ready');
+  const keys = [KP(0, base)];
+  let t = 0;
+  for (const d of dirs) {
+    t += each;
+    const p = kopierPose(base);
+    p.hy = d * D2R; p.sy = d * 0.35 * D2R;
+    keys.push(KP(t, p));
+    t += each * 0.5;
+    keys.push(KP(t, p));
+  }
+  t += each;
+  keys.push(KP(t, base));
+  return segNokler(st, keys);
+}
+
+/* Ballen følger føttene når figuren fører ball. */
+function ballFolg(ctx, id, seg, opt) {
+  const t0 = ctx.t;
+  const td = opt.touch || 1.3;
+  const sideOff = opt.foot === 'L' ? -0.08 : 0.08;
+  ctx.step.ballEv[id].push({
+    t0, t1: t0 + seg.dur,
+    ev: (t) => {
+      const q = seg.at(clamp(t - t0, 0, seg.dur));
+      const fr = (q.s / td) % 1;
+      const off = q.s < 0.05 ? 0.45 : 0.34 + 0.55 * Math.sin(Math.PI * Math.pow(fr, 0.6));
+      const fw = [Math.sin(q.h), Math.cos(q.h)], rt = [Math.cos(q.h), -Math.sin(q.h)];
+      return [q.x + fw[0] * off + rt[0] * sideOff, 0.11, q.y + fw[1] * off + rt[1] * sideOff];
+    }
+  });
+}
+
+/* ---------- Tegning av bakken (kjegler, linjer, avstander) ---------- */
+
+function lagBakke(spec, komp) {
+  const marks = (spec.marks || []).slice();
+  const pts = [];
+  const add = (x, y) => pts.push([x, y]);
+  for (const c of spec.cones || []) add(c.p[0], c.p[1]);
+  for (const m of marks) {
+    if (m.pts) m.pts.forEach((p) => add(p[0], p[1]));
+    if (m.a) { add(m.a[0], m.a[1]); add(m.b[0], m.b[1]); }
+    if (m.p) add(m.p[0], m.p[1]);
+  }
+  for (const o of spec.objects || []) if (o.p) add(o.p[0], o.p[1]);
+  for (const s of komp.steg) for (const t of s.tegn || []) for (const q of t.sti) add(q.x, q.y);
+  for (const id in komp.aktorer) { const st = komp.steg[0] ? komp.steg[0].start[id] : komp.aktorer[id].st; add(st.x, st.y); }
+  if (!pts.length) add(0, 0);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  x0 -= 3; x1 += 3; y0 -= 3; y1 += 3;
+  let w = x1 - x0, h = y1 - y0;
+  const W = 2048;
+  let H = 2048;
+  while (H > 256 && W / (H / 2) <= w / h + 1e-9) H /= 2;
+  if (W / H > w / h) { const nw = (h * W) / H; x0 -= (nw - w) / 2; x1 += (nw - w) / 2; w = nw; }
+  else { const nh = (w * H) / W; y0 -= (nh - h) / 2; y1 += (nh - h) / 2; h = nh; }
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const sk = W / w;
+  g.setTransform(sk, 0, 0, sk, -x0 * sk, y1 * sk);
+  g.scale(1, -1);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const strek = (pts2, farge, bredde, dash, alpha) => {
+    g.save();
+    g.globalAlpha = alpha == null ? 0.9 : alpha;
+    g.strokeStyle = css(farge || 'hvit');
+    g.lineWidth = bredde || 0.07;
+    g.setLineDash(dash ? [dash[0], dash[1]] : []);
+    g.beginPath();
+    pts2.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+    g.stroke();
+    g.restore();
+  };
+  const pil = (p, ang, farge, st) => {
+    g.save();
+    g.translate(p[0], p[1]);
+    g.rotate(-ang);
+    g.fillStyle = css(farge || 'hvit');
+    g.globalAlpha = 0.92;
+    const s = st || 0.35;
+    g.beginPath(); g.moveTo(0, s); g.lineTo(-s * 0.6, -s * 0.4); g.lineTo(s * 0.6, -s * 0.4); g.closePath(); g.fill();
+    g.restore();
+  };
+  const labels = [];
+  for (const m of marks) {
+    if (m.type === 'line' || m.type === 'path') {
+      strek(m.pts, m.color, m.w || 0.07, m.dash ? [0.45, 0.32] : null, m.alpha);
+      if (m.arrow) {
+        const n = m.pts.length;
+        const a = m.pts[n - 2], b = m.pts[n - 1];
+        pil(b, Math.atan2(b[0] - a[0], b[1] - a[1]), m.color);
+      }
+    } else if (m.type === 'zone') {
+      g.save(); g.globalAlpha = m.alpha || 0.22; g.fillStyle = css(m.color || 'hvit');
+      g.beginPath(); m.pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); g.restore();
+      if (m.edge !== false) strek(m.pts.concat([m.pts[0]]), m.color || 'hvit', 0.05, [0.3, 0.2], 0.8);
+    } else if (m.type === 'circle') {
+      g.save(); g.globalAlpha = 0.85; g.strokeStyle = css(m.color || 'hvit'); g.lineWidth = 0.06;
+      if (m.dash) g.setLineDash([0.3, 0.2]);
+      g.beginPath(); g.arc(m.p[0], m.p[1], m.r || 1, 0, TAU); g.stroke(); g.restore();
+    } else if (m.type === 'dim') {
+      const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L, off = m.off != null ? m.off : 1;
+      const A = [m.a[0] + nx * off, m.a[1] + ny * off], Bp = [m.b[0] + nx * off, m.b[1] + ny * off];
+      strek([A, Bp], 'hvit', 0.04, null, 0.95);
+      strek([[A[0] - nx * 0.25, A[1] - ny * 0.25], [A[0] + nx * 0.25, A[1] + ny * 0.25]], 'hvit', 0.04, null, 0.95);
+      strek([[Bp[0] - nx * 0.25, Bp[1] - ny * 0.25], [Bp[0] + nx * 0.25, Bp[1] + ny * 0.25]], 'hvit', 0.04, null, 0.95);
+      if (Math.abs(off) > 0.3) {
+        strek([m.a, A], 'hvit', 0.025, [0.12, 0.1], 0.6);
+        strek([m.b, Bp], 'hvit', 0.025, [0.12, 0.1], 0.6);
+      }
+      labels.push({ p: [(A[0] + Bp[0]) / 2, 0.05, (A[1] + Bp[1]) / 2], text: m.label, kind: 'dim' });
+    } else if (m.type === 'text') {
+      labels.push({ p: [m.p[0], m.h || 0.05, m.p[1]], text: m.text, kind: m.kind || 'text', color: m.color });
+    } else if (m.type === 'startline') {
+      strek(m.pts, 'hvit', 0.08, null, 0.95);
+    }
+  }
+  for (const o of spec.objects || []) {
+    if (o.type !== 'ladder') continue;
+    const n = o.n || 10, ru = o.w || 0.45, len = n * ru, bw = o.width || 0.5;
+    g.save();
+    g.translate(o.p[0], o.p[1]);
+    g.rotate(-(o.h || 0) * D2R);
+    g.fillStyle = '#1A1A1A';
+    g.fillRect(-bw / 2 - 0.02, 0, 0.04, len);
+    g.fillRect(bw / 2 - 0.02, 0, 0.04, len);
+    g.fillStyle = '#FFD21F';
+    for (let i = 0; i <= n; i++) g.fillRect(-bw / 2, i * ru - 0.015, bw, 0.03);
+    g.restore();
+  }
+  const ruteFarge = ['hvit', '#FFE58A', '#BFE3FF'];
+  komp.steg.forEach((s) => (s.tegn || []).forEach((t) => {
+    const p = t.sti.map((q) => [q.x, q.y]);
+    const farge = ruteFarge.includes(t.farge) || FARGE[t.farge] ? t.farge : 'hvit';
+    strek(p, farge, 0.07, [0.45, 0.3], 0.85);
+    let acc = 0;
+    for (let i = 1; i < t.sti.length; i++) {
+      acc += t.sti[i].s - t.sti[i - 1].s;
+      if (acc > 3.2 && i < t.sti.length - 4) {
+        acc = 0;
+        pil([t.sti[i].x, t.sti[i].y], t.sti[i].h, farge, 0.28);
+      }
+    }
+    const l = t.sti[t.sti.length - 1];
+    if (t.sti.length > 3) pil([l.x, l.y], l.h, farge, 0.3);
+  }));
+  return { canvas: cv, x0, x1, y0, y1, labels };
+}
+
+/* ---------- Former for utstyr ---------- */
+
+function utstyrFormer(G) {
+  const u = {};
+  u.cone = G.mesh(lathe([[0, 0], [0.0, 0.13], [0.018, 0.13], [0.024, 0.1], [0.27, 0.022], [0.285, 0.012], [0.29, 0]], 18));
+  u.ball = G.mesh(ellipsoid(0.11, 0.11, 0.11, 18));
+  u.box = G.mesh(box(1, 1, 1, 0.5));
+  u.disc = G.mesh(lathe([[0, 0], [0, 0.23], [0.03, 0.23], [0.03, 0]], 28));
+  u.dome = G.mesh(ellipsoid(0.07, 0.065, 0.07, 14, 0));
+  u.post = G.mesh(lathe([[0, 0.05], [1, 0.05]], 10));
+  u.ground = G.mesh({ P: [-200, 0, -200, 200, 0, -200, 200, 0, 200, -200, 0, 200], N: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], I: [0, 1, 2, 0, 2, 3] });
+  return u;
+}
+
+/* Utstyr i scenen som tegnes hver ramme: [mesh, matrise, farge, skygge]. */
+function utstyrDeler(spec, u, brett, idx) {
+  const ut = [];
+  const W = (x, y) => [x, -y];
+  for (const c of spec.cones || []) {
+    const [x, z] = W(c.p[0], c.p[1]);
+    const s = c.size || 1;
+    ut.push([u.cone, mul(T(x, 0, z), S(s, s, s)), c.c || 'oransje', true]);
+  }
+  for (const o of spec.objects || []) {
+    if (o.onlyStep != null && o.onlyStep !== idx && !(Array.isArray(o.onlyStep) && o.onlyStep.includes(idx))) continue;
+    if (Array.isArray(o.onlyStep) && !o.onlyStep.includes(idx)) continue;
+    const [x, z] = W(o.p[0], o.p[1]);
+    const R = mul(T(x, 0, z), RY(Math.PI - (o.h || 0) * D2R));
+    if (o.type === 'wall') ut.push([u.box, mul(R, S(o.w || 3, o.hh || 2.2, o.d || 0.25)), 'vegg', true]);
+    else if (o.type === 'sofa') {
+      const w = o.w || 1.8, d = o.d || 0.85, c = o.color || 'benk';
+      ut.push([u.box, mul(mul(R, T(0, 0.11, 0)), S(w, 0.31, d)), c, true]);
+      ut.push([u.box, mul(mul(R, T(0, 0.42, -d / 2 + 0.09)), S(w, 0.4, 0.18)), c, true]);
+      for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) ut.push([u.box, mul(mul(R, T(a * (w / 2 - 0.06), 0, b * (d / 2 - 0.06))), S(0.06, 0.11, 0.06)), '#3A434C', true]);
+    } else if (o.type === 'target') {
+      ut.push([u.box, mul(mul(R, T(0, o.y || 0.1, 0)), S(o.w || 0.8, o.hh || 0.45, 0.02)), o.color || 'oransje', false]);
+    } else if (o.type === 'box' || o.type === 'bench' || o.type === 'chair' || o.type === 'mat' || o.type === 'pad') {
+      const dim = { bench: [1.2, 0.45, 0.35], chair: [0.45, 0.46, 0.45], mat: [0.65, 0.02, 1.9], pad: [0.5, 0.05, 0.35], box: [0.5, 0.5, 0.5] }[o.type];
+      const d = [o.w || dim[0], o.hh || dim[1], o.d || dim[2]];
+      ut.push([u.box, mul(mul(R, T(0, 0, o.dz || 0)), S(d[0], d[1], d[2])), o.color || (o.type === 'mat' ? 'matte' : o.type === 'pad' ? '#6D7F91' : 'benk'), true]);
+      if (o.type === 'chair') ut.push([u.box, mul(mul(R, T(0, 0.46, -0.21)), S(0.45, 0.45, 0.04)), 'benk', true]);
+    } else if (o.type === 'goal' || o.type === 'minigoal') {
+      const w = o.w || (o.type === 'goal' ? 7.32 : 1.5), hh = o.hh || (o.type === 'goal' ? 2.44 : 0.8), r = o.type === 'goal' ? 0.06 : 0.035;
+      const f = o.color || 'mal';
+      ut.push([u.box, mul(mul(R, T(-w / 2, 0, 0)), S(r * 2, hh, r * 2)), f, true]);
+      ut.push([u.box, mul(mul(R, T(w / 2, 0, 0)), S(r * 2, hh, r * 2)), f, true]);
+      ut.push([u.box, mul(mul(R, T(0, hh - r, 0)), S(w + r * 2, r * 2, r * 2)), f, true]);
+      const dyp = o.type === 'goal' ? 1.6 : 0.6;
+      ut.push([u.box, mul(mul(R, T(-w / 2, 0, -dyp / 2)), S(r, r, dyp)), f, false]);
+      ut.push([u.box, mul(mul(R, T(w / 2, 0, -dyp / 2)), S(r, r, dyp)), f, false]);
+      ut.push([u.box, mul(mul(R, T(0, 0.001, -dyp)), S(w, r, r)), f, false]);
+    } else if (o.type === 'board') {
+      const [bx, bz] = brett ? brett : [0, 0];
+      const M0 = mulN(T(x, 0, z), RY(Math.PI - (o.h || 0) * D2R), RX(bx * D2R), RZ(-bz * D2R));
+      ut.push([u.dome, mul(M0, T(0, 0.04, 0)), '#5D4037', true]);
+      ut.push([u.disc, mul(M0, T(0, 0.065, 0)), 'brett', true]);
+    }
+  }
+  return ut;
+}
+
+export {
+  D2R, TAU, clamp, lerp, EASE, M4, mul, mulN, T, S, RX, RY, RZ, tp, td, tdi, norm3, cross, dot,
+  lathe, ellipsoid, limb, box, bake, merge, qMul, qMat, demp,
+  B, STAND_PH, POSE_DEG, lesPose, kopierPose, blandPose, blandFull, byggFigur, figurFormer,
+  segNokler, segRekke, K, KP, med, side, motsatt, lokalTilKart, kartTilLokal, punktKart,
+  ballNaa, ballVed, ballFly, ballRull, ballFast, aktorVed, kompiler, vinkelDiff, lagSti, segLop, ik2,
+  BALLKOMMANDO, FARGE, FARGE_NAVN, rgb, css, lagBakke, utstyrFormer, utstyrDeler
+};
