@@ -1,62 +1,39 @@
-// Utviklingsskjemaet (forenklet FPN, Plan_3.0.md del 4) som demo-innhold.
-// shortcut: navnene er skrevet for demoen, ikke hentet fra FPN-skjemaet. Den ekte lista er felles
-// startinnhold fra databoten (v3.punkter) og leses fra databasen i kilden «supabase».
-// `sider: true` = høyre og venstre som to verdier.
-export const NIVAER = [
-  'Mangelfullt',
-  'Noe mangelfullt',
-  'Referansenivå. Du skiller deg ut i din aldersgruppe.',
-  'Sterk ferdighet. Langt fremme nasjonalt.',
-  'Toppnivå'
-];
+// Utviklingsskjemaet: bare koder og nøytrale plassholdere. Skjemaets tekster (nivåskala, områder, punkter,
+// hjelpespørsmål) ligger i databasen (v3.nivaskala, v3.omrader, v3.punkter) og står IKKE i repoet.
+// Dette er reserven når databasen ikke svarer. Demoen har egne oppdiktede tekster (demo-punkter.js).
+// `sider: true` = høyre og venstre som to verdier. kilde: 'spiller' (rutinesjekken) eller 'belastning' (øktloggen).
+export const NIVAER = [1, 2, 3, 4, 5].map((n) => 'Nivå ' + n);
 
-const p = (kode, navn, sporsmal = '', sider = false) => ({ kode, navn, sporsmal, sider });
+export const KORTNAVN = { A: 'Mentalt', B: 'Spill­forståelse', C: 'Teknikk', D: 'Fysisk', E: 'Rutiner' };
 
-export const OMRADER = [
-  { kode: 'A', navn: 'Mentale egenskaper og rutiner', kort: 'Mentalt', punkter: [
-    p('A1', 'Treningsvilje og innstilling på trening', 'Møter du opp klar til å jobbe, også når økta er tung?'),
-    p('A2', 'Konsentrasjon', 'Holder du fokus gjennom hele økta og kampen?'),
-    p('A3', 'Selvtillit', 'Tør du å ta ansvar og be om ballen?'),
-    p('A4', 'Takle press', 'Tar du gode valg når det står mye på spill?'),
-    p('A5', 'Takle motgang', 'Hvor fort er du tilbake etter en feil eller et tap?'),
-    p('A6', 'Målbevissthet', 'Vet du hva du jobber med, og hvorfor?'),
-    p('A7', 'Selvdisiplin', 'Gjør du egentreningen du har bestemt deg for?'),
-    p('A8', 'Lederskap', 'Hjelper du lagkameratene med å bli bedre?'),
-    p('A9', 'Kommunikasjon på banen', 'Snakker du med de rundt deg i spillet?'),
-    p('A11', 'Ta imot tilbakemeldinger', 'Bruker du det treneren sier, på neste økt?'),
-    p('A12', 'Lagfølelse', 'Setter du laget foran deg selv?'),
-    p('A13', 'Spilleglede', 'Har du det gøy når du trener?'),
-    p('A15', 'Kampforberedelse', 'Har du en fast rutine før kamp?'),
-    p('A16', 'Egenrefleksjon', 'Tenker du gjennom hva som gikk bra og hva du kan gjøre bedre?'),
-    p('A17', 'Balanse skole og fotball', 'Får du til både skole, fotball og hvile?')
-  ] },
-  { kode: 'B', navn: 'Spillforståelse', kort: 'Spill\u00ADforståelse', punkter: [
-    p('B1', 'Posisjonering i angrep'), p('B2', 'Posisjonering i forsvar'), p('B3', 'Spillbarhet'),
-    p('B4', 'Orientering før mottak', 'Ser du deg rundt før ballen kommer, så du vet hva du skal gjøre med den?'),
-    p('B5', 'Valg med ball'), p('B6', 'Bevegelse uten ball'), p('B7', 'Omstilling til angrep'),
-    p('B8', 'Omstilling til forsvar'), p('B9', 'Press på ballfører'), p('B10', 'Sikring og dekking'),
-    p('B11', 'Rom og avstander'), p('B12', 'Spill i lengden'), p('B13', 'Avslutningsvalg'),
-    p('B14', 'Faste situasjoner'), p('B15', 'Lese motstanderen')
-  ] },
-  { kode: 'C', navn: 'Tekniske ferdigheter', kort: 'Teknikk', punkter: [
-    p('C1', 'Ballkontroll i fart'), p('C2', 'Mottak', '', true), p('C4', 'Kortpasning', '', true),
-    p('C6', 'Langpasning', '', true), p('C8', 'Innlegg', '', true), p('C10', 'Skuddpresisjon', '', true),
-    p('C12', 'Skuddkraft', '', true), p('C14', 'Volley', '', true), p('C16', 'Heading'),
-    p('C17', 'Dribling'), p('C18', 'Skjerming'), p('C19', 'Takling'), p('C20', 'Vendinger')
-  ] },
-  { kode: 'D', navn: 'Fysiske egenskaper', kort: 'Fysisk', punkter: [
-    p('D1', 'Akselerasjon'), p('D2', 'Toppfart'), p('D3', 'Retningsforandring'), p('D4', 'Utholdenhet'),
-    p('D5', 'Styrke'), p('D6', 'Spenst'), p('D7', 'Bevegelighet'), p('D8', 'Koordinasjon'),
-    p('D9', 'Reaksjonsevne')
-  ] }
-];
+export const KODER = {
+  A: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A11', 'A12', 'A13', 'A15', 'A16', 'A17'],
+  B: Array.from({ length: 15 }, (_, i) => 'B' + (i + 1)),
+  C: ['C1', 'C2', 'C4', 'C6', 'C8', 'C10', 'C12', 'C14', 'C16', 'C17', 'C18', 'C19', 'C20'],
+  D: Array.from({ length: 9 }, (_, i) => 'D' + (i + 1)),
+  E: Array.from({ length: 7 }, (_, i) => 'E' + (i + 1)),
+  F: Array.from({ length: 6 }, (_, i) => 'F' + (i + 1))
+};
+export const MED_SIDER = new Set(['C2', 'C4', 'C6', 'C8', 'C10', 'C12', 'C14']);
+export const FRA_BELASTNING = new Set(['E1']);
 
-// E er rutiner, ikke tall: en ukentlig sjekk («hvor ofte klarte du det»).
-export const RUTINER = [
-  { kode: 'E2', navn: 'Søvn' }, { kode: 'E3', navn: 'Mat' }, { kode: 'E4', navn: 'Væske' },
-  { kode: 'E5', navn: 'Oppvarming' }, { kode: 'E6', navn: 'Skadeforebygging' }
-];
+/** Bygger områdene A–D, rutinene (E, bare de spilleren fyller ut) og F fra en navnefunksjon. */
+export function byggSkjema(navnFor, omradeNavn) {
+  const punkt = (kode) => ({ kode, navn: navnFor(kode), sporsmal: '', sider: MED_SIDER.has(kode), kilde: FRA_BELASTNING.has(kode) ? 'belastning' : 'spiller', lenker: [] });
+  return {
+    omrader: ['A', 'B', 'C', 'D'].map((k) => ({ kode: k, navn: omradeNavn(k), kort: KORTNAVN[k], punkter: KODER[k].map(punkt) })),
+    rutiner: KODER.E.map(punkt).filter((p) => p.kilde === 'spiller'),
+    fritt: KODER.F.map(punkt)
+  };
+}
 
-export const KORTNAVN = { A: 'Mentalt', B: 'Spill\u00ADforståelse', C: 'Teknikk', D: 'Fysisk', E: 'Rutiner' };
+const RESERVE = byggSkjema((kode) => 'Punkt ' + kode, (k) => 'Område ' + k);
+export const OMRADER = RESERVE.omrader;
+export const RUTINER = RESERVE.rutiner;
+export const FRITT = RESERVE.fritt;
 
 export const allePunkter = (omrader) => omrader.flatMap((o) => o.punkter);
+
+// Lagets sider (public.pages, slug) og hvor de ligger i 3.0. Brukes for koblinger av typen «spillmodell».
+const SIDE_RUTE = { spillmodell: 'trening/spillmodell', utviklingsplan: 'trening/plan', treningsbank: 'trening/bank' };
+export const sideLenke = (slug) => '#/' + (SIDE_RUTE[slug] || 'trening');

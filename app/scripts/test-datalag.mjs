@@ -32,7 +32,7 @@ function falskKlient(svar) {
     logg,
     schema: (s) => ({ from: (t) => bygg(s, t), rpc: (navn, args) => rpc(s, navn, args) }),
     from: (t) => bygg('(standard)', t),
-    auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: null } }), signOut: async () => {} },
+    auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: null } }), signOut: async () => {}, updateUser: async () => ({ error: null }) },
     functions: { invoke: async () => ({ data: null, error: new Error('ikke i test') }) }
   };
 }
@@ -324,6 +324,143 @@ await test('2.0-innlogging hentes inn første gang (samme adresse)', async () =>
   sb.auth.refreshSession = async () => { throw new Error('skal ikke kalles'); };
   assert.equal(await lagKilde(sb, { ...lag, supabase: { ...lag.supabase, forrigeOkt: undefined } }).innlogget(), false);
   delete globalThis.localStorage;
+});
+
+// ---------- Lagdelen fra 2.0 (public-skjemaet, samme tabeller og rpc-er som 2.0) ----------
+const fra = (sb, tabell, op) => sb.logg.filter((k) => k.tabell === tabell && (!op || har(k, op)));
+const kun = (sb, tabell, op) => { const l = fra(sb, tabell, op); assert.equal(l.length, 1, `${tabell} ${op}: ${l.length} kall`); return l[0]; };
+
+await test('FPN: nivåskala fra databasen, reserve er bare «Nivå n»', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'nivaskala' ? { data: [1, 2, 3, 4, 5].map((n) => ({ niva: n, navn: 'Tekst ' + n, forklaring: n === 3 ? 'Mer' : null })) } : standard(k)));
+  const niv = await lagKilde(sb, lag).hentNivaer();
+  assert.deepEqual(niv, ['Tekst 1', 'Tekst 2', 'Tekst 3. Mer', 'Tekst 4', 'Tekst 5']);
+  assert.equal(kun(sb, 'nivaskala', 'select').schema, 'v3');
+  const tom = await lagKilde(falskKlient(() => ({ data: [] })), lag).hentNivaer();
+  assert.deepEqual(tom, ['Nivå 1', 'Nivå 2', 'Nivå 3', 'Nivå 4', 'Nivå 5']);
+});
+
+await test('FPN: reserven i punkter.js har ingen skjematekst', async () => {
+  const { OMRADER, NIVAER, RUTINER, FRITT } = await import('../src/data/punkter.js');
+  for (const o of OMRADER) for (const p of o.punkter) assert.equal(p.navn, 'Punkt ' + p.kode);
+  assert.ok(OMRADER.every((o) => o.navn === 'Område ' + o.kode));
+  assert.ok(NIVAER.every((n, i) => n === 'Nivå ' + (i + 1)));
+  assert.ok(!RUTINER.some((p) => p.kode === 'E1'), 'E1 er ikke i rutinesjekken');
+  assert.equal(FRITT.length, 6);
+});
+
+await test('FPN: E1 (kilde belastning) er ute av rutinene og E-snittet; F er fritt; B lenker til spillmodellen', async () => {
+  const sb = falskKlient((k) => {
+    if (k.tabell === 'omrader') return { data: [{ kode: 'B', navn: 'B', type: 'niva', sort: 2 }, { kode: 'E', navn: 'E', type: 'rutine', sort: 5 }, { kode: 'F', navn: 'F', type: 'fritt', sort: 6 }] };
+    if (k.tabell === 'punkter') return { data: [
+      { id: 'B1', omrade: 'B', navn: 'b1', forklaring: null, har_sider: false, kilde: 'spiller', sort: 1 },
+      { id: 'E1', omrade: 'E', navn: 'e1', forklaring: null, har_sider: false, kilde: 'belastning', sort: 2 },
+      { id: 'E2', omrade: 'E', navn: 'e2', forklaring: null, har_sider: false, kilde: 'spiller', sort: 3 },
+      { id: 'F1', omrade: 'F', navn: 'f1', forklaring: 'hjelp', har_sider: false, kilde: 'spiller', sort: 4 }] };
+    if (k.tabell === 'punkt_koblinger') return { data: [{ punkt_id: 'B1', type: 'spillmodell', ref: 'spillmodell', notat: 'Lagets spillmodell', sort: 1 }] };
+    if (k.tabell === 'rutinesjekk') return { data: [{ uke: '2026-08-10', punkt_id: 'E1', dager: 7 }, { uke: '2026-08-10', punkt_id: 'E2', dager: 7 }] };
+    return standard(k);
+  });
+  const kilde = lagKilde(sb, lag);
+  assert.deepEqual((await kilde.hentRutiner()).map((p) => p.kode), ['E2']);
+  assert.deepEqual((await kilde.hentFritt()).map((p) => [p.kode, p.sporsmal]), [['F1', 'hjelp']]);
+  const omr = await kilde.hentOmrader();
+  assert.deepEqual(omr.map((o) => o.kode), ['B'], 'E og F er ikke nivåområder');
+  assert.deepEqual(omr[0].punkter[0].lenker, [{ type: 'spillmodell', ref: 'spillmodell', navn: 'Lagets spillmodell' }]);
+  assert.ok(har(kun(sb, 'punkt_koblinger', 'select'), 'eq').includes('spillmodell'));
+  const kort = await kilde.hentKort('p1');
+  assert.equal(kort.na.verdier.E, 5, 'E1-raden telles ikke, E2 alle dager = 5');
+  const { sideLenke } = await import('../src/data/punkter.js');
+  assert.equal(sideLenke('spillmodell'), '#/trening/spillmodell');
+});
+
+await test('FPN: uten kilde-kolonnen (42703) brukes gammel spørring, E1 holdes likevel utenfor', async () => {
+  const sb = falskKlient((k) => {
+    if (k.tabell === 'punkter' && har(k, 'select')[1].includes('kilde')) return { data: null, error: { code: '42703', message: 'column punkter.kilde does not exist' } };
+    return standard(k);
+  });
+  const r = await lagKilde(sb, lag).hentRutiner();
+  assert.deepEqual(r.map((p) => p.kode), [], 'E1 i testskjemaet er belastning');
+  assert.equal(fra(sb, 'punkter', 'select').length, 2);
+});
+
+const { lagLagKilde } = await import('../src/data/lag-kilde.js');
+const lagSvar = (k) => (k.rpc === 'samtale_tider_status' ? { data: [{ id: 't1', samtale_id: 's1', ledig: true, min: false }] }
+  : k.tabell === 'parent_links' && har(k, 'eq') ? { data: [{ player_id: 'p1', players: { id: 'p1', full_name: 'Test Spiller' } }] }
+    : k.tabell === 'pages' ? { data: [{ slug: 'samtykke', title: 'S', body: 'x' }] } : { data: [] });
+
+await test('lastLag spiller: public-tabellene, egne rader filtrert på player_id', async () => {
+  const sb = falskKlient(lagSvar);
+  const L = await lagLagKilde(sb, lag).lastLag({ id: 'u1', rolle: 'spiller', spiller: { id: 'p1' } });
+  assert.ok(sb.logg.every((k) => k.schema === 'public'));
+  for (const t of ['periods', 'events', 'pages', 'programs', 'inspiration', 'samtaler', 'samtale_svar', 'consents', 'heights', 'session_logs', 'goals', 'personal_entries']) assert.ok(fra(sb, t).length, t);
+  for (const t of ['heights', 'session_logs', 'goals', 'personal_entries', 'consents']) assert.deepEqual(har(kun(sb, t), 'eq'), ['eq', 'player_id', 'p1'], t);
+  assert.ok(sb.logg.some((k) => k.rpc === 'samtale_tider_status'));
+  assert.equal(L.sider.samtykke.title, 'S');
+  assert.equal(L.trener, undefined);
+  assert.equal(fra(sb, 'invites').length, 0, 'spilleren leser ikke koder');
+});
+
+await test('lastLag forelder: barn via parent_links med players innebygd; trener: laget', async () => {
+  const sb = falskKlient(lagSvar);
+  const L = await lagLagKilde(sb, lag).lastLag({ id: 'f1', rolle: 'forelder', spiller: null });
+  assert.deepEqual(L.barn, [{ id: 'p1', full_name: 'Test Spiller' }]);
+  assert.deepEqual(har(kun(sb, 'parent_links'), 'eq'), ['eq', 'parent_id', 'f1']);
+  const sb2 = falskKlient(lagSvar);
+  const T = await lagLagKilde(sb2, lag).lastLag({ id: 't1', rolle: 'trener', spiller: null });
+  for (const t of ['players', 'profiles', 'parent_links', 'consents', 'invites', 'vekstsoner', 'session_logs', 'goals', 'personal_entries', 'samtale_tider']) assert.ok(fra(sb2, t).length, t);
+  assert.ok(T.trener && Array.isArray(T.trener.spillere));
+});
+
+await test('lastLag er hurtigbufret til noe lagres', async () => {
+  const sb = falskKlient(lagSvar);
+  const k = lagLagKilde(sb, lag);
+  const meg = { id: 'u1', rolle: 'spiller', spiller: { id: 'p1' } };
+  await k.lastLag(meg); const n = sb.logg.length;
+  await k.lastLag(meg); assert.equal(sb.logg.length, n);
+  await k.lagreLogg({ player_id: 'p1', event_id: 'e1', rpe: 5, minutes: 60 });
+  await k.lastLag(meg); assert.ok(sb.logg.length > n + 1, 'leser på nytt etter skriv');
+});
+
+await test('skriv: høyde, logg, mål, kalender, økter, feed med bilde', async () => {
+  const sb = falskKlient((k) => (har(k, 'update') && har(k, 'select') ? { data: [{ id: 'x' }] } : { data: [{ code: 'ABC' }] }));
+  const k = lagLagKilde(sb, lag);
+  await k.lagreHoyde('p1', '2026-12-01', 170.5);
+  const h = kun(sb, 'heights', 'upsert');
+  assert.deepEqual(har(h, 'upsert').slice(1), [{ player_id: 'p1', measured_on: '2026-12-01', height_cm: 170.5 }, { onConflict: 'player_id,measured_on' }]);
+  await k.lagreLogg({ player_id: 'p1', event_id: 'e1', rpe: 6 });
+  assert.deepEqual(har(kun(sb, 'session_logs', 'upsert'), 'upsert')[2], { onConflict: 'player_id,event_id' });
+  await k.lagreMal(null, { goal: 'Mål', period_id: 'P1' });
+  assert.deepEqual(har(kun(sb, 'goals', 'insert'), 'insert')[1], { goal: 'Mål', period_id: 'P1' });
+  await k.lagreMal('g1', { goal: 'Ny' });
+  assert.deepEqual(har(kun(sb, 'goals', 'update'), 'eq'), ['eq', 'id', 'g1']);
+  await k.lagreOppforing(null, { category: 'skole', starts: '08:00' }, ['p1', 'p2']);
+  assert.deepEqual(har(kun(sb, 'personal_entries', 'insert'), 'insert')[1].map((r) => r.player_id), ['p1', 'p2']);
+  await k.lagreHendelse(null, [{ kind: 'trening' }, { kind: 'trening' }]);
+  assert.equal(har(kun(sb, 'events', 'insert'), 'insert')[1].length, 2);
+  await k.slettInspirasjon('i1', 'm1');
+  assert.deepEqual(har(kun(sb, 'media', 'delete'), 'eq'), ['eq', 'id', 'm1']);
+  assert.ok(sb.logg.every((x) => x.schema === 'public'));
+});
+
+await test('samtykke, samtale-rpc-er, koder og passord som i 2.0', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'invites' ? { data: [{ code: 'ABCD1234' }] } : { data: [{ id: 'x' }] }));
+  let passord = null;
+  sb.auth.updateUser = async (d) => { passord = d.password; return { error: null }; };
+  const k = lagLagKilde(sb, lag);
+  await k.giSamtykke('p1', 'f1', '2026-11', false);
+  assert.deepEqual(har(kun(sb, 'consents', 'insert'), 'insert')[1], { player_id: 'p1', parent_id: 'f1', version: '2026-11' });
+  await k.trekkSamtykke('p1', 'f1');
+  const t = kun(sb, 'consents', 'update');
+  assert.ok(har(t, 'is') && har(t, 'is')[1] === 'withdrawn_at');
+  await k.bookSamtale('t1'); await k.bookSamtale('t2', 'p9'); await k.avbestillSamtale('s1'); await k.samtaleAnnen('s1', 'telefon', 'kveld');
+  const rpc = sb.logg.filter((x) => x.rpc).map((x) => [x.rpc, x.args]);
+  assert.deepEqual(rpc, [['book_samtaletid', { p_tid: 't1' }], ['book_samtaletid', { p_tid: 't2', p_spiller: 'p9' }],
+    ['avbestill_samtaletid', { p_samtale: 's1' }], ['samtale_annen_losning', { p_samtale: 's1', p_valg: 'telefon', p_merknad: 'kveld' }]]);
+  assert.equal((await k.nyKode({ purpose: 'ny_konto', role: 'spiller', player_id: 'p1' })).code, 'ABCD1234');
+  await k.byttPassord('hemmelig1');
+  assert.equal(passord, 'hemmelig1');
+  sb.auth.updateUser = async () => ({ error: { code: 'weak_password' } });
+  await assert.rejects(k.byttPassord('x'), /for svakt/);
 });
 
 console.log(`\n${ok} tester ok${process.exitCode ? ', noen feilet' : ''}.`);

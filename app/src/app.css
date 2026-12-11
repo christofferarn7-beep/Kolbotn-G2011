@@ -587,3 +587,134 @@ textarea.felt-tekst:focus-visible { outline: none; box-shadow: var(--fokus); }
 [data-evaluering] { display: contents; }
 h2.rad-tittel { font-size: var(--t-brod); }
 [hidden] { display: none !important; }
+
+/* ---------- Lagdelen fra 2.0 (økter, logg, feed, kalender, samtaler, trenerverktøy) ---------- */
+.seksjon > .tomt-tekst, .tavle .tomt-tekst { color: var(--blekk-3); }
+.knapper-rad { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.to-kol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.tre-kol { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.felt select.inndata { appearance: auto; }
+.boks-rad { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.valg-boks { position: relative; display: inline-flex; }
+.valg-boks input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.valg-boks span {
+  display: inline-flex; align-items: center; min-height: var(--treff); padding: 0 var(--s-4);
+  border-radius: var(--r-pille); border: 1px solid var(--tavle-ramme); background: var(--flate); font-weight: 600; font-size: 0.9375rem;
+}
+.valg-boks input:checked + span { background: var(--lag-primar); border-color: var(--lag-primar); color: var(--lag-pa-primar); }
+.valg-boks input:focus-visible + span { box-shadow: var(--fokus); }
+.rpe-valg { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-2); }
+.rpe { position: relative; display: grid; }
+.rpe input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rpe span { display: grid; place-items: center; min-height: var(--treff); border-radius: var(--r-2); border: 1px solid var(--tavle-ramme); background: var(--flate); font: 700 1.25rem/1 var(--font-display); }
+.rpe input:checked + span { background: var(--lag-primar); border-color: var(--lag-primar); color: var(--lag-pa-primar); }
+.rpe input:focus-visible + span { box-shadow: var(--fokus); }
+.rpe-tall { min-width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: var(--r-pille); background: var(--flate-2); font: 700 1.0625rem/1 var(--font-display); }
+.trener-kommentar { padding: var(--s-3); border-radius: var(--r-2); background: var(--lag-tint); font-size: 0.9375rem; }
+.mal-blokk { display: grid; gap: var(--s-2); padding: var(--s-3) 0; }
+.mal-blokk + .mal-blokk { border-top: 1px solid var(--tavle-linje); }
+.stort-tall { font: 700 2.5rem/1 var(--font-display); }
+.stort-tall small { font-size: 1rem; color: var(--blekk-3); }
+.okt-tittel { font-weight: 600; }
+.kode-stor { letter-spacing: 0.08em; }
+.tall-rad { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: var(--s-2); }
+.tall-rad > div { display: grid; gap: 2px; padding: var(--s-3); border-radius: var(--r-2); background: var(--flate); text-align: center; }
+.okt .tall-rad > div { background: rgba(255, 255, 255, 0.08); }
+.tall-rad b { font: 700 1.5rem/1 var(--font-display); }
+.tall-rad span { font-size: var(--t-mikro); color: var(--blekk-3); }
+.okt .tall-rad span { color: var(--kort-tekst-2); }
+.dag-merke.idag { color: var(--lag-pa-primar); background: var(--lag-primar); border-radius: var(--r-2); padding: 6px 4px; }
+.rad-tittel.avlyst { text-decoration: line-through; color: var(--blekk-3); }
+.hendelse-detaljer > summary { list-style: none; cursor: pointer; }
+.hendelse-detaljer > summary::-webkit-details-marker { display: none; }
+.hendelse-detaljer + .hendelse-detaljer, .hendelse-detaljer + .rad, .rad + .hendelse-detaljer { border-top: 1px solid var(--strek); }
+.detaljer { display: grid; gap: var(--s-2); padding: 0 var(--s-4) var(--s-4); font-size: 0.9375rem; }
+.opplegg { padding-left: 1.2em; display: grid; gap: 2px; }
+.chips { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: 2px; }
+.chip {
+  flex: none; display: grid; gap: 1px; min-height: var(--treff); padding: 6px 14px; border-radius: var(--r-2);
+  background: var(--flate); border: 1px solid var(--tavle-ramme); color: inherit; text-decoration: none; font-size: var(--t-liten);
+}
+.chip span { color: var(--blekk-3); font-size: var(--t-mikro); }
+.chip.na { border-color: var(--lag-primar); }
+.chip[aria-current="true"] { background: var(--lag-primar); border-color: var(--lag-primar); color: var(--lag-pa-primar); }
+.chip[aria-current="true"] span { color: inherit; }
+.arshjul { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
+.arshjul li { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3); border-radius: var(--r-2); background: var(--flate); }
+.arshjul li.na { outline: 2px solid var(--lag-primar); }
+.arshjul li.ferdig { opacity: 0.7; }
+.sjekkliste { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
+.sjekkliste li { display: flex; gap: var(--s-2); align-items: flex-start; }
+.forklaringsliste dt { font-weight: 700; margin-top: var(--s-3); }
+.forklaringsliste dd { margin: 2px 0 0; color: var(--blekk-2); font-size: 0.9375rem; }
+.hjelpesporsmal { padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.tenk-pa { padding: var(--s-3); border-radius: var(--r-2); background: var(--lag-tint); }
+.medalje { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; font: 700 0.9375rem/1 var(--font-display); background: var(--flate-2); }
+.medalje.gull { background: #E8C75A; color: #3A2C00; }
+.medalje.solv { background: #C9D1DA; color: #1F2A36; }
+.medalje.bronse { background: #C98B5A; color: #2E1607; }
+
+/* Tekst fra lagets sider (markdown) */
+.tekst-md { display: grid; gap: var(--s-3); }
+.tekst-md h2 { font: 700 var(--t-h3)/var(--lh-tett) var(--font-display); }
+.tekst-md h3 { font-weight: 700; }
+.tekst-md ul { padding-left: 1.2em; display: grid; gap: 4px; }
+.tekst-md a { color: var(--lag-blekk); }
+.tabell { width: 100%; border-collapse: collapse; font-size: var(--t-liten); }
+.tabell th, .tabell td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--tavle-linje); }
+.demo-knapp { width: 100%; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-3); border: 0; background: var(--kamp-flate); color: var(--kamp-tekst); text-align: left; font: inherit; cursor: pointer; }
+.demo-feil { margin-top: var(--s-2); }
+
+/* Ukeplan (Min kalender og trenerens spillerside) */
+.uke-nav { display: flex; align-items: center; gap: var(--s-3); }
+.uke-nav .rad-tekst { text-align: center; }
+.ukeplan { display: grid; gap: var(--s-3); }
+.dagblokk { display: grid; gap: var(--s-2); }
+.dagblokk.idag .tavle-etikett { color: var(--lag-blekk); }
+.dagliste { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
+.post > a, .post > div { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3); border-radius: var(--r-2); background: var(--flate); color: inherit; text-decoration: none; border-left: 4px solid var(--strek); }
+.post.kat-lag > a, .post.kat-lag > div { border-left-color: var(--lag-primar); }
+.post .tid { flex: none; min-width: 84px; font-weight: 600; font-size: var(--t-liten); }
+
+/* Spillersamtaler */
+.samtale-tid { width: 100%; border: 0; background: none; font: inherit; text-align: left; }
+.samtale-tid .tid { flex: none; min-width: 96px; font-weight: 600; }
+.samtale-tid.ledig { cursor: pointer; }
+.samtale-tid.pause { opacity: 0.6; }
+
+/* Feed fra trenerne */
+.feed { display: grid; gap: var(--s-4); }
+.feed-kort { display: grid; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-3); background: var(--flate); box-shadow: var(--skygge-1); }
+.feed-hode { display: flex; align-items: center; gap: var(--s-3); }
+.feed-tekst { display: grid; gap: var(--s-2); }
+.feed-lenke { color: var(--lag-blekk); font-weight: 600; text-decoration: none; }
+.feed-media { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-2); overflow: hidden; background: var(--flate-2); border: 0; padding: 0; cursor: pointer; }
+.feed-media.hoy { aspect-ratio: 9 / 16; max-height: 70vh; }
+.feed-media.foto { aspect-ratio: 4 / 3; cursor: default; }
+.feed-media.foto:not(.lastet)::after { content: 'Bilde'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--blekk-3); font-size: var(--t-liten); }
+.feed-media.feil::after { content: 'Bildet kan ikke vises'; }
+.feed-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed-media img:not([src]) { visibility: hidden; }
+.feed-plakat { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-4); font-weight: 700; text-align: center; }
+.spill-merke { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.feed-ramme { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--r-2); }
+.banner { margin-bottom: var(--s-2); }
+.galleri { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+.galleri-flis { aspect-ratio: 1; }
+.galleri-flis.video { cursor: pointer; }
+.galleri-video { width: 100%; border-radius: var(--r-2); }
+
+/* Grafer (belastning per økt, høyde) */
+.graf { width: 100%; height: auto; display: block; }
+.graf text { font: 600 11px var(--font-tekst); fill: var(--blekk-3); }
+.graf .verdi { fill: var(--blekk); font-weight: 700; }
+.graf .rutenett { stroke: var(--tavle-linje); stroke-dasharray: 3 4; }
+.graf .akse { stroke: var(--strek-2); }
+.graf .soyle { fill: var(--lag-primar); }
+.graf .rpe-8, .graf .rpe-9, .graf .rpe-10 { fill: var(--varsel); }
+.graf .linje { fill: none; stroke: var(--lag-primar); stroke-width: 2.5; }
+.graf .punkt { fill: var(--lag-primar); }
+@media (max-width: 360px) { .tre-kol { grid-template-columns: 1fr 1fr; } }
+details.tavle > summary { list-style: none; cursor: pointer; }
+details.tavle > summary::-webkit-details-marker { display: none; }
+details.tavle:not([open]) { padding-block: var(--s-2); }

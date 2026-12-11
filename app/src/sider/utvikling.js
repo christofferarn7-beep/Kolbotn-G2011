@@ -4,6 +4,9 @@ import { data } from '../data/index.js';
 import { spillerkort, monterKort } from '../kort.js';
 import { esc, kortDato } from '../util.js';
 import { topp, kommentar, brikker, rad, lesMerke, kommentarSkjema, kobleKommentar } from './felles.js';
+import { beskjedHtml } from './lag-felles.js';
+import { malSeksjon, kobleKommentarer } from './mal.js';
+import { trenerSpillerHtml } from './spiller-lag.js';
 
 export async function vis(ctx, param) {
   const { meg } = ctx;
@@ -20,7 +23,7 @@ export async function vis(ctx, param) {
   const q = egen ? '' : '/' + esc(spiller.id);
 
   const html = (meg.rolle === 'trener' ? topp(spiller.navn, meta, { tilbake: 'utvikling', tilbakeNavn: 'lagsoversikten' }) : topp('Utvikling', meta))
-    + (meg.rolle === 'forelder' ? lesMerke : '')
+    + beskjedHtml() + (meg.rolle === 'forelder' ? lesMerke : '')
     + spillerkort({ spiller, kort, kanLeggeInnBilde: egen, kanStarte: egen })
     + (prio.length ? `<section class="seksjon" aria-labelledby="prio">
         <div class="seksjon-hode"><h2 class="h3" id="prio">${egen ? 'Mine 3 prioriteringer' : 'Prioriteringer'}</h2>${egen ? '<a class="meta" href="#/utvikling/plan">Endre</a>' : ''}</div>
@@ -32,12 +35,16 @@ export async function vis(ctx, param) {
         ${egen ? rad('#/utvikling/egenevaluering', 'tavle', 'Egenevaluering', `A–D, ${antall} punkter, og E som ukesjekk`) : ''}
         ${rad('#/utvikling/plan' + q, 'utvikling', '6-månedersplan', 'Resultatmål, prioriteringer og fokus')}
         ${rad('#/utvikling/maned' + q, 'kalender', 'Månedsplan', 'Hovedfokus og hva du jobber med')}
-      </nav>`;
+      </nav>`
+    // Periodemålene fra 2.0 (goals). Treneren får hele spillersiden fra 2.0 (logger, ukeplan, høyde).
+    + (egen ? malSeksjon(ctx.L, ctx.L.mal || [], spiller.id, false) : '')
+    + (meg.rolle === 'trener' ? trenerSpillerHtml(ctx.L, spiller.id) : '');
 
   return {
     html,
     koble: (rot) => {
       kobleKommentar(rot, data, ctx.oppfrisk);
+      kobleKommentarer(rot, ctx);
       return monterKort(rot);
     }
   };

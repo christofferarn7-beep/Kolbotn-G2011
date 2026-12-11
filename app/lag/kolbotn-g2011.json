@@ -6,7 +6,11 @@
   "undertittel": "Lagets side for TG1",
   "logo": "logo.png",
   "logoAlt": "Kolbotn IL",
-  "ikoner": { "180": "ikon-180.png", "192": "ikon-192.png", "512": "ikon-512.png" },
+  "ikoner": {
+    "180": "ikon-180.png",
+    "192": "ikon-192.png",
+    "512": "ikon-512.png"
+  },
   "farger": {
     "primar": "#11589A",
     "paPrimar": "#FFFFFF",
@@ -33,10 +37,89 @@
   "sesong": {
     "navn": "2026/27",
     "perioder": [
-      { "id": "host-2026", "navn": "Høst 2026", "fra": "2026-07-01", "til": "2026-12-31" },
-      { "id": "var-2027", "navn": "Vår 2027", "fra": "2027-01-01", "til": "2027-06-30" }
+      {
+        "id": "host-2026",
+        "navn": "Høst 2026",
+        "fra": "2026-07-01",
+        "til": "2026-12-31"
+      },
+      {
+        "id": "var-2027",
+        "navn": "Vår 2027",
+        "fra": "2027-01-01",
+        "til": "2027-06-30"
+      }
     ]
   },
   "tidssone": "Europe/Oslo",
-  "sted": "Sofiemyr kunstgress"
+  "sted": "Sofiemyr kunstgress",
+  "csp": {
+    "img": [
+      "https://i.ytimg.com"
+    ],
+    "frame": [
+      "https://www.youtube-nocookie.com",
+      "https://player.vimeo.com",
+      "https://www.tiktok.com",
+      "https://www.instagram.com"
+    ]
+  },
+  "resultater": {
+    "tittel": "Sesongen 2026",
+    "kilder": "Kilder: NFF, arrangørene og Oppegård Avis.",
+    "serie": {
+      "navn": "G15 1. divisjon B, avdeling 01",
+      "tekst": "Tittelen ble sikret med 8–0 borte mot Korsvoll 25. oktober.",
+      "kamper": 22,
+      "seire": 17,
+      "uavgjort": 1,
+      "tap": 4,
+      "mal": "97–23",
+      "poeng": 52
+    },
+    "cuper": [
+      [
+        "gull",
+        "1",
+        "OBOS Cup",
+        "gull",
+        "5 seire av 5, 20–5 i mål. Finale 6–0 mot Holmen på Vallhall 7. november."
+      ],
+      [
+        "solv",
+        "2",
+        "Adidas Cup",
+        "sølv",
+        "Finale mot Varegg/Sandviken etter seier over KFUM, Hasle-Løren og Flint."
+      ],
+      [
+        "solv",
+        "2",
+        "LUX Invite B2011, Sverige",
+        "sølv",
+        "3 seire, 1 uavgjort og 2 tap. Finale mot Bærum."
+      ],
+      [
+        "bronse",
+        "3",
+        "YES Cup, Milano",
+        "bronse",
+        "Bronsefinale 2–2 mot Syngenta, seier på straffer."
+      ],
+      [
+        "kvart",
+        "KF",
+        "Norway Cup",
+        "kvartfinale",
+        "Kvartfinale i A-sluttspillet. 6 seire og 1 uavgjort, 24–4 i mål."
+      ],
+      [
+        "kvart",
+        "SF",
+        "Stjernecup, Hamar",
+        "semifinale",
+        "Semifinale for elitelaget."
+      ]
+    ]
+  }
 }

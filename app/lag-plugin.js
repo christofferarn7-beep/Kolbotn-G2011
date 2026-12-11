@@ -41,12 +41,15 @@ function lagCss(lag) {
     `--kort-spor:${k.spor || 'rgba(255,255,255,.14)'};--lag-logo:url("/${lag.logo}");}\n`;
 }
 
+// Eksterne kilder (videobilder, innebygde spillere) står i oppsettfila under «csp». blob: trengs for de
+// krypterte feed-bildene (dekrypteres i nettleseren). Uten «csp» i fila: ingen eksterne kilder.
 function csp(lag) {
+  const ekstra = (navn) => (lag.csp?.[navn] || []).filter((u) => /^https:\/\/[a-z0-9.-]+$/i.test(u)).join(' ');
   return [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self' data: blob: https://i.ytimg.com",
+    `img-src 'self' data: blob: ${ekstra('img')}`.trim(),
     "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self' ${lag.supabase.url}`,
@@ -54,7 +57,7 @@ function csp(lag) {
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
-    'frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com https://www.instagram.com'
+    ekstra('frame') ? `frame-src ${ekstra('frame')}` : "frame-src 'none'"
   ].join('; ');
 }
 
@@ -83,6 +86,7 @@ export function lagPlugin(id) {
     id: lag.id, navn: lag.navn, kortnavn: lag.kortnavn, klubb: lag.klubb || lag.navn, undertittel: lag.undertittel || '',
     logo: lag.logo, logoAlt: lag.logoAlt || lag.navn, tidssone: lag.tidssone, sted: lag.sted || '',
     sesong: lag.sesong || { navn: '', perioder: [] },
+    resultater: lag.resultater || null,
     supabase: { url: lag.supabase.url, nokkel: lag.supabase.nokkel, epostDomene: lag.supabase.epostDomene, skjema: lag.supabase.skjema || 'v3' }
   };
   let bygg = false;

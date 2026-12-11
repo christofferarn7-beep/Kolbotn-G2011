@@ -1,16 +1,12 @@
-// Supabase-kilden: lager klienten fra oppsettfila og gir den til lagKilde (supabase-kilde.js).
+// Supabase-kilden: lager klienten fra oppsettfila og gir den til utviklingsdelen (v3, supabase-kilde.js)
+// og lagdelen fra 2.0 (public, lag-kilde.js).
 import { createClient } from '@supabase/supabase-js';
 import lag from 'virtual:lag';
 import { lagKilde } from './supabase-kilde.js';
+import { lagLagKilde } from './lag-kilde.js';
 
 const sb = createClient(lag.supabase.url, lag.supabase.nokkel, {
   auth: { storageKey: 'lagappen-' + lag.id + '-okt', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
 });
 
-export const {
-  innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller, lagreSpillerprofil, lagreAvkrysning,
-  hentOmrader, hentKort, hentPrioriteringer, lagrePrioriteringer, hentKommentar, lagreKommentar,
-  hentUtkast, lagreSvar, leverRunde, hentOmgivelser, lagreOmgivelser,
-  hentPlan, hentManeder, lagreManed, hentForslag, hentLaget,
-  hentIDag, hentKalender, hentTrening, hentMegData, settDemoRolle, nullstillDemo
-} = lagKilde(sb, lag);
+export const kilde = { ...lagKilde(sb, lag), ...lagLagKilde(sb, lag) };

@@ -15,6 +15,7 @@ import * as maned from './sider/maned.js';
 import * as trening from './sider/trening.js';
 import * as kalender from './sider/kalender.js';
 import * as meg from './sider/meg.js';
+import * as mal from './sider/mal.js';
 
 const app = document.getElementById('app');
 
@@ -29,14 +30,31 @@ const FANER = [
 // Rute -> side. Parametre etter rutenavnet sendes videre (f.eks. utvikling/spiller/<id>).
 const SIDER = {
   'i-dag': idag, utvikling, 'utvikling/egenevaluering': egenevaluering, 'utvikling/plan': plan,
-  'utvikling/maned': maned, trening, kalender, meg
+  'utvikling/maned': maned, 'utvikling/mal': mal, trening, kalender, meg
 };
+
+// Gamle 2.0-adresser (bokmerker, lenker i meldinger) sendes til riktig sted i 3.0. Spørreparametrene følger med.
+const GAMLE = {
+  hjem: 'i-dag', uke: 'i-dag', inspirasjon: 'i-dag', logg: 'i-dag/logg', okt: 'i-dag/okt',
+  kalender: 'kalender', hendelse: 'kalender/okt', oppforing: 'kalender/oppforing', samtale: 'kalender/samtale',
+  plan: 'trening/plan', spillmodell: 'trening/spillmodell', treningsbank: 'trening/bank', sesong: 'trening/sesong', mer: 'trening',
+  egentrening: 'trening', trener: 'meg/trener', mal: 'utvikling/mal', spiller: 'utvikling/spiller'
+};
+function nyAdresse(r) {
+  const [sti, sporring = ''] = r.split('?');
+  if (!(sti in GAMLE) || sti === 'kalender') return null; // kalender og kalender?vis=min finnes også i 3.0
+  const q = new URLSearchParams(sporring);
+  if (sti === 'egentrening' && q.get('id')) return 'trening/program?id=' + encodeURIComponent(q.get('id'));
+  if (sti === 'spiller') { const id = q.get('id'); return id ? 'utvikling/spiller/' + encodeURIComponent(id) : 'utvikling'; }
+  if (sti === 'treningsbank' && q.get('nr')) return 'trening/bank?nr=' + encodeURIComponent(q.get('nr'));
+  return GAMLE[sti] + (sporring ? '?' + sporring : '');
+}
 
 let ctx = null;
 let rydd = () => {};
 
 async function loggUt() { await data.loggUt(); ctx = null; location.hash = '#/logg-inn'; }
-function oppfrisk() { ctx = null; vis(); }
+function oppfrisk() { ctx = null; data.glemLag?.(); vis(); }
 
 const rute = () => location.hash.replace(/^#\/?/, '');
 const gaTil = (r) => { if (rute() === r) vis(); else location.hash = '#/' + r; };
@@ -57,6 +75,8 @@ function finnSide(r) {
 
 async function vis() {
   rydd(); rydd = () => {};
+  const gammel = nyAdresse(rute());
+  if (gammel) { location.replace('#/' + gammel); return; }
   const r = rute().split('?')[0];
   if (!(await data.innlogget())) {
     ctx = null;
@@ -64,6 +84,8 @@ async function vis() {
     return;
   }
   if (!ctx) ctx = { meg: await data.hentMeg(), gaTil, lag, loggUt, oppfrisk };
+  // Lagdelen fra 2.0 (økter, logger, høyde, samtykker, samtaler, feed …), lastet én gang per innlogging.
+  if (!ctx.L) ctx.L = await data.lastLag(ctx.meg);
   const treff = finnSide(r) || { side: idag, param: [] };
   const fane = r.split('/')[0] in SIDER ? r.split('/')[0] : 'i-dag';
   try {

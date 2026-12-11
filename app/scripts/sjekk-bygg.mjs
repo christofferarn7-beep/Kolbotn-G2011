@@ -16,6 +16,7 @@ const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/
 sjekk(csp.includes("default-src 'self'"), "CSP mangler default-src 'self'");
 sjekk(csp.includes("script-src 'self';") && csp.includes("style-src 'self';"), 'CSP: script-src/style-src skal være bare self');
 sjekk(new RegExp(`connect-src 'self' ${lag.supabase.url.replace(/[.]/g, '\\.')};`).test(csp), `CSP: connect-src skal være 'self' ${lag.supabase.url}`);
+sjekk(/img-src 'self' data: blob:/.test(csp) && (lag.csp?.img || []).every((u) => csp.includes(u)) && (lag.csp?.frame || []).every((u) => csp.includes(u)), 'CSP: img-src må ha blob: og kildene fra oppsettfila (csp.img/csp.frame)');
 sjekk(html.includes(`<meta name="theme-color" content="${lag.farger.primar}">`), 'theme-color er ikke lagets primærfarge');
 sjekk(html.includes(`<title>${lag.navn}</title>`), 'tittelen er ikke lagnavnet');
 sjekk(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), 'inline <script> i index.html');

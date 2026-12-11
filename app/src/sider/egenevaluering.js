@@ -2,25 +2,28 @@
 // C-punkter med høyre og venstre har to verdier, og svak fot vises tydelig. Lagres for hvert valg.
 // Til slutt: maks 3 prioriteringer og resultatmål, så leveres runden. Bare spilleren setter nivå.
 import { data } from '../data/index.js';
-import { NIVAER } from '../data/punkter.js';
+import { NIVAER as RESERVE_NIVAER, sideLenke } from '../data/punkter.js';
 import { esc } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp } from './felles.js';
 
 const SIDE_NAVN = { hoyre: 'Høyre', venstre: 'Venstre' };
+// Nivåtekstene leses fra databasen (v3.nivaskala); reserven er bare «Nivå 1» … «Nivå 5».
+let NIVAER = RESERVE_NIVAER;
 
 export async function vis(ctx) {
   if (ctx.meg.rolle !== 'spiller' || !ctx.meg.spiller) {
     return { html: topp('Egenevaluering', '', { tilbake: 'utvikling', tilbakeNavn: 'Utvikling' }) + '<p class="brod-2">Bare spilleren fyller ut egenevalueringen. Du kan lese den under Utvikling.</p>' };
   }
-  let omrader, utkast;
+  let omrader, utkast, fritt;
   try {
-    [omrader, utkast] = await Promise.all([data.hentOmrader(), data.hentUtkast(ctx.meg.spiller.id)]);
+    [omrader, utkast, NIVAER, fritt] = await Promise.all([data.hentOmrader(), data.hentUtkast(ctx.meg.spiller.id), data.hentNivaer(), data.hentFritt()]);
   } catch (err) {
     // F.eks. når v3 ennå ikke er slått på i databasen: rolig beskjed, ikke feilsiden.
     return { html: topp('Egenevaluering', '', { tilbake: 'utvikling', tilbakeNavn: 'Utvikling' }) + `<section class="tavle"><p>${esc(err.message)}</p></section>` };
   }
   const steg = omrader.flatMap((o) => o.punkter.map((p, i) => ({ type: 'punkt', omrade: o, punkt: p, nr: i + 1 })));
+  if (fritt?.length) steg.push({ type: 'fritt', punkter: fritt });
   steg.push({ type: 'prioriteringer' }, { type: 'resultatmal' });
   // Fortsett der spilleren slapp: første punkt uten svar.
   let i = steg.findIndex((s) => s.type === 'punkt' && !utkast.svar[s.punkt.kode]);
@@ -52,6 +55,7 @@ export async function vis(ctx) {
           return tegn(true);
         }
         if (e.target.closest('[data-lever]')) return lever(e.target.closest('[data-lever]'));
+        if (e.target.closest('[data-lagre-fritt]')) return lagreFritt();
       });
       boks.addEventListener('keydown', (e) => {
         const m = e.target.closest('.magnet');
@@ -69,6 +73,7 @@ export async function vis(ctx) {
       });
       boks.addEventListener('input', (e) => {
         if (e.target.name === 'resultatmal') utkast.resultatmal = e.target.value;
+        if (e.target.name === 'fritt') utkast.fritt = { ...utkast.fritt, tekst: e.target.value };
       });
 
       async function velg(m) {
@@ -91,6 +96,13 @@ export async function vis(ctx) {
         }
       }
 
+      async function lagreFritt() {
+        const delt = !!boks.querySelector('[name="delt"]')?.checked;
+        utkast.fritt = { tekst: boks.querySelector('[name="fritt"]').value, delt };
+        status('lagrer', 'Lagrer…');
+        try { await data.lagreOmgivelser(utkast.id, utkast.fritt.tekst.trim(), delt); status('ok', 'Lagret'); } catch (err) { status('feil', 'Ikke lagret: ' + err.message); }
+      }
+
       async function lever(knapp) {
         knapp.disabled = true;
         status('lagrer', 'Leverer…');
@@ -110,6 +122,7 @@ export async function vis(ctx) {
 
 function visSteg(s, utkast, omrader, antallSteg) {
   const hode = topp('Egenevaluering', utkast.navn, { tilbake: 'utvikling', tilbakeNavn: 'Utvikling' });
+  if (s.type === 'fritt') return hode + frittFelt(s.punkter, utkast) + bunn(true, false);
   if (s.type === 'prioriteringer') return hode + prioriteringer(utkast, omrader) + bunn(true, false);
   if (s.type === 'resultatmal') return hode + resultatmal(utkast) + bunn(true, true);
   const { omrade, punkt, nr } = s;
@@ -122,6 +135,7 @@ function visSteg(s, utkast, omrader, antallSteg) {
     <section class="tavle" aria-labelledby="punkt-navn">
       <div class="tavle-hode"><span class="kode">${esc(punkt.kode)}</span><h2 class="h3" id="punkt-navn">${esc(punkt.navn)}</h2></div>
       ${punkt.sporsmal ? `<p class="brod-2">${esc(punkt.sporsmal)}</p>` : ''}
+      ${(punkt.lenker || []).filter((l) => l.type === 'spillmodell').map((l) => `<a class="knapp tekst" href="${esc(sideLenke(l.ref))}">${ikon('tavle', 'ikon-liten')}${esc(l.navn || 'Se spillmodellen')}</a>`).join('')}
       ${punkt.sider ? fotBlokker(punkt, utkast) : nivaer(punkt.kode, null, utkast.svar[punkt.kode], utkast.forrigeSvar[punkt.kode])}
     </section>` + bunn(nr > 1 || omrade.kode !== omrader[0].kode, false);
 }
@@ -210,4 +224,16 @@ function bunn(kanTilbake, siste) {
       ${kanTilbake ? '<button type="button" class="knapp sekundar liten" data-steg="-1">Forrige</button>' : ''}
       ${siste ? '<button type="button" class="knapp primar" data-lever>Lever runden</button>' : '<button type="button" class="knapp primar" data-steg="1">Neste</button>'}
     </div></div>`;
+}
+
+/** Område F: fritt felt om omgivelsene. F-punktene er bare hjelpespørsmål (ingen nivå, ingen prioritering). */
+function frittFelt(punkter, utkast) {
+  return `<section class="tavle" aria-labelledby="fritt-tittel">
+      <h2 class="tavle-etikett" id="fritt-tittel"><label for="fritt">Omgivelsene dine (valgfritt)</label></h2>
+      <p class="meta">Bare du og trenerne ser dette, og forelderen hvis du deler. Spørsmålene er hjelp til å komme i gang.</p>
+      <ul class="hjelpesporsmal">${punkter.map((p) => `<li><span class="kode liten">${esc(p.kode)}</span> ${esc(p.navn)}${p.sporsmal ? ` <span class="meta">${esc(p.sporsmal)}</span>` : ''}</li>`).join('')}</ul>
+      <textarea class="felt-tekst" id="fritt" name="fritt" rows="5" maxlength="2000">${esc(utkast.fritt?.tekst || '')}</textarea>
+      <label class="valgrad"><input type="checkbox" name="delt"${utkast.fritt?.delt ? ' checked' : ''}><span class="rad-tekst"><span class="rad-tittel">Del med forelder</span></span></label>
+      <button type="button" class="knapp sekundar liten" data-lagre-fritt>Lagre</button>
+    </section>`;
 }

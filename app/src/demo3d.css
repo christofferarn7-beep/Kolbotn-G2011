@@ -1,0 +1,222 @@
+/* 3D-demoene (mørk A Kampdag), flyttet fra 2.0 style.css sammen med motoren (vendor/demo3d.js). */
+.demo-lag, .demo-knapp {
+  --flate: #0C1A2B;
+  --flate-2: #10223A;
+  --flate-3: #152B47;
+  --linje: rgba(150, 195, 255, 0.10);
+  --linje-2: rgba(150, 195, 255, 0.17);
+  --linje-3: rgba(150, 195, 255, 0.28);
+  --kant-lys: rgba(255, 255, 255, 0.06);
+  --tekst: #EAF2FB;
+  --tekst-2: #A9BCD0;
+  --tekst-3: #7890A8;
+  --lys: #7CC4FF;
+  --lys-2: #A6D6FF;
+  --lys-svak: rgba(124, 196, 255, 0.12);
+  --lys-svak-2: rgba(124, 196, 255, 0.2);
+  --knapp-tekst: #04101C;
+  --overskrift: var(--font-display);
+  --brodtekst: var(--font-tekst);
+}
+.demo-knapp {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px 10px 10px;
+  margin: 4px 0;
+  border-radius: 18px;
+  border: 1px solid rgba(124, 196, 255, 0.28);
+  background: linear-gradient(90deg, rgba(27, 111, 196, 0.3), rgba(27, 111, 196, 0.08));
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), border-color 200ms ease, background-color 200ms ease;
+}
+
+.demo-knapp:active { transform: scale(0.98); }
+.demo-knapp:disabled { opacity: 0.6; }
+@media (hover: hover) { .demo-knapp:hover { border-color: rgba(124, 196, 255, 0.55); } }
+.demo-ikon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--lys); color: var(--knapp-tekst); }
+.demo-ikon svg { width: 18px; height: 18px; margin-left: 2px; }
+.demo-tekst { flex: 1; font-weight: 700; font-size: 15.5px; color: var(--tekst); }
+.demo-merke { flex: none; font-family: var(--overskrift); font-size: 15px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(124, 196, 255, 0.45); color: var(--lys); }
+.demo-lag {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #03080F;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.demo-lag-indre { max-width: 760px; margin: 0 auto; padding: 0 0 calc(32px + env(safe-area-inset-bottom)); }
+body.demo-apen { overflow: hidden; }
+body.demo-apen .fanebar { visibility: hidden; }
+
+.d3d { display: flex; flex-direction: column; gap: 14px; color: var(--tekst); font-family: var(--brodtekst); }
+
+.d3d-scene {
+  position: relative;
+  width: 100%;
+  height: min(64vh, 560px);
+  min-height: 340px;
+  overflow: hidden;
+  background: #050D18;
+  border-radius: 0 0 28px 28px;
+  box-shadow: 0 1px 0 rgba(124, 196, 255, 0.18), 0 30px 60px -30px rgba(0, 0, 0, 1);
+}
+
+.d3d-gl, .d3d-ov { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.d3d-ov { touch-action: none; cursor: grab; }
+.d3d-ov:active { cursor: grabbing; }
+
+.d3d-topp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(22px + env(safe-area-inset-top)) 12px 36px 18px;
+  pointer-events: none;
+  background: linear-gradient(rgba(3, 8, 15, 0.82), rgba(3, 8, 15, 0));
+}
+
+.d3d-tittel { font-family: var(--overskrift); font-size: 26px; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; color: #F4F9FF; padding-top: 8px; text-wrap: balance; }
+
+.d3d-lukk {
+  pointer-events: auto;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 22, 38, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #F4F9FF;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.d3d-lukk:active { transform: scale(0.92); }
+
+/* Fremdrift: ett felt per steg, som historier på mobilen */
+.d3d-fremdrift { position: absolute; left: 18px; right: 18px; top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 4px; pointer-events: none; }
+.d3d-fremdrift span { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.d3d-fremdrift i { display: block; height: 100%; width: 100%; background: #F4F9FF; transform-origin: 0 50%; transform: scaleX(0); }
+
+.d3d-start {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 26px 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, var(--lys-2), var(--lys));
+  color: var(--knapp-tekst);
+  font: 700 17px/1 var(--brodtekst);
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 26px -12px rgba(0, 0, 0, 0.9);
+  transition: transform 160ms var(--ease-out);
+}
+.d3d-start:active { transform: translateX(-50%) scale(0.96); }
+.d3d-start[hidden] { display: none; }
+
+.d3d-panel { display: flex; flex-direction: column; gap: 14px; padding: 0 16px; }
+
+.d3d-tekst {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 74px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(150, 195, 255, 0.08), rgba(150, 195, 255, 0.03));
+  border: 1px solid var(--linje-2);
+  font-size: 16.5px;
+  line-height: 1.45;
+  color: var(--tekst);
+}
+
+.d3d-nr { flex: none; font-family: var(--overskrift); font-size: 17px; font-weight: 700; padding: 2px 9px; border-radius: 8px; background: var(--lys); color: var(--knapp-tekst); margin-top: 1px; }
+
+.d3d-kontroll { display: flex; flex-direction: column; gap: 12px; }
+.d3d-transport { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.d3d-valg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.d3d-valg .d3d-k { width: 100%; min-width: 0; padding: 0 10px; }
+.d3d-valg .d3d-k span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d3d-valg .d3d-k svg { flex: none; }
+.d3d-k {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--linje-2);
+  background: rgba(124, 196, 255, 0.06);
+  color: var(--tekst);
+  font: 600 14.5px/1 var(--brodtekst);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 200ms ease, border-color 200ms ease;
+}
+.d3d-k:active { transform: scale(0.94); }
+.d3d-k-forrige, .d3d-k-neste { width: 50px; padding: 0; }
+.d3d-k-spill { width: 62px; height: 62px; padding: 0; background: var(--tekst); border-color: var(--tekst); color: var(--knapp-tekst); }
+.d3d-k-spill svg { width: 26px; height: 26px; }
+.d3d-k[aria-pressed="true"] { background: rgba(124, 196, 255, 0.18); border-color: rgba(124, 196, 255, 0.55); color: var(--lys); }
+
+.d3d-steg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: d3dsteg; }
+.d3d-steg li { counter-increment: d3dsteg; }
+.d3d-steg button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--linje);
+  background: rgba(150, 195, 255, 0.03);
+  color: var(--tekst-2);
+  font: 400 14.5px/1.4 var(--brodtekst);
+  cursor: pointer;
+}
+.d3d-steg button::before { content: counter(d3dsteg); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgba(124, 196, 255, 0.1); color: var(--lys); font-family: var(--overskrift); font-weight: 700; font-size: 15px; }
+.d3d-steg li.naa button { border-color: rgba(124, 196, 255, 0.45); background: rgba(124, 196, 255, 0.08); color: var(--tekst); }
+.d3d-steg li.naa button::before { background: var(--lys); color: var(--knapp-tekst); }
+.d3d-merk { margin: 0; font-size: 13px; color: var(--tekst-3); }
+.d3d-merk:empty { display: none; }
+.d3d-feil { min-height: 120px; height: auto; display: grid; place-items: center; }
+
+/* Fargerop */
+.d3d-rop { min-height: 100dvh; padding: calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+.d3d-ropflate { flex: 1; min-height: 62vh; border-radius: 28px; background: #0A1626; border: 1px solid var(--linje-2); display: flex; align-items: center; justify-content: center; transition: background-color 150ms linear; }
+.d3d-rop .d3d-kontroll { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.d3d-rop .d3d-k-spill { width: auto; height: 54px; padding: 0 24px 0 18px; font-size: 16px; }
+.d3d-rop .d3d-k-spill svg { width: 22px; height: 22px; }
+.d3d-rop .d3d-k-lukk { width: 50px; padding: 0; }
+.d3d-ropord { font-family: var(--overskrift); font-weight: 700; font-size: clamp(56px, 20vw, 140px); line-height: 1; color: #F4F9FF; text-transform: uppercase; letter-spacing: 0.02em; text-align: center; padding: 20px; }
+
+@media (prefers-reduced-motion: reduce) { .demo-knapp, .d3d-k { transition: none; } .demo-knapp:active, .d3d-k:active { transform: none; } }
+@keyframes inn-fra-bunn { from { transform: translateY(100%); } to { transform: translateY(0); } }

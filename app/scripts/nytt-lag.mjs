@@ -113,6 +113,7 @@ try {
   const oppsett = {
     id, navn, kortnavn, klubb, undertittel: '', logo: logoNavn, logoAlt: klubb, farger,
     supabase: { url, nokkel, epostDomene: `brukere.${id}.invalid`, skjema: 'v3' },
+    csp: { img: ['https://i.ytimg.com'], frame: ['https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://www.tiktok.com', 'https://www.instagram.com'] },
     sesong: { navn: `${aar}/${String(aar + 1).slice(2)}`, perioder: [
       { id: `host-${aar}`, navn: `Høst ${aar}`, fra: `${aar}-07-01`, til: `${aar}-12-31` },
       { id: `var-${aar + 1}`, navn: `Vår ${aar + 1}`, fra: `${aar + 1}-01-01`, til: `${aar + 1}-06-30` }

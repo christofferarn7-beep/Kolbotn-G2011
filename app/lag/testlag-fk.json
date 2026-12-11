@@ -31,10 +31,31 @@
   "sesong": {
     "navn": "2026/27",
     "perioder": [
-      { "id": "host-2026", "navn": "Høst 2026", "fra": "2026-07-01", "til": "2026-12-31" },
-      { "id": "var-2027", "navn": "Vår 2027", "fra": "2027-01-01", "til": "2027-06-30" }
+      {
+        "id": "host-2026",
+        "navn": "Høst 2026",
+        "fra": "2026-07-01",
+        "til": "2026-12-31"
+      },
+      {
+        "id": "var-2027",
+        "navn": "Vår 2027",
+        "fra": "2027-01-01",
+        "til": "2027-06-30"
+      }
     ]
   },
   "tidssone": "Europe/Oslo",
-  "sted": "Testbanen kunstgress"
+  "sted": "Testbanen kunstgress",
+  "csp": {
+    "img": [
+      "https://i.ytimg.com"
+    ],
+    "frame": [
+      "https://www.youtube-nocookie.com",
+      "https://player.vimeo.com",
+      "https://www.tiktok.com",
+      "https://www.instagram.com"
+    ]
+  }
 }

@@ -1,10 +1,15 @@
 // Demo-kilden: oppdiktede data, ingen nett. Endringer lagres i localStorage på denne enheten.
 // Ingen ekte navn eller bilder.
 import lag from 'virtual:lag';
-import { OMRADER, allePunkter } from './punkter.js';
+import { allePunkter } from './punkter.js';
+import { DEMO_SKJEMA, DEMO_NIVAER } from './demo-punkter.js';
 import { idagStr } from '../util.js';
+import { nullstillLag } from './demo-lag.js';
+
+export * from './demo-lag.js';
 
 const NOKKEL = 'lagappen-demo-' + lag.id;
+const OMRADER = DEMO_SKJEMA.omrader;
 const PUNKTER = allePunkter(OMRADER);
 
 const SPILLERE = [
@@ -98,15 +103,18 @@ export const nyttPassord = async () => ({});
 export const loggUt = async () => {};
 
 export function settDemoRolle(rolle) { S.rolle = rolle; lagre(); }
-export function nullstillDemo() { S = start(); lagre(); }
+export function nullstillDemo() { S = start(); lagre(); nullstillLag(); }
 
 export async function hentMeg() {
-  if (S.rolle === 'trener') return { rolle: 'trener', navn: 'Kari Trener', spiller: null };
-  if (S.rolle === 'forelder') return { rolle: 'forelder', navn: 'Forelder Testesen', spiller: SPILLERE[0] };
-  return { rolle: 'spiller', navn: SPILLERE[0].navn, spiller: SPILLERE[0] };
+  if (S.rolle === 'trener') return { id: 't1', brukernavn: 'kari.trener', rolle: 'trener', navn: 'Kari Trener', spiller: null };
+  if (S.rolle === 'forelder') return { id: 'f1', brukernavn: 'forelder.t', rolle: 'forelder', navn: 'Forelder Testesen', spiller: SPILLERE[0] };
+  return { id: 's7-profil', brukernavn: 'ola.t', rolle: 'spiller', navn: SPILLERE[0].navn, spiller: SPILLERE[0] };
 }
 
 export const hentOmrader = async () => OMRADER;
+export const hentNivaer = async () => DEMO_NIVAER;
+export const hentFritt = async () => DEMO_SKJEMA.fritt;
+export const hentRutiner = async () => DEMO_SKJEMA.rutiner;
 
 export async function hentKort(spillerId) {
   if (spillerId !== 's7') return { na: null, forrige: null }; // de andre demospillerne har ikke levert
@@ -241,7 +249,7 @@ export async function hentTrening() {
     demo: { id: 'vending-utside', tittel: 'Vending med utsiden', tekst: 'Ta imot på skrå, vend med utsiden av venstre, spill videre. 40 sek med stemme.' },
     tilPrioriteringer: [
       { kode: 'C4', tittel: 'Venstrefot-programmet', under: '12 min, vegg og ball, 3 demoer' },
-      { kode: 'B4', tittel: 'Orientering før mottak', under: 'Spillmodellen, prinsipp 2' },
+      { kode: 'B4', tittel: 'Orientering før mottak', under: 'Spillmodellen, prinsipp 2', lenke: '#/trening/spillmodell' },
       { kode: 'D2', tittel: 'Sprintprogram 1', under: '20 min, 10–30 meter' }
     ]
   };

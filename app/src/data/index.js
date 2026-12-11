@@ -8,7 +8,10 @@
 //  loggInn(brukernavn, passord)     forsteGang({kode, brukernavn, passord})    nyttPassord({kode, passord})    loggUt()
 //  hentMeg()                        -> { rolle: 'spiller'|'forelder'|'trener', navn, spiller|null }
 //                                      spiller = { id, navn, nr, posisjon, fot: 'hoyre'|'venstre'|'begge'|null, bilde: url|null }
-//  hentOmrader()                    -> [{ kode, navn, kort, punkter: [{ kode, navn, sporsmal, sider }] }]  (A–D)
+//  hentOmrader()                    -> [{ kode, navn, kort, punkter: [{ kode, navn, sporsmal, sider, kilde, lenker: [{ type, ref, navn }] }] }]  (A–D)
+//  hentNivaer()                     -> ['tekst nivå 1', … 'tekst nivå 5']  (v3.nivaskala; reserve «Nivå 1» …)
+//  hentRutiner()                    -> E-punktene spilleren fyller ut (kilde 'spiller'; E1 kommer fra øktloggen)
+//  hentFritt()                      -> F-punktene: hjelpespørsmål til det frie feltet (ingen nivå)
 //  hentKort(spillerId)              -> { na: Runde|null, forrige: Runde|null }  Runde = { id, navn, levert, verdier: {A..E} }
 //  hentPrioriteringer(spillerId)    -> [{ kode, nokkel, side, navn, fra, til, tiltak }]  (maks 3)
 //  lagrePrioriteringer(planId, nokler)                                    nokler: ['C4:venstre', 'B4', …], maks 3
@@ -36,7 +39,7 @@
 const DEMO = import.meta.env.VITE_DEMO === '1';
 
 // Supabase-klienten lastes bare når den trengs, så demoen ikke laster den.
-const kilde = DEMO ? await import('./demo.js') : await import('./supabase.js');
+const kilde = DEMO ? await import('./demo.js') : (await import('./supabase.js')).kilde;
 
 export const erDemo = DEMO;
 export const data = kilde;

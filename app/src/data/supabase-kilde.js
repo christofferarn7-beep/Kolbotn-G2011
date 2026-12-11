@@ -5,7 +5,7 @@
 // (Edge Function «konto»), ingen e-post. Roller fra public.profiles / parent_links (2.0).
 // Utviklingsdelen i skjema v3. Tilgangen styres av RLS: spilleren skriver sitt eget, treneren
 // skriver bare kommentarer, forelderen leser (F bare når spilleren deler).
-import { OMRADER, KORTNAVN } from './punkter.js';
+import { OMRADER, RUTINER, FRITT, NIVAER, KORTNAVN, sideLenke } from './punkter.js';
 
 const POSISJON = { keeper: 'Keeper', back: 'Back', stopper: 'Stopper', midtbane: 'Midtbane', kant: 'Kant', spiss: 'Spiss' };
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
@@ -114,39 +114,57 @@ export function lagKilde(sb, lag) {
   async function hentMeg() {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) throw new Error('Du er logget ut.');
-    const [profil] = await trygg(v2().from('profiles').select('id,full_name,role,player_id').eq('id', user.id), []);
+    const [profil] = await trygg(v2().from('profiles').select('id,username,full_name,role,player_id').eq('id', user.id), []);
     if (!profil) throw new Error('Fant ikke profilen din.');
     let spillerId = profil.player_id;
     if (profil.role === 'forelder') {
       const lenker = await trygg(v2().from('parent_links').select('player_id').eq('parent_id', user.id), []);
       spillerId = lenker[0]?.player_id; // shortcut: første barn, velger for flere barn kommer senere
     }
-    return { rolle: profil.role, navn: profil.full_name, spiller: spillerId ? await finnSpiller(spillerId) : null };
+    return { id: user.id, brukernavn: profil.username, rolle: profil.role, navn: profil.full_name, spiller: spillerId ? await finnSpiller(spillerId) : null };
   }
 
-  // ---------- Skjemaet: områder og punkter (felles startinnhold) ----------
-  let skjema = null; // { omrader (A–D, type niva), rutiner (E), omradeFor: { punktId: kode } }
+  // ---------- Skjemaet: nivåskala, områder og punkter (felles startinnhold i databasen, ikke i repoet) ----------
+  let skjema = null; // { omrader (A–D, type niva), rutiner (E, kilde spiller), fritt (F), omradeFor: { punktId: kode } }
   async function lesSkjema() {
     if (skjema) return skjema;
-    const [omr, pk] = await Promise.all([
+    const [omr, pk, kob] = await Promise.all([
       trygg(v3().from('omrader').select('kode,navn,type,sort').order('sort'), []),
-      trygg(v3().from('punkter').select('id,omrade,navn,forklaring,har_sider,sort').eq('aktiv', true).order('sort'), [])
+      // kilde kom i migrasjon 4 (FPN). Uten den: alle E-punkter fylles ut av spilleren, unntatt E1.
+      nyEllerGammel(() => v3().from('punkter').select('id,omrade,navn,forklaring,har_sider,kilde,sort').eq('aktiv', true).order('sort'),
+        () => v3().from('punkter').select('id,omrade,navn,forklaring,har_sider,sort').eq('aktiv', true).order('sort'), []),
+      trygg(v3().from('punkt_koblinger').select('punkt_id,type,ref,notat,sort').eq('type', 'spillmodell').order('sort'), [])
     ]);
     if (!omr.length || !pk.length) {
-      // shortcut: reserven er demolista. Lagres ikke i cache, så neste lesing prøver databasen igjen.
-      const omradeFor = Object.fromEntries(OMRADER.flatMap((o) => o.punkter.map((p) => [p.kode, o.kode])));
-      return { omrader: OMRADER, rutiner: [], omradeFor };
+      // Reserven har bare koder og plassholdere. Lagres ikke i cache, så neste lesing prøver databasen igjen.
+      return { omrader: OMRADER, rutiner: RUTINER, fritt: FRITT, omradeFor: Object.fromEntries(OMRADER.flatMap((o) => o.punkter.map((p) => [p.kode, o.kode]))) };
     }
+    const type = Object.fromEntries(omr.map((o) => [o.kode, o.type]));
     const omradeFor = Object.fromEntries(pk.map((p) => [p.id, p.omrade]));
-    const punkterI = (kode) => pk.filter((p) => p.omrade === kode)
-      .map((p) => ({ kode: p.id, navn: p.navn, sporsmal: p.forklaring || '', sider: p.har_sider }));
+    const tilPunkt = (p) => ({ kode: p.id, navn: p.navn, sporsmal: p.forklaring || '', sider: p.har_sider,
+      kilde: p.kilde || (p.id === 'E1' ? 'belastning' : 'spiller'),
+      lenker: kob.filter((k) => k.punkt_id === p.id).map((k) => ({ type: k.type, ref: k.ref, navn: k.notat || '' })) });
+    const punkterI = (kode) => pk.filter((p) => p.omrade === kode).map(tilPunkt);
+    const avType = (t) => omr.filter((o) => o.type === t);
     skjema = {
-      omrader: omr.filter((o) => o.type === 'niva').map((o) => ({ kode: o.kode, navn: o.navn, kort: KORTNAVN[o.kode] || o.navn, punkter: punkterI(o.kode) })),
-      rutiner: omr.filter((o) => o.type === 'rutine').flatMap((o) => punkterI(o.kode)),
+      omrader: avType('niva').map((o) => ({ kode: o.kode, navn: o.navn, kort: KORTNAVN[o.kode] || o.navn, punkter: punkterI(o.kode) })),
+      // E1 (kilde belastning) hentes fra øktloggen: ikke i rutinesjekken, og ikke i nevneren for E.
+      rutiner: avType('rutine').flatMap((o) => punkterI(o.kode)).filter((p) => p.kilde === 'spiller'),
+      fritt: pk.filter((p) => type[p.omrade] === 'fritt').map(tilPunkt),
       omradeFor
     };
     return skjema;
   }
+  let nivaer = null;
+  async function hentNivaer() {
+    if (nivaer) return nivaer;
+    const rader = await trygg(v3().from('nivaskala').select('niva,navn,forklaring').order('niva'), []);
+    if (rader.length < 5) return NIVAER;
+    nivaer = rader.map((r) => (r.forklaring ? r.navn + '. ' + r.forklaring : r.navn));
+    return nivaer;
+  }
+  const hentRutiner = async () => (await lesSkjema()).rutiner;
+  const hentFritt = async () => (await lesSkjema()).fritt;
   const hentOmrader = async () => (await lesSkjema()).omrader;
 
   // ---------- Vurderinger: rad <-> svar i appen ----------
@@ -183,7 +201,9 @@ export function lagKilde(sb, lag) {
     }
     const til = runde.levert_at.slice(0, 10);
     const fra = new Date(Date.parse(til) - 28 * 864e5).toISOString().slice(0, 10);
-    const sjekk = rutiner.length ? await trygg(v3().from('rutinesjekk').select('uke,dager').eq('player_id', spillerId).gte('uke', fra).lte('uke', til), []) : [];
+    const egne = new Set(rutiner.map((p) => p.kode));
+    const sjekk = rutiner.length ? (await trygg(v3().from('rutinesjekk').select('uke,punkt_id,dager').eq('player_id', spillerId).gte('uke', fra).lte('uke', til), []))
+      .filter((r) => !r.punkt_id || egne.has(r.punkt_id)) : [];
     const uker = new Set(sjekk.map((s) => s.uke)).size;
     v.E = uker ? (sjekk.reduce((a, s) => a + s.dager, 0) / (uker * 7 * rutiner.length)) * 5 : 0;
     return v;
@@ -379,7 +399,8 @@ export function lagKilde(sb, lag) {
     if (!prio.length) return [];
     const rader = await trygg(v3().from('punkt_koblinger').select('punkt_id,type,ref,notat').in('punkt_id', prio.map((p) => p.kode)).order('sort'), []);
     const TYPE = { program: 'Egentreningsprogram', demo: '3D-demo', ovelse: 'Øvelse', spillmodell: 'Spillmodellen' };
-    return rader.map((k) => ({ tittel: k.ref, under: `${k.punkt_id} · ${TYPE[k.type] || k.type}` })); // TODO: slå opp navn i programs/demos
+    return rader.map((k) => ({ kode: k.punkt_id, tittel: k.type === 'spillmodell' ? (k.notat || 'Spillmodellen') : k.ref, under: `${k.punkt_id} · ${TYPE[k.type] || k.type}`,
+      lenke: k.type === 'spillmodell' ? sideLenke(k.ref) : k.type === 'program' ? '#/trening/program?id=' + encodeURIComponent(k.ref) : '#/trening' })); // TODO: slå opp navn i programs/demos
   }
 
   // ---------- Laget (trener) ----------
@@ -401,7 +422,7 @@ export function lagKilde(sb, lag) {
 
   return {
     innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller, lagreSpillerprofil, lagreAvkrysning,
-    hentOmrader, hentKort, hentPrioriteringer, lagrePrioriteringer, hentKommentar, lagreKommentar,
+    hentOmrader, hentNivaer, hentRutiner, hentFritt, hentKort, hentPrioriteringer, lagrePrioriteringer, hentKommentar, lagreKommentar,
     hentUtkast, lagreSvar, leverRunde, hentOmgivelser, lagreOmgivelser,
     hentPlan, hentManeder, lagreManed, hentForslag, hentLaget,
     hentIDag, hentKalender, hentTrening, hentMegData,
