@@ -1,4 +1,4 @@
-﻿# Kjører v3-migrasjonene, startinnholdet og tilgangstestene i en egen, midlertidig
+﻿# Kjører v3-migrasjonene, startinnholdet og testene (v3_tilgang_test.sql og v3_justeringer_test.sql) i en egen, midlertidig
 # lokal Postgres-klynge. Rører verken Postgres-tjenesten, postgres-passordet eller
 # den ekte Supabase-databasen.
 #
@@ -70,9 +70,13 @@ try {
     $forventet = if ($scenario -eq 'tom') { '5' } else { '0' }
     $testUt = Join-Path $Mappe "$scenario-test.txt"
     if (Test-Path $testUt) { Remove-Item $testUt }
-    $psqlArg = @('-X', '-d', $scenario, '-v', 'ON_ERROR_STOP=0', '-v', "forventet_v3_regler=$forventet", '-f', (Join-Path $tests 'v3_tilgang_test.sql'))
-    $kmd = '"' + (Join-Path $PgBin 'psql.exe') + '" ' + (($psqlArg | ForEach-Object { '"' + $_ + '"' }) -join ' ') + ' > "' + $testUt + '" 2>&1'
-    cmd /c $kmd
+    # Testfilene kjøres i rekkefølge i samme database; v3_justeringer_test.sql bygger på
+    # testhjelperne og de oppdiktede personene fra v3_tilgang_test.sql.
+    foreach ($testfil in @('v3_tilgang_test.sql', 'v3_justeringer_test.sql')) {
+      $psqlArg = @('-X', '-d', $scenario, '-v', 'ON_ERROR_STOP=0', '-v', "forventet_v3_regler=$forventet", '-f', (Join-Path $tests $testfil))
+      $kmd = '"' + (Join-Path $PgBin 'psql.exe') + '" ' + (($psqlArg | ForEach-Object { '"' + $_ + '"' }) -join ' ') + ' >> "' + $testUt + '" 2>&1'
+      cmd /c $kmd
+    }
 
     $linjer = Get-Content $testUt -Encoding UTF8
     $ok = @($linjer | Where-Object { $_ -match 'NOTICE:\s+OK:' })

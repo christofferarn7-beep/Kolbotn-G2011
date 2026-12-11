@@ -84,8 +84,8 @@ select test.ok(not exists (
   select 1 from pg_class c where c.relnamespace = 'v3'::regnamespace and c.relkind = 'r' and not c.relrowsecurity
 ), 'RLS er på for alle tabeller i v3');
 
-select test.ok((select count(*) from pg_class c where c.relnamespace = 'v3'::regnamespace and c.relkind = 'r') = 12,
-  'v3 har 12 tabeller');
+select test.ok((select count(*) from pg_class c where c.relnamespace = 'v3'::regnamespace and c.relkind = 'r') = 14,
+  'v3 har 14 tabeller (12 + fokus_avkrysning og spillerprofil)');
 
 select test.ok(not exists (
   select 1 from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'v3'
