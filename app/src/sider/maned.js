@@ -18,20 +18,22 @@ export async function vis(ctx, param) {
   const base = location.hash.split('?')[0];
   const forrige = maneder.find((x) => x.nr === m.nr - 1);
   const gjort = m.jobbeMed.filter((j) => j.gjort).length;
+  const tom = !m.hovedfokus && !m.jobbeMed.length && !m.aktiviteter.length && !m.evaluering;
   const html = hode
     + `<nav class="maneder" aria-label="Måneder i planen">${maneder.map((x) =>
       `<a class="maned${x.status === 'ferdig' ? ' ferdig' : ''}" href="${esc(base)}?m=${x.nr}"${x.nr === m.nr ? ' aria-current="true"' : ''}>${esc(x.kort)}<small>${x.status === 'ferdig' ? 'Ferdig' : x.status === 'na' ? 'Nå' : '&nbsp;'}</small></a>`).join('')}</nav>`
+    + (tom ? '<section class="tavle"><p>Ingenting skrevet for denne måneden ennå.</p></section>' : '')
     + (m.hovedfokus ? `<section class="tavle" aria-labelledby="hoved"><h2 class="tavle-etikett" id="hoved">Hovedfokus</h2><p class="felt-tekst">${esc(m.hovedfokus)}</p></section>` : '')
     + (m.jobbeMed.length ? `<section class="tavle glatt" aria-labelledby="jobbe">
-        <div class="seksjon-hode"><h2 class="tavle-etikett" id="jobbe">Jobbe med</h2><span class="meta">${gjort} av ${m.jobbeMed.length} denne uka</span></div>
-        <ul>${m.jobbeMed.map((j) => `<li class="sjekk"><span class="boks${j.gjort ? ' pa' : ''}" aria-hidden="true">${j.gjort ? ikon('sjekk', 'ikon-liten') : ''}</span>
-          <span class="rad-tekst"><span>${esc(j.tekst)}<span class="skjult">${j.gjort ? ', gjort' : ', ikke gjort'}</span></span><span class="rad-under"><span class="kode liten">${esc(j.kode)}</span> ${esc(j.under)}</span></span></li>`).join('')}</ul></section>` : '')
+        <div class="seksjon-hode"><h2 class="tavle-etikett" id="jobbe">Jobbe med</h2>${m.jobbeMed.some((j) => j.gjort != null) ? `<span class="meta">${gjort} av ${m.jobbeMed.length} denne uka</span>` : ''}</div>
+        <ul>${m.jobbeMed.map((j) => `<li class="sjekk">${j.gjort == null ? '' : `<span class="boks${j.gjort ? ' pa' : ''}" aria-hidden="true">${j.gjort ? ikon('sjekk', 'ikon-liten') : ''}</span>`}
+          <span class="rad-tekst"><span>${esc(j.tekst)}${j.gjort == null ? '' : `<span class="skjult">${j.gjort ? ', gjort' : ', ikke gjort'}</span>`}</span>${j.kode ? `<span class="rad-under"><span class="kode liten">${esc(j.kode)}</span> ${esc(j.under)}</span>` : ''}</span></li>`).join('')}</ul></section>` : '')
     + (egen && m.status === 'na' && forslag.length ? `<section class="seksjon" aria-labelledby="forslag"><h2 class="h3" id="forslag">Forslag fra prioriteringene</h2>
         ${forslag.map((f) => `<div class="forslag"><span class="rad-tekst"><span class="rad-tittel">${esc(f.tittel)}</span><span class="rad-under">${esc(f.under)}</span></span>
           <button type="button" class="knapp sekundar liten" data-legg-til>${ikon('pluss', 'ikon-liten')}Legg til</button></div>`).join('')}
         <p class="lagret" aria-live="polite"></p></section>` : '')
     + (m.aktiviteter.length ? `<section class="tavle glatt" aria-labelledby="aktiv"><h2 class="tavle-etikett" id="aktiv">Spesielle aktiviteter</h2>
-        <ul>${m.aktiviteter.map((a) => `<li class="sjekk"><b class="niva-pil">${esc(a.dato)}</b><span>${esc(a.tekst)}</span></li>`).join('')}</ul></section>` : '')
+        <ul>${m.aktiviteter.map((a) => `<li class="sjekk">${a.dato ? `<b class="niva-pil">${esc(a.dato)}</b>` : ''}<span>${esc(a.tekst)}</span></li>`).join('')}</ul></section>` : '')
     + (m.evaluering ? `<section class="tavle glatt" aria-labelledby="evalm"><div class="seksjon-hode"><h2 class="tavle-etikett" id="evalm">Evaluering av ${esc(m.navn.toLowerCase())}</h2><span class="merke ok">Levert</span></div><p>${esc(m.evaluering)}</p></section>`
       : forrige?.evaluering ? `<section class="tavle glatt" aria-labelledby="evalf"><div class="seksjon-hode"><h2 class="tavle-etikett" id="evalf">Evaluering av ${esc(forrige.navn.toLowerCase())}</h2><span class="merke ok">Levert</span></div><p>${esc(forrige.evaluering)}</p></section>` : '');
 

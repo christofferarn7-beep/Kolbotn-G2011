@@ -10,14 +10,18 @@
 //                                      spiller = { id, navn, nr, posisjon, fot: 'hoyre'|'venstre', bilde: url|null }
 //  hentOmrader()                    -> [{ kode, navn, kort, punkter: [{ kode, navn, sporsmal, sider }] }]  (A–D)
 //  hentKort(spillerId)              -> { na: Runde|null, forrige: Runde|null }  Runde = { id, navn, levert, verdier: {A..E} }
-//  hentPrioriteringer(spillerId)    -> [{ kode, navn, fra, til, tiltak }]  (maks 3)
-//  hentKommentar(spillerId, hva)    -> { tekst, hvem, dato } | null       hva: 'evaluering' | 'plan'
-//  lagreKommentar(spillerId, hva, tekst)                                  (bare trener)
-//  hentUtkast(spillerId)            -> { id, navn, svar, forrigeSvar, prioriteringer, resultatmal }
+//  hentPrioriteringer(spillerId)    -> [{ kode, nokkel, side, navn, fra, til, tiltak }]  (maks 3)
+//  lagrePrioriteringer(planId, nokler)                                    nokler: ['C4:venstre', 'B4', …], maks 3
+//  hentKommentar(spillerId, hva, id?) -> { tekst, hvem, dato } | null     hva: 'evaluering' | 'plan' | 'maned' (id = månedsplanens id)
+//  lagreKommentar(spillerId, hva, tekst, id?)                             (bare trener)
+//  hentUtkast(spillerId)            -> { id, navn, svar, forrigeSvar, prioriteringer, resultatmal }  (åpner runde om ingen er åpen)
 //  lagreSvar(utkastId, kode, svar)  svar = { na, mal } eller { hoyre: {na, mal}, venstre: {na, mal} }
-//  leverRunde(utkastId, { prioriteringer, resultatmal })
-//  hentPlan(spillerId)              -> { periode, resultatmal, prioriteringer, fokus: [{ tekst, gjort }], evalueringApner, evaluering }
-//  hentManeder(spillerId)           -> [{ nr, kort, navn, status, hovedfokus, jobbeMed, aktiviteter, evaluering }]
+//  leverRunde(utkastId, { prioriteringer, resultatmal })                  (låser runden)
+//  hentOmgivelser(spillerId)        -> { tekst, delt } | null             (F; forelder ser den bare når den er delt)
+//  lagreOmgivelser(rundeId, tekst, delt)
+//  hentPlan(spillerId)              -> { id, periode, resultatmal, prioriteringer, fokus: [{ tekst, gjort: bool|null }], evalueringApner, evaluering }
+//  hentManeder(spillerId)           -> [{ id, planId, nr, kort, navn, status, hovedfokus, jobbeMed, aktiviteter, evaluering }]
+//  lagreManed(planId, maned, { hovedfokus, jobbe_med, spesielle_aktiviteter, evaluering })
 //  hentForslag(spillerId)           -> [{ tittel, under }]
 //  hentIDag()                       -> { ikkeLogget, neste, ukefokus, beskjed, kommer, lagstatus }
 //  hentKalender(fraIso, tilIso)     -> [{ id, dato, tid, tittel, under, type: 'trening'|'kamp'|'egen', avlyst }]

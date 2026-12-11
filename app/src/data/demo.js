@@ -187,6 +187,21 @@ export async function hentManeder() {
   ];
 }
 
+export async function lagrePrioriteringer(planId, liste) {
+  await ventLitt();
+  if (liste.length > 3) throw new Error('Maks 3 prioriteringer.');
+  S.prioriteringer = liste; lagre();
+}
+
+export const hentOmgivelser = async (spillerId) => (spillerId === 's7' ? S.omgivelser || null : null);
+export async function lagreOmgivelser(rundeId, tekst, delt) {
+  await ventLitt();
+  S.omgivelser = { tekst, delt: !!delt }; lagre();
+}
+
+// Demoen viser faste måneder; lagring er bare en pause så skjemaet oppfører seg likt.
+export const lagreManed = async () => { await ventLitt(); };
+
 export const hentForslag = async () => [{ tittel: 'Vendinger med venstre', under: '3D-demo og øvelse, 8 min' }];
 
 export async function hentIDag() {

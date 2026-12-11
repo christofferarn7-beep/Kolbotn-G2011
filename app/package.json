@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "bygg": "node scripts/bygg.mjs",
     "nytt-lag": "node scripts/nytt-lag.mjs",
-    "sjekk": "node scripts/sjekk-bygg.mjs"
+    "sjekk": "node scripts/sjekk-bygg.mjs",
+    "test": "node scripts/test-datalag.mjs"
   },
   "devDependencies": {
     "vite": "^8.4.2"

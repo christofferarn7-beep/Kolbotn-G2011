@@ -13,7 +13,13 @@ export async function vis(ctx) {
   if (ctx.meg.rolle !== 'spiller' || !ctx.meg.spiller) {
     return { html: topp('Egenevaluering', '', { tilbake: 'utvikling', tilbakeNavn: 'Utvikling' }) + '<p class="brod-2">Bare spilleren fyller ut egenevalueringen. Du kan lese den under Utvikling.</p>' };
   }
-  const [omrader, utkast] = await Promise.all([data.hentOmrader(), data.hentUtkast(ctx.meg.spiller.id)]);
+  let omrader, utkast;
+  try {
+    [omrader, utkast] = await Promise.all([data.hentOmrader(), data.hentUtkast(ctx.meg.spiller.id)]);
+  } catch (err) {
+    // F.eks. når v3 ennå ikke er slått på i databasen: rolig beskjed, ikke feilsiden.
+    return { html: topp('Egenevaluering', '', { tilbake: 'utvikling', tilbakeNavn: 'Utvikling' }) + `<section class="tavle"><p>${esc(err.message)}</p></section>` };
+  }
   const steg = omrader.flatMap((o) => o.punkter.map((p, i) => ({ type: 'punkt', omrade: o, punkt: p, nr: i + 1 })));
   steg.push({ type: 'prioriteringer' }, { type: 'resultatmal' });
   // Fortsett der spilleren slapp: første punkt uten svar.
