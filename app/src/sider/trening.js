@@ -43,7 +43,7 @@ async function visEgentrening(ctx) {
         <p class="meta">Opplegg du kan gjøre alene eller med en makker. Trykk på et program for hele økta med øvelsene i 3D.</p>`
     + (!L.programmer.length ? '<p class="tomt-tekst">Programmene kommer her.</p>'
       : `<div class="chips" role="group" aria-label="Vis programmer">${chip('alle', 'Alle', L.programmer.length)}${grupper.map(([k, n]) => chip(k, n, L.programmer.filter((p) => p.category === k).length)).join('')}</div>`
-        + grupper.filter(([k]) => filter === 'alle' || filter === k).map(([k, navn]) => `<h3 class="tavle-etikett">${esc(navn)}</h3><nav class="liste">${L.programmer.filter((p) => p.category === k).map(programRad).join('')}</nav>`).join(''))
+        + grupper.filter(([k]) => filter === 'alle' || filter === k).map(([k, navn]) => `<h3 class="h3 program-gruppe">${esc(navn)}</h3><nav class="liste">${L.programmer.filter((p) => p.category === k).map(programRad).join('')}</nav>`).join(''))
     + '</section>'
     + (t.tilPrioriteringer.length ? `<section class="seksjon" aria-labelledby="prio"><h2 class="h3" id="prio">${ctx.meg.rolle === 'spiller' ? 'Til prioriteringene dine' : 'Til prioriteringene'}</h2>
         <nav class="liste">${t.tilPrioriteringer.map((p) => `<a class="rad" href="${esc(p.lenke || '#/trening')}"><span class="kode">${esc(p.kode)}</span><span class="rad-tekst"><span class="rad-tittel">${esc(p.tittel)}</span><span class="rad-under">${esc(p.under)}</span></span>${ikon('chevron', 'chevron')}</a>`).join('')}</nav></section>` : '');
@@ -57,11 +57,17 @@ async function visEgentrening(ctx) {
   };
 }
 
+const KAT_IKON = { ball: "ball", sprint: "lyn", styrke: "vekt", annet: "balanse" };
+function katMerke(kat) {
+  const k = KAT_IKON[kat] ? kat : "annet";
+  return `<span class="kat-merke kat-${k}" aria-hidden="true">${ikon(KAT_IKON[k])}</span>`;
+}
+
 function programRad(p) {
   const n = antallDemoer(p.body);
   // Som 2.0s programBoks: navn, tid og kort tekst, hensikt, og hvor mange øvelser som kan ses i 3D.
-  return `<a class="rad" href="#/trening/program?id=${esc(encodeURIComponent(p.id))}"><span class="rad-tekst"><span class="rad-tittel">${esc(p.title)}</span>
-    <span class="rad-under">${esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · '))}</span>
+  return `<a class="rad program-rad" href="#/trening/program?id=${esc(encodeURIComponent(p.id))}">${katMerke(p.category)}<span class="rad-tekst"><span class="rad-tittel">${esc(p.title)}</span>
+    <span class="rad-under program-meta">${esc([p.minutes ? p.minutes + ' min' : '', p.summary || ''].filter(Boolean).join(' · '))}</span>
     ${p.purpose ? `<span class="rad-under">${esc(p.purpose)}</span>` : ''}</span>
     ${n ? `<span class="merke">${ikon('spill', 'ikon-liten')}${n} i 3D</span>` : ''}${ikon('chevron', 'chevron')}</a>`;
 }
@@ -190,7 +196,8 @@ function visPlan(L) {
       if (naa) {
         const totalt = Math.round((datoFraStr(p.end_date) - datoFraStr(p.start_date)) / DAG_MS) + 1;
         const gaatt = Math.round((datoFraStr(idag) - datoFraStr(p.start_date)) / DAG_MS) + 1;
-        dager = `<span class="meta">Dag ${gaatt} av ${totalt}</span>`;
+        // En strek per dag, som i 2.0: dagene som har gått er lyse, i dag er uthevet.
+        dager = `<span class="dagstriper" aria-hidden="true">${Array.from({ length: totalt }, (_, i) => `<i class="${i + 1 < gaatt ? 'gatt' : i + 1 === gaatt ? 'idag' : ''}"></i>`).join('')}</span><span class="meta">Dag ${gaatt} av ${totalt}</span>`;
       }
       return `<li class="${naa ? 'na' : p.end_date < idag ? 'ferdig' : ''}"><span class="kode">${esc(pn.kort)}</span><div class="rad-tekst"><b>${esc(pn.navn)}</b>
         <span class="rad-under">${esc(periodeTekst(p))}</span>${p.focus ? `<span>${esc(p.focus)}</span>` : ''}${dager}</div></li>`;

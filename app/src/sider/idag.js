@@ -1,9 +1,11 @@
 // I dag (C): det viktigste først. Erstatter 2.0s Hjem og Denne uka.
-// Spiller: logg økta, høydepåminnelse, neste økt, samtale, ukens fokus, resten av uka, feeden.
-// Forelder: neste økt, samtale, feeden. Trener: hvem har logget, varsler, neste økt, feeden med «Del noe nytt».
+// Som 2.0s Hjem: lagstripe og hilsen øverst, så neste økt som den ene store blokken.
+// Spiller: neste økt, logg økta, høydepåminnelse, samtale, ukens fokus, resten av uka, feeden.
+// Forelder: neste økt, samtale, feeden. Trener: neste økt, hvem har logget, varsler, feeden med «Del noe nytt».
 // Undersider: i-dag/logg?okt= (spiller logger), i-dag/okt?id= (treneren ser loggene fra én økt).
 import { data } from '../data/index.js';
-import { esc, langDato } from '../util.js';
+import lag from 'virtual:lag';
+import { esc, fil, langDato } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp, rad } from './felles.js';
 import {
@@ -32,7 +34,12 @@ export async function vis(ctx, sti) {
   const neste = nesteOkt(L);
   const naa = new Date();
 
-  let html = topp('I dag', meta, { logo: true }) + beskjedHtml();
+  // Toppen: lagets logo og navn, så en personlig hilsen (fornavn) med dato og periode under.
+  const fornavn = String(meg.navn || '').trim().split(/\s+/)[0];
+  let html = `<header class="topp-idag"><div class="lagstripe"><img src="${esc(fil(lag.logo))}" alt="${esc(lag.logoAlt)}">
+      <div><b>${esc(lag.navn.replace(lag.kortnavn, '').trim() || lag.navn)}</b><span>${esc(lag.kortnavn)}</span></div></div>
+    <h1 class="hilsen">${esc(fornavn ? 'Hei, ' + fornavn : 'I dag')}</h1><p class="meta">${esc(meta)}</p></header>`
+    + beskjedHtml() + oktTavle(neste);
 
   if (spiller && samtykke) {
     const ulogget = loggbare(L).filter((h) => !loggFor(L, h.id));
@@ -52,7 +59,7 @@ export async function vis(ctx, sti) {
   }
 
   if (trener && L.trener) html += lagstatus(L);
-  html += samtaleKort(L, rolle) + oktTavle(neste);
+  html += samtaleKort(L, rolle);
 
   if (spiller) {
     const d = await data.hentIDag();

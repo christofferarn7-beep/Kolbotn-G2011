@@ -2,7 +2,10 @@
 import './tokens.css';
 import 'virtual:lag.css';
 import './app.css';
+import './tema-mork.css';
 import lag from 'virtual:lag';
+// Lagets stil fra oppsettfila («tema»: "mork" | "lys"). Settes før noe tegnes, så siden ikke blinker.
+document.documentElement.dataset.tema = lag.tema || 'lys';
 import { data, erDemo } from './data/index.js';
 import { leggInnIkoner, ikon } from './ikoner.js';
 import { esc } from './util.js';

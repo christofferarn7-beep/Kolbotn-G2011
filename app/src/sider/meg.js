@@ -12,8 +12,10 @@ import { mindreValgt, settMindreBevegelse } from '../bevegelse.js';
 import { stemmePa, settStemme } from '../plass/stemme.js';
 import {
   md, dagInfo, kanLogges, sluttTid, LOGG_TYPER, SMERTE_NAVN, DAG_MS, ROLLE_NAVN, POSISJON_NAVN, cm, medFortegn, datoUtenAar, datoTekst,
-  dagerSiden, idagStr, osloDatoStr, tallFraTekst, DATO_RE, sjekkPassord
+  dagerSiden, idagStr, osloDatoStr, tallFraTekst, DATO_RE, sjekkPassord, periodeFor, periodeNavn, snitt, desimal, stor
 } from '../lag/hjelp.js';
+import { malSeksjon, kobleKommentarer } from './mal.js';
+import { periodeStriper, periodeStripeHtml } from './periode.js';
 
 const SAMTYKKE_VERSJON = '2026-11';
 
@@ -27,11 +29,13 @@ export async function vis(ctx, sti) {
   const rolle = meg.rolle;
 
   const profil = `<section class="profil" aria-label="Profil"><div class="mini-kort" aria-hidden="true">${esc(initialer(meg.navn || s?.navn || ''))}${meg.rolle === 'spiller' && s?.nr != null ? `<span class="kort-nr-merke">${esc(s.nr)}</span>` : ''}</div>
-      <div class="rad-tekst"><span class="h3">${esc(meg.navn || s?.navn || '')}</span>
+      <div class="rad-tekst"><span class="profil-navn">${esc(meg.navn || s?.navn || '')}</span>
       <span class="rad-under">${esc([rolle === 'spiller' ? (POSISJON_NAVN[s?.posisjon] || s?.posisjon || '') : ROLLE_NAVN[rolle], meg.brukernavn].filter(Boolean).join(' · '))}</span></div></section>`;
 
   let html = topp('Meg', lag.navn) + beskjedHtml() + profil;
-  if (rolle === 'spiller') html += harSamtykke(L, s?.id) ? belastningHtml(L) + okterHtml(L) + hoydeHtml(L)
+  // Samme rekkefølge som 2.0: perioden så langt, belastning, mine mål, mine økter, høyde.
+  if (rolle === 'spiller') html += harSamtykke(L, s?.id)
+    ? periodeHtml(L) + belastningHtml(L) + malSeksjon(L, L.mal || [], s?.id, false) + okterHtml(L) + hoydeHtml(L)
     : '<section class="tavle"><h2 class="tavle-etikett">Logg og høyde</h2><p>Foresatte må gi samtykke før du kan logge økter og legge inn høyden.</p><p class="meta">Be dem logge inn med koden de har fått fra treneren, og godkjenne under «Meg».</p></section>';
   if (rolle === 'forelder') html += forelderHtml(L);
   if (rolle === 'trener') {
@@ -61,6 +65,7 @@ export async function vis(ctx, sti) {
   return {
     html,
     koble: (rot) => {
+      kobleKommentarer(rot, ctx);
       rot.addEventListener('click', (e) => {
         const b = e.target.closest('[data-bryter]');
         if (b) {
@@ -109,6 +114,23 @@ export async function vis(ctx, sti) {
 }
 
 // ---------- Spiller ----------
+// ---------- Perioden så langt (som 2.0): en setning med egne tall og én stripe per økt ----------
+function periodeHtml(L) {
+  const p = periodeFor(L.perioder, idagStr());
+  if (!p || p.start_date > idagStr()) return '';
+  const striper = periodeStripeHtml(L, p, true);
+  if (!striper) return '';
+  const { logger } = periodeStriper(L, p, true);
+  const minutter = logger.reduce((sum, l) => sum + (l.minutes || 0), 0);
+  const smerter = logger.filter((l) => l.pain !== 'nei').length;
+  const deler = [];
+  if (logger.length) deler.push('snitt belastning ' + desimal(snitt(logger.map((l) => l.rpe))));
+  if (minutter) deler.push(minutter + ' minutter');
+  if (logger.length) deler.push(smerter ? 'smerter etter ' + smerter + (smerter === 1 ? ' økt' : ' økter') : 'ingen smerter');
+  return `<section class="tavle periode-kort" aria-labelledby="periode"><h2 class="h2" id="periode">${esc(periodeNavn(p).kort + ' så langt')}</h2>
+    ${striper}${deler.length ? `<p class="meta">${esc(stor(deler.join(' · ')))}</p>` : ''}</section>`;
+}
+
 function belastningHtml(L) {
   const rader = (L.logger || []).map((l) => ({ l, h: L.hendelser.find((x) => x.id === l.event_id) })).filter((x) => x.h)
     .sort((a, b) => new Date(a.h.starts_at) - new Date(b.h.starts_at)).slice(-8);
@@ -159,7 +181,8 @@ function hoydeGraf(hoyder) {
 }
 
 function hoydeHtml(L) {
-  const H = L.hoyder || [];
+  // Nyeste først uansett hvilken rekkefølge dataene kommer i (grafen tegnes eldst til venstre).
+  const H = [...(L.hoyder || [])].sort((a, b) => String(b.measured_on).localeCompare(String(a.measured_on)));
   const [siste, forrige] = H;
   let html = `<section class="tavle" aria-labelledby="hoyde"><div class="seksjon-hode"><h2 class="tavle-etikett" id="hoyde">Høyde</h2>${siste && dagerSiden(siste.measured_on) < 30 ? '' : '<span class="merke varsel">Tid for måling</span>'}</div>`;
   if (siste) {

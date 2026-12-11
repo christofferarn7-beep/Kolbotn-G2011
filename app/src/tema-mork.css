@@ -1,0 +1,129 @@
+/* =========================================================================
+   Mørk lagstil («tema»: "mork" i oppsettfila). Bygger på 2.0-stilen laget
+   kjenner: natteblå bunn, lyse aksenter, store blokkbokstaver.
+   Bare nøytrale tokens overstyres her; lagfargene kommer fortsatt fra
+   oppsettfila (aksenten brukes som knappefarge på mørk bunn).
+   ========================================================================= */
+
+:root[data-tema="mork"] {
+  color-scheme: dark;
+
+  --app-bg: #050B14;
+  --flate: #0C1A2B;
+  --flate-2: #10223A;
+  --blekk: #EAF2FB;            /* 17:1 på app-bg */
+  --blekk-2: #A9BCD0;          /* 10:1 */
+  --blekk-3: #8BA2BA;          /* 7:1 */
+  --strek: rgba(150, 195, 255, 0.12);
+  --strek-2: rgba(150, 195, 255, 0.22);
+
+  --tavle: #0C1A2B;
+  --tavle-linje: rgba(150, 195, 255, 0.10);
+  --tavle-ramme: rgba(150, 195, 255, 0.17);
+
+  /* Knapper og aktive valg: lys aksent med mørk tekst, som i 2.0 */
+  --lag-primar: var(--lag-aksent);
+  --lag-pa-primar: #04101C;
+  --lag-blekk: var(--lag-aksent);
+  --lag-tint: color-mix(in oklab, var(--lag-aksent) 12%, transparent);
+  --lag-tint-2: color-mix(in oklab, var(--lag-aksent) 20%, transparent);
+  --lag-strek: color-mix(in oklab, var(--lag-aksent) 30%, transparent);
+
+  --ok: #6FE3AE;
+  --ok-bg: rgba(111, 227, 174, 0.13);
+  --varsel: #F6C768;
+  --varsel-bg: rgba(246, 199, 104, 0.14);
+  --feil: #FF8E8E;
+  --feil-bg: rgba(255, 142, 142, 0.14);
+
+  --skygge-1: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.85);
+  --fokus: 0 0 0 2px var(--app-bg), 0 0 0 4px var(--lag-aksent);
+}
+
+:root[data-tema="mork"] body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, var(--kort-bg-2) 55%, transparent), transparent 60%),
+    var(--app-bg);
+  background-attachment: fixed;
+}
+
+/* Kort og flater: tynn lys kant i stedet for skygge på lys bunn */
+:root[data-tema="mork"] :is(.tavle, .logg, .liste, .feed-kort, .fokus-blokk, .rad-gruppe) {
+  border-color: var(--strek);
+}
+
+/* Lagstripe øverst (logo + navn), som 2.0 */
+.lagstripe { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0 var(--s-1); }
+.lagstripe img { width: 30px; height: 36px; object-fit: contain; }
+.lagstripe b { display: block; font: 700 1.25rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--blekk); }
+.lagstripe span { display: block; font-size: var(--t-mikro); letter-spacing: var(--sperring-etikett); text-transform: uppercase; color: var(--blekk-3); }
+
+/* Hilsen på I dag: stor, som «HEI, OLA» i 2.0 */
+.hilsen { font: 700 clamp(2.75rem, 13vw, 3.5rem)/0.95 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--blekk); margin: var(--s-4) 0 var(--s-1); }
+.hilsen + .meta { margin-bottom: var(--s-4); }
+
+/* Perioden så langt på Meg: stripe per økt (som 2.0). Fungerer i begge temaer. */
+.periode-kort { display: grid; gap: var(--s-3); }
+.stor-setning { font-size: 1.1875rem; line-height: 1.4; color: var(--blekk-2); }
+.stor-setning b { font: 700 1.875rem/1 var(--font-display); color: var(--blekk); padding: 0 1px; }
+.stripeteller { display: flex; gap: 4px; height: 34px; }
+.stripeteller > span { flex: 1 1 0; min-width: 3px; border-radius: 3px; background: color-mix(in oklab, var(--lag-primar) 22%, transparent); }
+.stripeteller > .pa { background: linear-gradient(180deg, #F4F9FF, color-mix(in oklab, var(--lag-aksent) 45%, #FFFFFF)); box-shadow: 0 0 0 1px var(--strek-2) inset; }
+.stripeteller > .bom { background: transparent; box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--lag-aksent) 55%, transparent) inset; }
+.stripeteller > .naa { background: var(--lag-aksent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--lag-aksent) 35%, transparent); }
+.stripeteller > .fram { background: color-mix(in oklab, var(--lag-primar) 14%, transparent); }
+.stripeteller > .avlyst { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--feil) 45%, transparent) 0 3px, transparent 3px 6px); }
+.stripe-forklaring { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--t-liten); color: var(--blekk-3); }
+.stripe-forklaring span { display: inline-flex; align-items: center; gap: 7px; }
+.stripe-forklaring i { width: 8px; height: 14px; border-radius: 2px; display: inline-block; }
+.stripe-forklaring .pa { background: #E6F2FF; box-shadow: 0 0 0 1px var(--strek-2) inset; }
+.stripe-forklaring .bom { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--lag-aksent) 55%, transparent) inset; }
+.stripe-forklaring .fram { background: color-mix(in oklab, var(--lag-primar) 30%, transparent); }
+.stripe-forklaring .avlyst { background: repeating-linear-gradient(135deg, var(--feil) 0 2px, transparent 2px 4px); }
+
+/* Navnet på Meg: stort, som i 2.0 */
+.profil-navn { display: block; font: 700 clamp(1.75rem, 8vw, 2.25rem)/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--blekk); }
+
+/* Periodekortet i Kalender og datoboksene i lister, som 2.0 */
+.periode-kort .h2 { text-transform: uppercase; }
+.periode-fokus { font-size: 1.0625rem; color: var(--blekk); }
+:root[data-tema="mork"] .dag-merke {
+  display: inline-grid; place-items: center; min-width: 52px; padding: 6px 4px;
+  border-radius: var(--r-2); background: var(--flate-2); border: 1px solid var(--strek);
+  font: 700 1.125rem/1 var(--font-display); color: var(--blekk);
+}
+:root[data-tema="mork"] .dag-merke b { font: 700 var(--t-mikro)/1.2 var(--font-tekst); letter-spacing: var(--sperring-etikett); text-transform: uppercase; color: var(--blekk-3); }
+:root[data-tema="mork"] .dag-merke.idag { background: var(--lag-primar); color: var(--lag-pa-primar); border-color: transparent; }
+:root[data-tema="mork"] .dag-merke.idag b { color: var(--lag-pa-primar); }
+
+/* Sideoverskrifter med store bokstaver, som 2.0 («KALENDER») */
+:root[data-tema="mork"] .topp .h1 { text-transform: uppercase; font-size: clamp(2.25rem, 11vw, 3rem); }
+
+/* Trening: programmer med fargede kategorimerker, som 2.0 */
+.kat-merke {
+  flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  color: #F4F9FF; background: linear-gradient(160deg, var(--kat-a), var(--kat-b));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 8px 18px -10px var(--kat-a);
+}
+.kat-merke svg { width: 26px; height: 26px; }
+.kat-ball { --kat-a: #2C83D8; --kat-b: #12497F; }
+.kat-sprint { --kat-a: #E0A43C; --kat-b: #8C5A12; }
+.kat-styrke { --kat-a: #4A9C86; --kat-b: #1E5446; }
+.kat-annet { --kat-a: #7A8FB0; --kat-b: #3A4A66; }
+.program-rad { gap: var(--s-4); }
+.program-rad .rad-tittel { font: 700 1.375rem/1.1 var(--font-display); }
+.program-meta { color: var(--lag-blekk); }
+.program-gruppe { margin-top: var(--s-4); }
+/* Fanene øverst på Trening skal få plass på smal mobil */
+.segment { overflow-x: auto; scrollbar-width: none; grid-auto-columns: minmax(max-content, 1fr); }
+.segment a { white-space: nowrap; padding-inline: 8px; font-size: 0.9375rem; }
+.program-rad .merke { background: var(--lag-tint-2); color: var(--lag-blekk); padding: 6px 12px; font-size: 0.875rem; }
+
+/* Utviklingsplanen: punktlister med prikker og dagstriper i årshjulet, som 2.0 */
+.tekst-md ul { list-style: none; padding-left: 0; }
+.tekst-md ul > li { position: relative; padding-left: 1.4em; }
+.tekst-md ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.55em; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--lag-aksent); }
+.dagstriper { display: flex; gap: 3px; height: 26px; margin: var(--s-2) 0 2px; }
+.dagstriper i { flex: 1 1 0; max-width: 4px; border-radius: 2px; background: color-mix(in oklab, var(--lag-aksent) 22%, transparent); }
+.dagstriper i.gatt { background: #E6F2FF; }
+.dagstriper i.idag { background: var(--lag-aksent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--lag-aksent) 35%, transparent); }

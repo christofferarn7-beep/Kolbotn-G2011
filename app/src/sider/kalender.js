@@ -8,6 +8,7 @@ import { ikon } from '../ikoner.js';
 import { topp } from './felles.js';
 import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, hendelseRad, param, ukeFra, ukeNav, ukeplan } from './lag-felles.js';
 import * as samtale from './samtale.js';
+import { periodeStripeHtml } from './periode.js';
 import {
   idagStr, osloDatoStr, mandagFor, isoUke, ukeTekst, periodeFor, periodeNavn, periodeTekst, periodeMnd, HENDELSE_TYPE, HENDELSE_STATUS,
   STANDARD_TITTEL, NY_OKT, MAKS_UKER, DATO_RE, KAL_KATEGORI, UKEDAG_KORT, tekstFelt, tidVerdi, osloTidspunkt, ukentligeDatoer,
@@ -56,8 +57,10 @@ export async function vis(ctx, sti) {
   html += `<section class="seksjon" aria-labelledby="arshjul"><h2 class="h3" id="arshjul">Årshjulet</h2><div class="chips">${L.perioder.map((p) =>
     `<a class="chip${p.start_date <= idag && idag <= p.end_date ? ' na' : ''}" href="#/kalender?periode=${esc(encodeURIComponent(p.id))}"${p.id === valgt.id ? ' aria-current="true"' : ''}>
       <b>${esc(periodeNavn(p).kort)}</b><span>${esc(periodeMnd(p))}</span></a>`).join('')}</div></section>`
-    + `<section class="tavle"><h2 class="tavle-etikett">${esc(periodeNavn(valgt).kort)} · ${esc(periodeNavn(valgt).navn)}</h2>
-      <p class="meta">${esc(periodeTekst(valgt))}</p>${valgt.focus ? `<p><b>Fokus:</b> ${esc(valgt.focus)}</p>` : ''}
+    // Periodekortet som i 2.0: stor tittel, datoer, fokus, og én stripe per økt (egne logger for spilleren).
+    + `<section class="tavle periode-kort"><h2 class="h2">${esc(periodeNavn(valgt).kort)} · ${esc(periodeNavn(valgt).navn)}</h2>
+      <p class="meta">${esc(periodeTekst(valgt))}</p>${valgt.focus ? `<p class="periode-fokus">${esc(valgt.focus)}</p>` : ''}
+      ${valgt.start_date <= idag ? periodeStripeHtml(L, valgt, ctx.meg.rolle === 'spiller' && harSamtykke(L, ctx.meg.spiller?.id), ' så langt') : ''}
       <a class="knapp tekst" href="#/trening/plan">Les utviklingsplanen</a></section>`;
   const hendelser = L.hendelser.filter((h) => {
     const d = osloDatoStr(new Date(h.starts_at));
