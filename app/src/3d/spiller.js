@@ -10,6 +10,7 @@ import {
 } from './kjerne.js';
 import { lagScene } from './scene.js';
 import { Stemme } from './stemme.js';
+import { Lydspor } from './lydspor.js';
 
 const IK = {
   spill: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
@@ -104,8 +105,10 @@ export class Avspiller {
     this.spiller = false;
     this.ferdig = false;
     this.fart = 1;
-    this.lydfil = valg.lydfil || null;
-    this.lyd = this.lydfil ? this.lydfil.pa !== false : valg.lyd !== false;
+    /* Innlest stemme (ett klipp per demo) holdes i takt med stegene av lydsporet. Uten den: talesyntese. */
+    this.spor = valg.lydfil ? new Lydspor(valg.lydfil, this.komp.steg) : null;
+    this.lydfil = this.spor;
+    this.lyd = this.spor ? true : valg.lyd !== false;
     this.snakker = false;
     this.brukerKamera = false;
     this.ovenfra = false;
@@ -251,7 +254,7 @@ export class Avspiller {
     else if (k === 'neste') this.hopp(Math.min(this.komp.steg.length - 1, this.idx + 1), true);
     else if (k === 'lyd') {
       this.lyd = !this.lyd;
-      if (this.lydfil) { if (this.lyd) this.lydfil.spill(); else this.lydfil.stopp(); }
+      if (this.spor) { if (this.lyd && this.spiller) this.spor.spill(this.idx, this.andel()); else this.spor.pause(); }
       if (!this.lyd) { Stemme.stopp(); this.snakker = false; }
       this.oppdaterLydKnapp();
     } else if (k === 'fart') {
@@ -287,13 +290,17 @@ export class Avspiller {
     this.spillKnapp.innerHTML = IK.pause;
     this.spillKnapp.setAttribute('aria-label', 'Pause');
     if (!this.snakket) this.siTekst();
+    if (this.spor && this.lyd) this.spor.spill(this.idx, this.andel());
   }
+
+  andel() { return clamp(this.t / Math.max(this.komp.steg[this.idx].dur, 0.01), 0, 1); }
 
   pause() {
     this.spiller = false;
     this.spillKnapp.innerHTML = IK.spill;
     this.spillKnapp.setAttribute('aria-label', 'Spill av');
     Stemme.stopp();
+    if (this.spor) this.spor.pause();
     this.snakker = false;
   }
 
@@ -344,6 +351,7 @@ export class Avspiller {
     this.t = 0;
     this.klokke = 0;
     this.visSteg(i);
+    if (this.spor) { if (this.spiller && this.lyd) this.spor.spill(i, 0); else this.spor.hopp(i); }
     if (spill && !this.spiller) this.spill();
     else if (this.spiller) this.siTekst();
   }
@@ -354,7 +362,9 @@ export class Avspiller {
     this.klokke += dt;
     this.t += dt * this.fart;
     if (this.snakker && this.klokke > this.taleFrist) this.snakker = false;
-    const lest = this.lyd && s.say && !this.lydfil ? !this.snakker && this.klokke >= this.lesetid * 0.6 : this.klokke >= this.lesetid / Math.max(this.fart, 0.6);
+    /* Med innlest stemme: steget er ferdig når stegets bit av lydklippet er lest (eller stemmen er av) */
+    if (this.spor) this.snakker = this.lyd ? this.spor.tikk(this.idx) : false;
+    const lest = this.spor && this.lyd ? !this.snakker : this.lyd && s.say ? !this.snakker && this.klokke >= this.lesetid * 0.6 : this.klokke >= this.lesetid / Math.max(this.fart, 0.6);
     if (this.t >= s.dur) {
       if (lest && this.klokke > 0.4) {
         if (this.idx < this.komp.steg.length - 1) this.hoppNeste();
@@ -370,10 +380,12 @@ export class Avspiller {
     this.snakket = false;
     this.visSteg(this.idx + 1);
     this.siTekst();
+    if (this.spor && this.lyd) this.spor.spill(this.idx, 0);
   }
 
   ferdigSpilt() {
     this.spiller = false;
+    if (this.spor) this.spor.pause();
     this.ferdig = true;
     this.spillKnapp.innerHTML = IK.igjen;
     this.spillKnapp.setAttribute('aria-label', 'Spill igjen');
@@ -681,6 +693,7 @@ export class Avspiller {
     this.stoppet = true;
     cancelAnimationFrame(this.raf);
     Stemme.stopp();
+    if (this.spor) this.spor.stopp();
     if (this.ro) this.ro.disconnect();
     gsap.killTweensOf([this.tekstEl, this.startEl, this.sceneEl]);
     if (this.S) this.S.frigi();

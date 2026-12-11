@@ -749,3 +749,13 @@ details.tavle:not([open]) { padding-block: var(--s-2); }
     100% { box-shadow: 0 0 0 9px transparent; }
   }
 }
+
+/* «Se appen som spiller» (treneren): tydelig stripe øverst, invertert så den skiller seg ut i både lys og mørk stil */
+.som-stripe { position: sticky; top: 0; z-index: 30; width: 100%; display: flex; align-items: center; justify-content: center; gap: var(--s-3);
+  padding: var(--s-2) var(--s-4); padding-top: max(var(--s-2), env(safe-area-inset-top)); background: var(--blekk); color: var(--app-bg);
+  font-size: var(--t-liten); line-height: var(--lh-tett); text-align: center; }
+.som-stripe b { font-weight: 700; }
+.som-avslutt { flex: none; min-height: 2rem; padding: 0 var(--s-3); border: 1.5px solid currentColor; border-radius: var(--r-pille);
+  background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.som-avslutt:hover { background: color-mix(in oklab, currentColor 12%, transparent); }
+.som-avslutt:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; box-shadow: none; }

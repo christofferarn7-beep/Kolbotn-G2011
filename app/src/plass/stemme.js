@@ -72,6 +72,52 @@ export async function spillStemme(id) {
 
 export function pauseStemme() { if (lyd && !lyd.paused) lyd.pause(); }
 
+// Manuset (public/lyd/manus.json) hentes én gang, første gang en demo med stemme åpnes.
+let manusLofte = null;
+function hentManus() {
+  if (!manusLofte) {
+    manusLofte = fetch(import.meta.env.BASE_URL + 'lyd/manus.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  }
+  return manusLofte;
+}
+
+/**
+ * Lydsporet til en 3D-demo, styrt av avspilleren (bot 5): ingenting spilles før avspilleren ber om det
+ * (fra «Spill av»), og lyden følger spill, pause og stegbytter. Samme <audio> som resten av stemmen,
+ * så stoppStemme() stopper også demoen. Returnerer null når demoen ikke har lyd eller stemmen er av.
+ */
+export function demoLyd(id) {
+  if (!id || !finnes.has(id) || !stemmePa()) return null;
+  const a = hentLyd();
+  const klargjor = () => {
+    if (naa === id) return;
+    a.pause();
+    a.preload = 'auto';
+    a.src = import.meta.env.BASE_URL + 'lyd/' + encodeURIComponent(id) + '.mp3';
+    naa = id;
+  };
+  klargjor();
+  try { a.load(); } catch { /* lastes ved første avspilling */ }
+  return {
+    id,
+    lyd: a,
+    manus: hentManus().then((m) => (typeof m[id] === 'string' ? m[id] : '')),
+    /** Klippets lengde i sekunder (NaN til metadata er lastet). */
+    varighet: () => a.duration,
+    tid: () => a.currentTime,
+    spiller: () => !a.paused && !a.ended,
+    /** Spill fra et tidspunkt (sekunder) eller fra der den står. Kall fra et trykk første gang. */
+    async spill(fra) {
+      klargjor();
+      if (fra != null && Number.isFinite(fra)) { try { a.currentTime = Math.max(0, fra); } catch { /* ikke lastet ennå */ } }
+      try { await a.play(); return true; } catch { varsle(); return false; }
+    },
+    hopp(fra) { klargjor(); try { a.currentTime = Math.max(0, fra); } catch { /* ikke lastet ennå */ } },
+    pause() { if (!a.paused) a.pause(); },
+    stopp: stoppStemme
+  };
+}
+
 export function stoppStemme() {
   if (!lyd) return;
   lyd.pause();

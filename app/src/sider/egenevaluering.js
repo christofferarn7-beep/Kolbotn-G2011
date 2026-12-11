@@ -89,7 +89,8 @@ export async function vis(ctx) {
         if (side) oppdaterFot(boks, svar);
         status('lagrer', 'Lagrer…');
         try {
-          await data.lagreSvar(utkast.id, kode, svar);
+          // Runden lages ved første svar; id-en kommer tilbake og brukes videre.
+          utkast.id = (await data.lagreSvar(utkast.id, kode, svar)) || utkast.id;
           status('ok', 'Lagret');
         } catch (err) {
           status('feil', 'Ikke lagret: ' + err.message);
@@ -100,7 +101,7 @@ export async function vis(ctx) {
         const delt = !!boks.querySelector('[name="delt"]')?.checked;
         utkast.fritt = { tekst: boks.querySelector('[name="fritt"]').value, delt };
         status('lagrer', 'Lagrer…');
-        try { await data.lagreOmgivelser(utkast.id, utkast.fritt.tekst.trim(), delt); status('ok', 'Lagret'); } catch (err) { status('feil', 'Ikke lagret: ' + err.message); }
+        try { utkast.id = (await data.lagreOmgivelser(utkast.id, utkast.fritt.tekst.trim(), delt)) || utkast.id; status('ok', 'Lagret'); } catch (err) { status('feil', 'Ikke lagret: ' + err.message); }
       }
 
       async function lever(knapp) {

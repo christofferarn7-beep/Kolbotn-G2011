@@ -36,10 +36,15 @@
 //  hentLaget()                      -> [{ spiller, prioriteringer }]  (bare trener)
 //  settDemoRolle(rolle), nullstillDemo()                              (bare demo)
 
+import { lagSomData } from './som.js';
+
 const DEMO = import.meta.env.VITE_DEMO === '1';
 
 // Supabase-klienten lastes bare når den trengs, så demoen ikke laster den.
 const kilde = DEMO ? await import('./demo.js') : (await import('./supabase.js')).kilde;
 
 export const erDemo = DEMO;
-export const data = kilde;
+// Pakket inn for «se appen som spiller»: da stoppes alt som skriver (data/som.js).
+// Navnet bestemmer hva som er lesing: hent*, last*, finn*, innlogget, glemLag, loggUt. Alt annet stoppes.
+export const som = lagSomData(kilde);
+export const data = som.data;

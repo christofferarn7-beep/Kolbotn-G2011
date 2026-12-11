@@ -61,10 +61,20 @@ async function test(navn, fn) {
 
 console.log('Datalaget mot falsk klient');
 
-await test('åpne runde: insert i v3.runder uten player_id', async () => {
-  const sb = falskKlient((k) => (k.tabell === 'runder' && har(k, 'insert') ? { data: { id: 'r-ny', startet: '2026-12-11' } } : standard(k)));
-  const u = await lagKilde(sb, lag).hentUtkast('p1');
-  assert.equal(u.id, 'r-ny');
+await test('egenevaluering: ingen runde ved åpning, ny runde (uten player_id) ved første svar', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'runder' && har(k, 'insert') ? { data: { id: 'r-ny' } } : standard(k)));
+  const kilde = lagKilde(sb, lag);
+  const u = await kilde.hentUtkast('p1');
+  assert.equal(u.id, null, 'ingen åpen runde: id null');
+  assert.equal(skriv(sb.logg).length, 0, 'å åpne siden skriver ingenting');
+  // To raske første svar samtidig: én ny runde, begge svarene i den
+  const [id1, id2] = await Promise.all([kilde.lagreSvar(null, 'A1', { na: 3, mal: 4 }), kilde.lagreSvar(null, 'C4', { hoyre: { na: 4, mal: 4 }, venstre: { na: 2, mal: 3 } })]);
+  assert.equal(id1, 'r-ny'); assert.equal(id2, 'r-ny');
+  assert.equal(sb.logg.filter((k) => k.tabell === 'runder' && har(k, 'insert')).length, 1, 'bare én runde');
+  assert.ok(sb.logg.filter((k) => k.tabell === 'vurderinger' && har(k, 'upsert')).every((k) => har(k, 'upsert')[1].runde_id === 'r-ny'));
+  // Med kjent id lages ingen ny runde
+  assert.equal(await kilde.lagreSvar('r-ny', 'A1', { na: 4, mal: 4 }), 'r-ny');
+  assert.equal(sb.logg.filter((k) => k.tabell === 'runder' && har(k, 'insert')).length, 1);
   const ins = sb.logg.find((k) => k.tabell === 'runder' && har(k, 'insert'));
   assert.equal(ins.schema, 'v3');
   assert.deepEqual(har(ins, 'insert')[1], {});
@@ -513,6 +523,52 @@ await test('trening: 3D-demoer fra public.demos; ingen demoer gir demo = null', 
   assert.equal(har(d, 'select')[1], 'id,title');
   const tom = await lagKilde(falskKlient((k) => standard(k)), lag).hentTrening('p1');
   assert.equal(tom.demo, null);
+});
+
+await test('egenevaluering: F-feltet eller levering uten svar lager runden først', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'runder' && har(k, 'insert') ? { data: { id: 'r-f' } } : standard(k)));
+  const kilde = lagKilde(sb, lag);
+  assert.equal(await kilde.lagreOmgivelser(null, 'Tekst', false), 'r-f');
+  assert.equal(har(sb.logg.find((k) => k.tabell === 'omgivelser'), 'upsert')[1].runde_id, 'r-f');
+  const sb2 = falskKlient((k) => (k.tabell === 'runder' && har(k, 'insert') ? { data: { id: 'r-l' } } : standard(k)));
+  await lagKilde(sb2, lag).leverRunde(null, { prioriteringer: ['A1'], resultatmal: '' });
+  const lever = sb2.logg.find((k) => k.rpc === 'lever_runde');
+  assert.equal(lever.args.p_runde_id, 'r-l');
+});
+
+// ---------- «Se appen som spiller» (treneren): ingen skriving ----------
+await test('se som spiller: alt som skriver stoppes, lesing virker, ingen skriv mot databasen', async () => {
+  const { lagSomData, megSom, ikkeMuligTekst } = await import('../src/data/som.js');
+  const { lagLagKilde } = await import('../src/data/lag-kilde.js');
+  const sb = falskKlient((k) => {
+    if (k.tabell === 'players') return { data: [{ id: 'p1', full_name: 'Ola Testesen', position: 'midtbane' }] };
+    return standard(k);
+  });
+  const kilde = { ...lagKilde(sb, lag), ...lagLagKilde(sb, lag) };
+  const som = lagSomData(kilde);
+  const t = { profiler: [{ id: 'u-ola', username: 'ola', full_name: 'Ola Testesen', role: 'spiller', player_id: 'p1' }, { id: 'u-mor', username: 'mor', full_name: 'Mor Testesen', role: 'forelder', player_id: null }] };
+  const meg = await megSom(som.data, t, { rolle: 'spiller', spiller: 'p1' });
+  assert.equal(meg.rolle, 'spiller'); assert.equal(meg.id, 'u-ola'); assert.equal(meg.spiller.id, 'p1');
+  const mor = await megSom(som.data, t, { rolle: 'forelder', spiller: 'p1', forelder: 'u-mor' });
+  assert.equal(mor.rolle, 'forelder'); assert.equal(mor.id, 'u-mor');
+  som.start({ rolle: 'spiller', navn: meg.navn });
+  // Det sidene leser for spilleren
+  await som.data.lastLag(meg);
+  await som.data.hentUtkast('p1'); await som.data.hentKort('p1'); await som.data.hentPlan('p1'); await som.data.hentManeder('p1');
+  await som.data.hentTrening('p1'); await som.data.hentPrioriteringer('p1'); await som.data.hentOmgivelser('p1');
+  await som.data.lastLag(mor);
+  // Alt som skriver, med ekte-lignende argumenter
+  const skrivere = Object.keys(kilde).filter((n) => !/^(hent|last|finn|innlogget$|glemLag$|loggUt$)/.test(n));
+  assert.ok(skrivere.length >= 30, 'fant skrivefunksjonene (' + skrivere.length + ')');
+  for (const n of ['lagreSvar', 'leverRunde', 'lagreOmgivelser', 'lagreLogg', 'lagreHoyde', 'bookSamtale', 'lagreAvkrysning', 'delInspirasjon', 'giSamtykke', 'nyKode', 'byttPassord']) assert.ok(skrivere.includes(n), n);
+  for (const n of skrivere) await assert.rejects(som.data[n]('p1', 'A1', { na: 3 }), { message: ikkeMuligTekst('spiller') }, n);
+  assert.deepEqual(skriv(sb.logg), [], 'ingen insert/update/upsert/delete');
+  assert.deepEqual(sb.logg.filter((k) => k.rpc && k.rpc !== 'samtale_tider_status'), [], 'ingen rpc som skriver');
+  assert.equal(ikkeMuligTekst('forelder'), 'Ikke mulig når du ser som forelder.');
+  // Avsluttet: skriving virker igjen
+  som.slutt();
+  await som.data.lagreSvar('r1', 'A1', { na: 3, mal: 4 });
+  assert.equal(skriv(sb.logg).length, 1);
 });
 
 console.log(`\n${ok} tester ok${process.exitCode ? ', noen feilet' : ''}.`);

@@ -6,7 +6,8 @@ import './tema-mork.css';
 import lag from 'virtual:lag';
 // Lagets stil fra oppsettfila («tema»: "mork" | "lys"). Settes før noe tegnes, så siden ikke blinker.
 document.documentElement.dataset.tema = lag.tema || 'lys';
-import { data, erDemo } from './data/index.js';
+import { data, erDemo, som } from './data/index.js';
+import { megSom } from './data/som.js';
 import { leggInnIkoner, ikon } from './ikoner.js';
 import { esc } from './util.js';
 import { lastOppstart, oppstartFeilHtml } from './oppstart.js';
@@ -56,13 +57,41 @@ function nyAdresse(r) {
 
 let ctx = null;
 let rydd = () => {};
+// «Se appen som spiller»: trenerens egen ctx tas vare på her mens ctx viser spilleren/forelderen.
+// Bare i minnet: omlasting gjør treneren til seg selv igjen.
+let trenerCtx = null;
+
+function nullstill() { ctx = null; trenerCtx = null; som.slutt(); }
 
 async function loggUt() {
   try { await data.loggUt(); } catch (e) { console.warn(e); } // logg ut lokalt selv uten nett
-  ctx = null;
+  nullstill();
   if (location.hash === '#/logg-inn') vis(); else location.hash = '#/logg-inn';
 }
-function oppfrisk() { ctx = null; data.glemLag?.(); vis(); }
+function oppfrisk() {
+  if (trenerCtx) { vis(); return; } // ingenting er lagret i «se som», så ingenting å lese på nytt
+  ctx = null; data.glemLag?.(); vis();
+}
+
+/** valg = { rolle: 'spiller'|'forelder', spiller: id, forelder?: profil-id }. Bare treneren. */
+async function seSom(valg) {
+  if (ctx?.meg.rolle !== 'trener' || !ctx.L.trener) throw new Error('Bare for trenere.');
+  const meg = await megSom(data, ctx.L.trener, valg);
+  const L = await data.lastLag(meg);
+  trenerCtx = ctx;
+  som.start({ rolle: meg.rolle, navn: meg.navn });
+  const fornavn = String(valg.rolle === 'forelder' ? meg.spiller.navn : meg.navn).split(' ')[0];
+  ctx = { ...trenerCtx, meg, L, som: { rolle: meg.rolle, tekst: valg.rolle === 'forelder' ? 'en forelder til ' + fornavn : fornavn } };
+  gaTil('i-dag');
+}
+function avsluttSom() {
+  if (!trenerCtx) return;
+  ctx = trenerCtx; trenerCtx = null;
+  som.slutt();
+  gaTil('meg/trener');
+}
+const somStripe = (s) => `<aside class="som-stripe" aria-label="Du ser appen som en annen"><span>Du ser appen som <b>${esc(s.tekst)}</b></span>
+  <button type="button" class="som-avslutt" data-avslutt-som>Avslutt</button></aside>`;
 
 const rute = () => location.hash.replace(/^#\/?/, '');
 const gaTil = (r) => { if (rute() === r) vis(); else location.hash = '#/' + r; };
@@ -89,7 +118,7 @@ async function vis() {
   let inne = false;
   try { inne = await data.innlogget(); } catch (e) { console.warn(e); }
   if (!inne) {
-    ctx = null;
+    nullstill();
     app.innerHTML = visInngang(r, { gaTil: start });
     return;
   }
@@ -98,25 +127,26 @@ async function vis() {
     const o = await lastOppstart(data);
     if (o.feil) {
       console.error(o.feil);
-      ctx = null;
+      nullstill();
       app.innerHTML = oppstartFeilHtml(o.feil.message, esc);
       app.querySelector('[data-proev-igjen]').addEventListener('click', () => { data.glemLag?.(); vis(); });
       app.querySelector('[data-logg-ut]').addEventListener('click', loggUt);
       app.querySelector('h1').focus();
       return;
     }
-    ctx = { meg: o.meg, L: o.L, gaTil, lag, loggUt, oppfrisk };
+    ctx = { meg: o.meg, L: o.L, gaTil, lag, loggUt, oppfrisk, seSom, avsluttSom };
   }
   const treff = finnSide(r) || { side: idag, param: [] };
   const fane = r.split('/')[0] in SIDER ? r.split('/')[0] : 'i-dag';
   try {
     const { html, koble } = await treff.side.vis(ctx, treff.param);
-    app.innerHTML = `<main class="skjerm" id="innhold">${html}</main>${fanebar(fane)}`;
+    app.innerHTML = (ctx.som ? somStripe(ctx.som) : '') + `<main class="skjerm" id="innhold">${html}</main>${fanebar(fane)}`;
     rydd = (koble && koble(app.querySelector('#innhold'))) || (() => {});
   } catch (e) {
     console.error(e);
     app.innerHTML = `<main class="skjerm"><h1 class="h1" tabindex="-1">Noe gikk galt</h1><p class="feilmelding" role="alert">${esc(e.message)}</p>
       <a class="knapp sekundar" href="#/i-dag">Til I dag</a></main>${fanebar(fane)}`;
+    if (ctx?.som) app.insertAdjacentHTML('afterbegin', somStripe(ctx.som));
   }
   // Ny side: til toppen og fokus på overskriften (ingen animasjon på fanebytte).
   window.scrollTo(0, 0);
@@ -125,12 +155,14 @@ async function vis() {
 }
 
 async function start(r = 'i-dag') {
-  ctx = null;
+  nullstill();
   gaTil(r);
 }
 
 leggInnIkoner();
 window.addEventListener('hashchange', vis);
+// Stripa i «se som»: tegnes av vis(), så klikket fanges her.
+app.addEventListener('click', (e) => { if (e.target.closest('[data-avslutt-som]')) avsluttSom(); });
 // Skjemaene på innloggingssidene håndteres her, siden de vises før ctx finnes.
 app.addEventListener('submit', async (e) => {
   const skjema = e.target.closest('form[data-inngang]');

@@ -34,6 +34,18 @@ export async function vis(ctx) {
       <div class="knapper-rad"><button type="button" class="knapp primar" data-handling="kopier">Kopier meldingen</button><button type="button" class="knapp tekst" data-handling="lukk-kode">Ferdig</button></div></section>`;
   }
 
+  // Se appen som en spiller eller en forelder: samme sider med deres data, uten å kunne lagre noe.
+  const forelderValg = t.lenker.map((l) => ({ l, p: t.profiler.find((p) => p.id === l.parent_id), s: aktive.find((x) => x.id === l.player_id) }))
+    .filter((x) => x.p && x.s).sort((a, b) => a.s.full_name.localeCompare(b.s.full_name, 'nb'));
+  html += `<section class="tavle" aria-labelledby="se-som"><h2 class="tavle-etikett" id="se-som">Se appen som spiller</h2>
+    <p class="meta">Se appen slik en spiller eller forelder ser den, med deres data. Du kan ikke lagre noe mens du ser som en annen.</p>
+    <form class="skjema" data-skjema="se-som" novalidate>
+      <div class="felt"><label for="somvalg">Hvem</label><select class="inndata" id="somvalg" name="hvem"><option value="">Velg spiller eller forelder</option>
+        <optgroup label="Spillere">${aktive.map((s) => `<option value="spiller:${esc(s.id)}">${esc(s.full_name)}</option>`).join('')}</optgroup>
+        ${forelderValg.length ? `<optgroup label="Foreldre">${forelderValg.map(({ l, p, s }) => `<option value="forelder:${esc(l.player_id)}:${esc(p.id)}">En forelder til ${esc(s.full_name.split(' ')[0])} (${esc(p.full_name || '')})</option>`).join('')}</optgroup>` : ''}
+      </select></div>
+      ${skjemaFeil}<button class="knapp sekundar" type="submit">Se appen som denne</button></form></section>`;
+
   html += `<section class="tavle"><h2 class="tavle-etikett">Ny konto</h2><p class="meta">Lag en kode og send den til personen. Koden gjelder i 14 dager. Spiller: velg spilleren. Forelder: velg barnet og skriv forelderens navn. Trener: skriv navnet.</p>
     <form class="skjema" data-skjema="ny-kode" novalidate>
       <div class="felt"><label for="krolle">Rolle</label><select class="inndata" id="krolle" name="rolle"><option value="spiller">Spiller</option><option value="forelder">Forelder</option><option value="trener">Trener</option></select></div>
@@ -124,6 +136,11 @@ export async function vis(ctx) {
         }
         if (rolle === 'spiller' && harKonto.has(d.spiller)) throw new Error('Spilleren har allerede konto. Bruk «Nytt passord» hvis passordet er glemt.');
         visKodeResultat(await data.nyKode(kropp), 'ny');
+      });
+      kobleSkjema(rot, 'se-som', async (d) => {
+        const [rolle, spiller, forelder] = String(d.hvem || '').split(':');
+        if (!spiller) throw new Error('Velg en spiller eller en forelder.');
+        await ctx.seSom({ rolle, spiller, forelder });
       });
       kobleSkjema(rot, 'passord-kode', async (d) => {
         if (!d.bruker) throw new Error('Velg hvem som trenger nytt passord.');

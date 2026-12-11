@@ -267,27 +267,42 @@ export function lagKilde(sb, lag) {
   }
 
   // ---------- Egenevaluering ----------
+  // Runden lages først når spilleren lagrer noe (første svar, F-feltet eller levering), ikke når siden åpnes.
+  // id = null betyr «ingen åpen runde ennå». Samtidige første svar deler samme nye runde.
+  let nyRunde = null;
+  function sikreRunde(id) {
+    if (id) return Promise.resolve(id);
+    nyRunde ||= kjor(v3().from('runder').insert({}).select('id').single()) // player_id settes av databasen
+      .then((r) => r.id, (e) => { nyRunde = null; throw e; });
+    return nyRunde;
+  }
+
   async function hentUtkast(spillerId) {
-    let [runde] = await kjor(v3().from('runder').select('id,startet').eq('player_id', spillerId).is('levert_at', null).order('startet', { ascending: false }).limit(1));
-    if (!runde) runde = await kjor(v3().from('runder').insert({}).select('id,startet').single()); // player_id settes av databasen
+    const [runde] = await kjor(v3().from('runder').select('id,startet').eq('player_id', spillerId).is('levert_at', null).order('startet', { ascending: false }).limit(1));
     const [forrige] = await leverte(spillerId, 1);
     const plan = await sistePlan(spillerId);
     return {
-      id: runde.id,
+      id: runde?.id || null,
       navn: periodeNavn(iso()) || 'Ny runde',
-      svar: await svarFor(runde.id),
+      svar: await svarFor(runde?.id),
       forrigeSvar: await svarFor(forrige?.id),
       prioriteringer: (await prioriteringerFor(plan)).map((p) => p.nokkel),
       resultatmal: plan?.resultatmal || ''
     };
   }
 
-  const lagreSvar = (utkastId, kode, svar) =>
-    kjor(v3().from('vurderinger').upsert(tilRad(utkastId, kode, svar), { onConflict: 'runde_id,punkt_id' }));
+  /** Gir runde-id-en tilbake (ny runde hvis utkastId er null). */
+  async function lagreSvar(utkastId, kode, svar) {
+    const id = await sikreRunde(utkastId);
+    await kjor(v3().from('vurderinger').upsert(tilRad(id, kode, svar), { onConflict: 'runde_id,punkt_id' }));
+    return id;
+  }
 
   /** Ett kall (rpc lever_runde, én transaksjon). Finnes ikke rpc-en ennå: tre steg som før. */
-  async function leverRunde(utkastId, { prioriteringer, resultatmal }) {
+  async function leverRunde(rundeId, { prioriteringer, resultatmal }) {
     const liste = prioListe(prioriteringer);
+    const utkastId = await sikreRunde(rundeId);
+    nyRunde = null; // neste runde lages på nytt ved første svar
     const { error } = await v3().rpc('lever_runde', {
       p_runde_id: utkastId, p_resultatmal: resultatmal || null,
       p_prioriteringer: liste.map((p) => ({ ...p, strategi: null }))
@@ -308,8 +323,12 @@ export function lagKilde(sb, lag) {
     const [f] = await trygg(v3().from('omgivelser').select('tekst,delt_med_forelder').eq('runde_id', runde.id), []);
     return f?.tekst ? { tekst: f.tekst, delt: f.delt_med_forelder } : null; // RLS: forelder får raden bare når den er delt
   }
-  const lagreOmgivelser = (rundeId, tekst, delt) =>
-    kjor(v3().from('omgivelser').upsert({ runde_id: rundeId, tekst, delt_med_forelder: !!delt }, { onConflict: 'runde_id' }));
+  /** Gir runde-id-en tilbake (ny runde hvis rundeId er null). */
+  async function lagreOmgivelser(rundeId, tekst, delt) {
+    const id = await sikreRunde(rundeId);
+    await kjor(v3().from('omgivelser').upsert({ runde_id: id, tekst, delt_med_forelder: !!delt }, { onConflict: 'runde_id' }));
+    return id;
+  }
 
   // ---------- Trenerens kommentarer ----------
   async function maalFor(spillerId, hva, id) {

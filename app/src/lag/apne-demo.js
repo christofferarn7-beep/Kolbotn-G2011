@@ -3,12 +3,12 @@
 //   "2.0" – 2.0s egen WebGL-motor (vendor/demo3d.js, ingen bibliotek)
 //   "ny"  – 3.0-motoren med three.js (src/3d/, pakket med). three lastes først når noen åpner en demo.
 // For å prøve uten nytt bygg: legg til ?3d=ny (eller ?3d=2.0) i adressen.
-// Stemmen: innleste lydfiler (plass/stemme.js, bot 6) spilles når demoen vises. Da er talesyntesen per steg av.
+// Stemmen: innleste lydfiler (plass/stemme.js, bot 6) spilles fra «Spill av» og følger stegene. Da er talesyntesen av.
 // Tilbake-knappen på mobilen lukker demoen (egen historikk-oppføring).
 import '../demo3d.css';
 import lagOppsett from 'virtual:lag';
 import { data } from '../data/index.js';
-import { spillStemme, stoppStemme, harStemme, stemmePa } from '../plass/stemme.js';
+import { stoppStemme, demoLyd } from '../plass/stemme.js';
 
 const spec = {};
 let apen = null;
@@ -78,12 +78,10 @@ export async function apneDemo(id, knapp) {
   history.pushState({ demo: id }, '', location.href);
   window.addEventListener('popstate', tilbake);
   // Innlest trenerstemme (ElevenLabs) når den finnes og er slått på; da tier motorens egen talesyntese.
-  const medStemme = harStemme(id) && stemmePa();
-  const valg = { lukk: () => history.back(), lyd: !medStemme };
-  /* Den nye motoren lar Stemme-knappen styre lydfila (av/på) i stedet for talesyntesen */
-  if (motorNavn === 'ny' && medStemme) valg.lydfil = { pa: true, spill: () => spillStemme(id), stopp: stoppStemme };
+  // Ingen lyd før «Spill av»: motoren starter, pauser og flytter lyden sammen med stegene.
+  const lydfil = demoLyd(id);
+  const valg = { lukk: () => history.back(), lyd: !lydfil, lydfil };
   apen.spiller = motor.vis(indre, spec[id], valg);
-  if (medStemme) spillStemme(id);
 }
 
 /** Kobler alle 3D-knappene i et område. Lukker en åpen demo når siden byttes. */

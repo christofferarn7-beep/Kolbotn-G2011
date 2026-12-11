@@ -135,24 +135,30 @@ export async function lagreKommentar(spillerId, hva, tekst) {
   lagre();
 }
 
+// Som i ekte modus: runden lages først ved første lagring, ikke når siden åpnes (id null = ingen runde ennå).
+const nyttUtkast = () => ({ id: 'u' + Date.now(), navn: 'Vår 2027', svar: {}, prioriteringer: [...S.prioriteringer], resultatmal: S.resultatmal });
+function sikreUtkast(utkastId) {
+  if (!S.utkast) { S.utkast = nyttUtkast(); lagre(); }
+  else if (utkastId && S.utkast.id !== utkastId) throw new Error('Fant ikke runden.');
+  return S.utkast;
+}
+
 export async function hentUtkast() {
-  if (!S.utkast) {
-    S.utkast = { id: 'u' + Date.now(), navn: 'Vår 2027', svar: {}, prioriteringer: [...S.prioriteringer], resultatmal: S.resultatmal };
-    lagre();
-  }
-  return { ...S.utkast, forrigeSvar: S.runder.at(-1)?.svar || {} };
+  const u = S.utkast || { ...nyttUtkast(), id: null };
+  return { ...u, svar: { ...u.svar }, forrigeSvar: S.runder.at(-1)?.svar || {} };
 }
 
 export async function lagreSvar(utkastId, kode, svar) {
   await ventLitt();
-  if (!S.utkast || S.utkast.id !== utkastId) throw new Error('Fant ikke runden.');
-  S.utkast.svar[kode] = svar;
+  const u = sikreUtkast(utkastId);
+  u.svar[kode] = svar;
   lagre();
+  return u.id;
 }
 
 export async function leverRunde(utkastId, { prioriteringer, resultatmal }) {
   await ventLitt();
-  if (!S.utkast || S.utkast.id !== utkastId) throw new Error('Fant ikke runden.');
+  sikreUtkast(utkastId);
   if (prioriteringer.length > 3) throw new Error('Maks 3 prioriteringer.');
   const forrige = S.runder.at(-1);
   S.runder.push({ id: 'r' + Date.now(), navn: S.utkast.navn, levert: idagStr(), svar: { ...forrige.svar, ...S.utkast.svar }, rutiner: forrige.rutiner });
@@ -206,7 +212,9 @@ export async function lagrePrioriteringer(planId, liste) {
 export const hentOmgivelser = async (spillerId) => (spillerId === 's7' ? S.omgivelser || null : null);
 export async function lagreOmgivelser(rundeId, tekst, delt) {
   await ventLitt();
+  const u = sikreUtkast(rundeId);
   S.omgivelser = { tekst, delt: !!delt }; lagre();
+  return u.id;
 }
 
 export async function lagreAvkrysning(mal, gjort) {

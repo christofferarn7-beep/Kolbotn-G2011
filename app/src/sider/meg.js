@@ -52,11 +52,11 @@ export async function vis(ctx, sti) {
         <div class="felt"><label for="bpw2">Gjenta passord</label><input id="bpw2" name="passord2" type="password" autocomplete="new-password" required></div>
         ${skjemaFeil}<button class="knapp sekundar" type="submit">Lagre passord</button></form></details>`
     + `<section class="seksjon" aria-labelledby="innst"><h2 class="h3" id="innst">Innstillinger</h2><div class="liste">
-        ${bryter('b-stemme', 'Stemme i demoene', 'Treneren forklarer øvelsen', stemmePa())}
+        ${bryter('b-stemme', 'Stemme i demoene', 'Treneren forklarer øvelsen · Stemme: ElevenLabs', stemmePa())}
         ${bryter('b-bevegelse', 'Mindre bevegelse', 'Følger telefonen, kan slås på her', mindreValgt())}
-        ${erDemo ? '' : '<button type="button" class="rad knapp-rad" data-logg-ut><span class="rad-tekst"><span class="rad-tittel">Logg ut</span></span></button>'}
+        ${erDemo || ctx.som ? '' : '<button type="button" class="rad knapp-rad" data-logg-ut><span class="rad-tekst"><span class="rad-tittel">Logg ut</span></span></button>'}
       </div></section>`
-    + (erDemo ? `<section class="demo-bar" aria-labelledby="demo-tittel"><h2 class="tavle-etikett" id="demo-tittel">Demo: vis appen som</h2>
+    + (erDemo && !ctx.som ? `<section class="demo-bar" aria-labelledby="demo-tittel"><h2 class="tavle-etikett" id="demo-tittel">Demo: vis appen som</h2>
       <div class="segment" role="group" aria-label="Rolle">${['spiller', 'forelder', 'trener'].map((r) =>
         `<button type="button" data-rolle="${r}" aria-pressed="${rolle === r}">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</div>
       <button type="button" class="knapp tekst" data-nullstill>Nullstill demoen</button>
@@ -245,5 +245,6 @@ function hjelpHtml(rolle) {
   }[rolle] || [];
   return `<details class="tavle"><summary class="knapp tekst">${ikon('bok', 'ikon-liten')}Slik bruker du appen</summary>
     <dl class="forklaringsliste">${punkter.map(([n, t]) => `<dt>${esc(n)}</dt><dd>${esc(t)}</dd>`).join('')}
+    <dt>Stemme</dt><dd>Stemme: ElevenLabs. Den brukes når treneren forklarer øvelsene i 3D-demoene.</dd>
     <dt>Tips</dt><dd>Legg siden til på Hjem-skjermen, så funker den som en app. På iPhone: Del-knappen i Safari, deretter «Legg til på Hjem-skjerm».</dd></dl></details>`;
 }

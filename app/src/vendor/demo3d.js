@@ -2299,7 +2299,9 @@ function Avspiller(rot, spec, valg) {
   this.spiller = false;
   this.ferdig = false;
   this.fart = 1;
-  this.lyd = valg.lyd !== false;
+  /* 3.0: innlest stemme (valg.lydfil) følger Spill/Pause; Stemme-knappen slår den av og på. Ingen autostart. */
+  this.lydfil = valg.lydfil || null;
+  this.lyd = this.lydfil ? true : valg.lyd !== false;
   this.snakker = false;
   this.brukerKamera = false;
   this.ovenfra = false;
@@ -2434,7 +2436,7 @@ Avspiller.prototype.bygg = function () {
 Avspiller.prototype.oppdaterLydKnapp = function () {
   this.lydKnapp.innerHTML = (this.lyd ? IK.lyd : IK.uten) + '<span>' + (this.lyd ? 'Stemme' : 'Uten lyd') + '</span>';
   this.lydKnapp.setAttribute('aria-pressed', String(this.lyd));
-  if (Stemme.norsk === false && this.lyd) this.merkEl.textContent = 'Fant ingen norsk stemme på enheten. Teksten står på skjermen.';
+  if (Stemme.norsk === false && this.lyd && !this.lydfil) this.merkEl.textContent = 'Fant ingen norsk stemme på enheten. Teksten står på skjermen.';
   else this.merkEl.textContent = '';
 };
 
@@ -2445,6 +2447,7 @@ Avspiller.prototype.knapp = function (k) {
   else if (k === 'neste') this.hopp(Math.min(this.komp.steg.length - 1, this.idx + 1), true);
   else if (k === 'lyd') {
     this.lyd = !this.lyd;
+    if (this.lydfil) { if (this.lyd && this.spiller) this.lydfil.spill(); else this.lydfil.pause(); }
     if (!this.lyd) { Stemme.stopp(); this.snakker = false; }
     this.oppdaterLydKnapp();
   } else if (k === 'fart') {
@@ -2466,6 +2469,7 @@ Avspiller.prototype.spill = function () {
   this.spillKnapp.innerHTML = IK.pause;
   this.spillKnapp.setAttribute('aria-label', 'Pause');
   if (!this.snakket) this.siTekst();
+  if (this.lydfil && this.lyd) this.lydfil.spill();
 };
 
 Avspiller.prototype.pause = function () {
@@ -2473,6 +2477,7 @@ Avspiller.prototype.pause = function () {
   this.spillKnapp.innerHTML = IK.spill;
   this.spillKnapp.setAttribute('aria-label', 'Spill av');
   Stemme.stopp();
+  if (this.lydfil) this.lydfil.pause();
   this.snakker = false;
 };
 
@@ -2480,7 +2485,7 @@ Avspiller.prototype.siTekst = function () {
   const s = this.komp.steg[this.idx];
   this.snakket = true;
   this.lesetid = 1.2 + s.text.split(/\s+/).length * 0.3;
-  if (this.lyd && s.say) {
+  if (this.lyd && s.say && !this.lydfil) {
     this.snakker = true;
     const id = (this.taleId = (this.taleId || 0) + 1);
     const ord = s.say.split(/\s+/).length;
@@ -2531,7 +2536,7 @@ Avspiller.prototype.tikk = function (dt) {
   this.klokke += dt;
   this.t += dt * this.fart;
   if (this.snakker && this.klokke > this.taleFrist) this.snakker = false;
-  const lest = this.lyd && s.say ? !this.snakker && this.klokke >= this.lesetid * 0.6 : this.klokke >= this.lesetid / Math.max(this.fart, 0.6);
+  const lest = this.lyd && s.say && !this.lydfil ? !this.snakker && this.klokke >= this.lesetid * 0.6 : this.klokke >= this.lesetid / Math.max(this.fart, 0.6);
   if (this.t >= s.dur) {
     if (lest && this.klokke > 0.4) {
       if (this.idx < this.komp.steg.length - 1) {
@@ -2558,6 +2563,7 @@ Avspiller.prototype.hoppNeste = function () {
 
 Avspiller.prototype.ferdigSpilt = function () {
   this.spiller = false;
+  if (this.lydfil) { this.lydfil.pause(); this.lydfil.hopp(0); }
   this.ferdig = true;
   this.spillKnapp.innerHTML = IK.igjen;
   this.spillKnapp.setAttribute('aria-label', 'Spill igjen');
@@ -3059,7 +3065,7 @@ Avspiller.prototype.tegnOverlegg = function (W, H, dpr, step, t, figurer, dt) {
       const q = f.bygd.pkt.headTop;
       const p = this.proj([q[0], q[1] + 0.6, -q[2]], W, H);
       if (p) fargePille(g, p[0], p[1], e.text, e.color, dpr, true);
-      if (!e.sagt && this.lyd && this.spiller) {
+      if (!e.sagt && this.lyd && !this.lydfil && this.spiller) {
         e.sagt = true;
         if (!this.snakker) Stemme.si(e.text);
       }
@@ -3089,6 +3095,7 @@ Avspiller.prototype.stopp = function () {
   this.stoppet = true;
   cancelAnimationFrame(this.raf);
   Stemme.stopp();
+  if (this.lydfil) this.lydfil.stopp();
   if (this.G) {
     const lose = this.G.gl.getExtension('WEBGL_lose_context');
     if (lose) lose.loseContext();
