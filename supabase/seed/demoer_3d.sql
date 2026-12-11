@@ -14,7 +14,7 @@ set spec = jsonb_set(d.spec, '{cones}', k.cones, true)
 from (values
   ('vendinger', '[{"p":[-3.6,0.7]},{"p":[-3.6,-0.7]},{"p":[1.3,0.7]},{"p":[1.3,-0.7]}]'::jsonb), -- port ved start og ved vendepunktet
   ('foring-finter', '[{"p":[-1.5,-3]},{"p":[12,-3]},{"p":[12,6]},{"p":[-1.5,6]}]'::jsonb), -- hjørnene i føringsfeltet (12–15 m)
-  ('veggpasning', '[{"p":[-0.8,0.1]},{"p":[0.8,0.1]}]'::jsonb), -- port der du står, 5–6 m fra veggen
+  ('veggpasning', '[{"p":[-0.8,-0.6]},{"p":[0.8,-0.6]}]'::jsonb), -- port rett bak der du står (ikke oppå avstandsstreken), 5–6 m fra veggen
   ('stige', '[{"p":[0.3,0.7]},{"p":[0.3,-0.7]},{"p":[6.2,0.7]},{"p":[6.2,-0.7]}]'::jsonb), -- start og slutt på stigen
   ('messi-test', '[{"p":[-0.7,0.7]},{"p":[-0.7,-0.7]},{"p":[3.6,1.9]}]'::jsonb), -- startport og ytterkant av føringsfeltet
   ('sjonglering', '[{"p":[-1.5,-1.5]},{"p":[1.5,-1.5]},{"p":[1.5,1.5]},{"p":[-1.5,1.5]}]'::jsonb), -- rute på 3 × 3 m du skal holde deg inne i
