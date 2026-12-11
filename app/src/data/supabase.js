@@ -8,7 +8,7 @@ const sb = createClient(lag.supabase.url, lag.supabase.nokkel, {
 });
 
 export const {
-  innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller,
+  innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller, lagreSpillerprofil, lagreAvkrysning,
   hentOmrader, hentKort, hentPrioriteringer, lagrePrioriteringer, hentKommentar, lagreKommentar,
   hentUtkast, lagreSvar, leverRunde, hentOmgivelser, lagreOmgivelser,
   hentPlan, hentManeder, lagreManed, hentForslag, hentLaget,

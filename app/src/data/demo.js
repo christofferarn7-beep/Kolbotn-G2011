@@ -160,7 +160,7 @@ export async function hentPlan(spillerId) {
     periode: 'August 2026 til januar 2027',
     resultatmal: S.resultatmal,
     prioriteringer: S.prioriteringer.map(prioritet),
-    fokus: S.fokus,
+    fokus: S.fokus.map((f) => ({ ...f, mal: { planId: 'plan-demo', tekst: f.tekst } })),
     evalueringApner: '2027-01-31',
     evaluering: null
   };
@@ -172,6 +172,8 @@ export async function hentManeder() {
     { tekst: 'Skulderblikk i smålagsspill', kode: 'B4', under: 'Se demoen «Orientering»', gjort: true },
     { tekst: 'Sprintprogram 1, to ganger', kode: 'D2', under: '20 min, før lagtreningen', gjort: false }
   ];
+  const ak = S.avkrysning || {};
+  jobbe.forEach((j) => { j.mal = { maanedsplanId: 'm5', tekst: j.tekst }; if (j.tekst in ak) j.gjort = ak[j.tekst]; });
   const m = (nr, kort, navn, status, extra = {}) => ({ nr, kort, navn, status, hovedfokus: '', jobbeMed: [], aktiviteter: [], evaluering: null, ...extra });
   return [
     m(1, 'aug', 'August', 'ferdig', { evaluering: 'Kom i gang med programmet, men glemte venstrefoten i kamp.' }),
@@ -198,6 +200,14 @@ export async function lagreOmgivelser(rundeId, tekst, delt) {
   await ventLitt();
   S.omgivelser = { tekst, delt: !!delt }; lagre();
 }
+
+export async function lagreAvkrysning(mal, gjort) {
+  await ventLitt();
+  if (mal.planId) S.fokus = S.fokus.map((f) => (f.tekst === mal.tekst ? { ...f, gjort } : f));
+  else S.avkrysning = { ...S.avkrysning, [mal.tekst]: gjort };
+  lagre();
+}
+export const lagreSpillerprofil = async () => { await ventLitt(); };
 
 // Demoen viser faste måneder; lagring er bare en pause så skjemaet oppfører seg likt.
 export const lagreManed = async () => { await ventLitt(); };

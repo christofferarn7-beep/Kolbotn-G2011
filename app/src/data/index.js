@@ -7,7 +7,7 @@
 //  innlogget()                      -> boolean
 //  loggInn(brukernavn, passord)     forsteGang({kode, brukernavn, passord})    nyttPassord({kode, passord})    loggUt()
 //  hentMeg()                        -> { rolle: 'spiller'|'forelder'|'trener', navn, spiller|null }
-//                                      spiller = { id, navn, nr, posisjon, fot: 'hoyre'|'venstre', bilde: url|null }
+//                                      spiller = { id, navn, nr, posisjon, fot: 'hoyre'|'venstre'|'begge'|null, bilde: url|null }
 //  hentOmrader()                    -> [{ kode, navn, kort, punkter: [{ kode, navn, sporsmal, sider }] }]  (A–D)
 //  hentKort(spillerId)              -> { na: Runde|null, forrige: Runde|null }  Runde = { id, navn, levert, verdier: {A..E} }
 //  hentPrioriteringer(spillerId)    -> [{ kode, nokkel, side, navn, fra, til, tiltak }]  (maks 3)
@@ -22,6 +22,9 @@
 //  hentPlan(spillerId)              -> { id, periode, resultatmal, prioriteringer, fokus: [{ tekst, gjort: bool|null }], evalueringApner, evaluering }
 //  hentManeder(spillerId)           -> [{ id, planId, nr, kort, navn, status, hovedfokus, jobbeMed, aktiviteter, evaluering }]
 //  lagreManed(planId, maned, { hovedfokus, jobbe_med, spesielle_aktiviteter, evaluering })
+//                                      fokus/jobbeMed-punkter har mal = { planId | maanedsplanId, tekst }; gjort null = kan ikke lagres
+//  lagreAvkrysning(mal, gjort)                                            (bare spilleren)
+//  lagreSpillerprofil(spillerId, { draktnummer, foretrukket_fot })        (spilleren eller treneren)
 //  hentForslag(spillerId)           -> [{ tittel, under }]
 //  hentIDag()                       -> { ikkeLogget, neste, ukefokus, beskjed, kommer, lagstatus }
 //  hentKalender(fraIso, tilIso)     -> [{ id, dato, tid, tittel, under, type: 'trening'|'kamp'|'egen', avlyst }]

@@ -23,11 +23,23 @@ export function lagKilde(sb, lag) {
   const normKode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
   // Skjemaet v3 er ikke eksponert i Data API ennå (PGRST106), eller annen feil: rolig tom tilstand.
-  const ikkePaa = (error) => error && (error.code === 'PGRST106' || /schema/i.test(error.message || ''));
+  const ikkePaa = (error) => error && (error.code === 'PGRST106' || /schema must be one of/i.test(error.message || ''));
+  // Justeringene (migrasjon 20261211090000) er kanskje ikke kjørt: rpc, tabell eller kolonne finnes ikke.
+  // Da faller vi tilbake til oppførselen fra før.
+  const MANGLER = new Set(['PGRST202', 'PGRST204', 'PGRST205', '42703', '42883', '42P01']);
+  const mangler = (error) => !!error && MANGLER.has(error.code);
   async function trygg(sporring, reserve) {
     const { data, error } = await sporring;
     if (error) { console.warn('[data]', error.code || '', error.message); return reserve; }
     return data ?? reserve;
+  }
+  /** Prøver ny spørring; mangler den nye kolonnen/tabellen, kjøres den gamle. */
+  async function nyEllerGammel(ny, gammel, reserve) {
+    const { data, error } = await ny();
+    if (!error) return data ?? reserve;
+    if (mangler(error) && gammel) return trygg(gammel(), reserve);
+    console.warn('[data]', error.code || '', error.message);
+    return reserve;
   }
   function feil(error) {
     if (!error) return;
@@ -68,12 +80,20 @@ export function lagKilde(sb, lag) {
   const loggUt = () => sb.auth.signOut().catch(() => {});
 
   // ---------- Personer (2.0) ----------
-  const somSpiller = (p) => p && { id: p.id, navn: p.full_name, nr: null, posisjon: POSISJON[p.position] || p.position || '', fot: null, bilde: null };
+  // Draktnummer og fot fra v3.spillerprofil (mangler tabellen: null, som før).
+  const somSpiller = (p, prof) => p && { id: p.id, navn: p.full_name, nr: prof?.draktnummer ?? null,
+    posisjon: POSISJON[p.position] || p.position || '', fot: prof?.foretrukket_fot ?? null, bilde: null };
+  const profiler = (ids) => (ids.length
+    ? trygg(v3().from('spillerprofil').select('player_id,draktnummer,foretrukket_fot').in('player_id', ids), [])
+    : Promise.resolve([]));
 
   async function finnSpiller(id) {
-    const [p] = await trygg(v2().from('players').select('id,full_name,position').eq('id', id), []);
-    return somSpiller(p);
+    const [[p], prof] = await Promise.all([trygg(v2().from('players').select('id,full_name,position').eq('id', id), []), profiler([id])]);
+    return somSpiller(p, prof[0]);
   }
+  /** Spilleren selv eller treneren (RLS). felter: { draktnummer, foretrukket_fot } */
+  const lagreSpillerprofil = (spillerId, felter) =>
+    kjor(v3().from('spillerprofil').upsert({ player_id: spillerId, ...felter }, { onConflict: 'player_id' }));
 
   async function hentMeg() {
     const { data: { user } } = await sb.auth.getUser();
@@ -167,19 +187,21 @@ export function lagKilde(sb, lag) {
     .select('id,runde_id,fra,til,resultatmal,fokus_hverdag,evaluering')
     .eq('player_id', spillerId).order('fra', { ascending: false }).order('created_at', { ascending: false }).limit(1), []))[0] || null;
 
-  /** Svak fot: siden som er lavest. Skjemaet lagrer ikke hvilken side som er prioritert (se rapport til bot 3). */
+  /** Svak fot: siden som er lavest. Reserve når prioriteringen ikke har lagret side (eldre skjema). */
   const svakSide = (s) => (s?.hoyre?.na && s?.venstre?.na ? (s.venstre.na <= s.hoyre.na ? 'venstre' : 'hoyre') : null);
 
   async function prioriteringerFor(plan) {
     if (!plan) return [];
-    const rader = await trygg(v3().from('prioriteringer').select('plass,punkt_id,strategi').eq('plan_id', plan.id).order('plass'), []);
+    const rader = await nyEllerGammel(
+      () => v3().from('prioriteringer').select('plass,punkt_id,side,strategi').eq('plan_id', plan.id).order('plass'),
+      () => v3().from('prioriteringer').select('plass,punkt_id,strategi').eq('plan_id', plan.id).order('plass'), []);
     const { omrader } = await lesSkjema();
     const punkt = (id) => omrader.flatMap((o) => o.punkter).find((p) => p.kode === id);
     const svar = await svarFor(plan.runde_id);
     return rader.map((r) => {
       const p = punkt(r.punkt_id);
       const s = svar[r.punkt_id];
-      const side = p?.sider ? svakSide(s) : null;
+      const side = r.side ?? (p?.sider ? svakSide(s) : null);
       const verdi = side ? s[side] : s;
       return { kode: r.punkt_id, nokkel: r.punkt_id + (side ? ':' + side : ''), side, navn: (p?.navn || r.punkt_id) + (side ? ', ' + side : ''),
         fra: verdi?.na ?? null, til: verdi?.mal ?? null, tiltak: r.strategi || '' };
@@ -187,12 +209,22 @@ export function lagKilde(sb, lag) {
   }
   const hentPrioriteringer = async (spillerId) => prioriteringerFor(await sistePlan(spillerId));
 
-  /** Maks 3, håndhevet av databasen med plass 1–3. Høyre/venstre av samme punkt blir ett punkt. */
+  /** Nøkler i appen ('C4' eller 'C4:venstre') -> [{ plass, punkt_id, side }]. Maks 3. */
+  function prioListe(nokler) {
+    const liste = [...new Set(nokler)].map((n, i) => { const [punkt_id, side] = n.split(':'); return { plass: i + 1, punkt_id, side: side || null }; });
+    if (liste.length > 3) throw new Error('Maks 3 prioriteringer.');
+    return liste;
+  }
+
+  /** Maks 3, håndhevet av databasen med plass 1–3. Høyre og venstre av samme punkt er to prioriteringer. */
   async function lagrePrioriteringer(planId, nokler) {
-    const punkter = [...new Set(nokler.map((n) => n.split(':')[0]))];
-    if (punkter.length > 3) throw new Error('Maks 3 prioriteringer.');
-    await kjor(v3().from('prioriteringer').delete().eq('plan_id', planId)); // unngår kollisjon på (plan_id, punkt_id) ved ny rekkefølge
-    if (!punkter.length) return;
+    const liste = prioListe(nokler);
+    await kjor(v3().from('prioriteringer').delete().eq('plan_id', planId)); // unngår kollisjon på punkt/side ved ny rekkefølge
+    if (!liste.length) return;
+    const { error } = await v3().from('prioriteringer').upsert(liste.map((p) => ({ plan_id: planId, ...p })), { onConflict: 'plan_id,plass' });
+    if (!mangler(error)) return feil(error);
+    // Eldre skjema uten side: høyre/venstre av samme punkt blir ett punkt.
+    const punkter = [...new Set(liste.map((p) => p.punkt_id))];
     await kjor(v3().from('prioriteringer').upsert(punkter.map((punkt_id, i) => ({ plan_id: planId, plass: i + 1, punkt_id })), { onConflict: 'plan_id,plass' }));
   }
 
@@ -215,8 +247,15 @@ export function lagKilde(sb, lag) {
   const lagreSvar = (utkastId, kode, svar) =>
     kjor(v3().from('vurderinger').upsert(tilRad(utkastId, kode, svar), { onConflict: 'runde_id,punkt_id' }));
 
-  /** Plan og prioriteringer først (mens runden er åpen), så låses runden med levert_at. */
+  /** Ett kall (rpc lever_runde, én transaksjon). Finnes ikke rpc-en ennå: tre steg som før. */
   async function leverRunde(utkastId, { prioriteringer, resultatmal }) {
+    const liste = prioListe(prioriteringer);
+    const { error } = await v3().rpc('lever_runde', {
+      p_runde_id: utkastId, p_resultatmal: resultatmal || null,
+      p_prioriteringer: liste.map((p) => ({ ...p, strategi: null }))
+    });
+    if (!mangler(error)) return feil(error);
+    // Reserve: plan og prioriteringer først (mens runden er åpen), så låses runden med levert_at.
     let [plan] = await kjor(v3().from('planer').select('id').eq('runde_id', utkastId).limit(1));
     if (plan) await kjor(v3().from('planer').update({ resultatmal: resultatmal || null }).eq('id', plan.id));
     else plan = await kjor(v3().from('planer').insert({ runde_id: utkastId, resultatmal: resultatmal || null }).select('id').single());
@@ -245,8 +284,9 @@ export function lagKilde(sb, lag) {
     const maal = await maalFor(spillerId, hva, id);
     if (!maal) return null;
     const [felt, verdi] = Object.entries(maal)[0];
-    const [k] = await trygg(v3().from('trenerkommentarer').select('tekst,created_at').eq(felt, verdi).order('created_at', { ascending: false }).limit(1), []);
-    return k ? { tekst: k.tekst, hvem: 'Treneren', dato: k.created_at.slice(0, 10) } : null;
+    const les = (kolonner) => () => v3().from('trenerkommentarer').select(kolonner).eq(felt, verdi).order('created_at', { ascending: false }).limit(1);
+    const [k] = await nyEllerGammel(les('tekst,created_at,skrevet_av_navn'), les('tekst,created_at'), []);
+    return k ? { tekst: k.tekst, hvem: k.skrevet_av_navn || 'Treneren', dato: k.created_at.slice(0, 10) } : null;
   }
   /** Bare trener (RLS). player_id og skrevet_av settes av databasen. */
   async function lagreKommentar(spillerId, hva, tekst, id) {
@@ -259,13 +299,34 @@ export function lagKilde(sb, lag) {
   const linjer = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const kortDato = (d) => { const [, m, dag] = d.split('-').map(Number); return dag + '. ' + MND[m - 1]; };
 
+  // ---------- Avkrysning av fokuspunkter (v3.fokus_avkrysning) ----------
+  /** Rader for planer eller månedsplaner. null = kan ikke leses (tabellen finnes ikke ennå): vis uten bokser. */
+  async function avkrysninger(felt, ids) {
+    if (!ids.length) return [];
+    const { data, error } = await v3().from('fokus_avkrysning').select('plan_id,maanedsplan_id,punkt_id,tekst,gjort').in(felt, ids);
+    if (error) { console.warn('[data]', error.code || '', error.message); return null; }
+    return data || [];
+  }
+  const gjortFor = (ak, felt, id, tekst) => (ak ? !!ak.find((a) => a[felt] === id && a.tekst === tekst && !a.punkt_id)?.gjort : null);
+
+  /** Bare spilleren (RLS). mal = { planId | maanedsplanId, punktId?, tekst }. player_id settes av databasen. */
+  async function lagreAvkrysning(mal, gjort) {
+    const { error } = await v3().from('fokus_avkrysning').upsert({
+      plan_id: mal.planId || null, maanedsplan_id: mal.maanedsplanId || null,
+      punkt_id: mal.punktId || null, tekst: mal.tekst || null, gjort: !!gjort
+    }, { onConflict: 'plan_id,maanedsplan_id,punkt_id,tekst' });
+    if (mangler(error)) throw new Error('Avkrysning kan ikke lagres ennå.');
+    feil(error);
+  }
+
   async function hentPlan(spillerId) {
     const p = await sistePlan(spillerId);
     if (!p) return null;
+    const ak = await avkrysninger('plan_id', [p.id]);
     return {
       id: p.id, periode: `${kortDato(p.fra)} til ${kortDato(p.til)}`, resultatmal: p.resultatmal || '',
       prioriteringer: await prioriteringerFor(p),
-      fokus: linjer(p.fokus_hverdag).map((tekst) => ({ tekst, gjort: null })), // avkrysning lagres ikke i skjemaet
+      fokus: linjer(p.fokus_hverdag).map((tekst) => ({ tekst, gjort: gjortFor(ak, 'plan_id', p.id, tekst), mal: { planId: p.id, tekst } })),
       evalueringApner: p.til, evaluering: p.evaluering
     };
   }
@@ -274,6 +335,7 @@ export function lagKilde(sb, lag) {
     const p = await sistePlan(spillerId);
     if (!p) return [];
     const rader = await trygg(v3().from('maanedsplaner').select('id,maned,hovedfokus,jobbe_med,spesielle_aktiviteter,evaluering').eq('plan_id', p.id).order('maned'), []);
+    const ak = await avkrysninger('maanedsplan_id', rader.map((r) => r.id));
     const [aar, mnd] = p.fra.split('-').map(Number);
     const idag = iso().slice(0, 7);
     return Array.from({ length: 6 }, (_, i) => {
@@ -284,7 +346,8 @@ export function lagKilde(sb, lag) {
         id: r.id || null, planId: p.id, nr: i + 1, kort: MND_KORT[m], navn: MND[m][0].toUpperCase() + MND[m].slice(1),
         status: denne < idag ? 'ferdig' : denne === idag ? 'na' : 'kommer',
         hovedfokus: r.hovedfokus || '',
-        jobbeMed: linjer(r.jobbe_med).map((tekst) => ({ tekst, kode: '', under: '', gjort: null })),
+        jobbeMed: linjer(r.jobbe_med).map((tekst) => ({ tekst, kode: '', under: '',
+          gjort: r.id ? gjortFor(ak, 'maanedsplan_id', r.id, tekst) : null, mal: { maanedsplanId: r.id, tekst } })),
         aktiviteter: linjer(r.spesielle_aktiviteter).map((tekst) => ({ dato: '', tekst })),
         evaluering: r.evaluering || null
       };
@@ -306,7 +369,10 @@ export function lagKilde(sb, lag) {
   // ---------- Laget (trener) ----------
   async function hentLaget() {
     const spillere = await trygg(v2().from('players').select('id,full_name,position').eq('active', true).order('full_name'), []);
-    return Promise.all(spillere.map(async (p) => ({ spiller: somSpiller(p), prioriteringer: await hentPrioriteringer(p.id) })));
+    const prof = await profiler(spillere.map((p) => p.id));
+    return Promise.all(spillere.map(async (p) => ({
+      spiller: somSpiller(p, prof.find((x) => x.player_id === p.id)), prioriteringer: await hentPrioriteringer(p.id)
+    })));
   }
 
   // ---------- I dag, kalender, trening, meg ----------
@@ -318,7 +384,7 @@ export function lagKilde(sb, lag) {
   const hentMegData = async () => ({ belastning: [], hoyde: null, samtykke: null });
 
   return {
-    innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller,
+    innlogget, loggInn, forsteGang, nyttPassord, loggUt, hentMeg, finnSpiller, lagreSpillerprofil, lagreAvkrysning,
     hentOmrader, hentKort, hentPrioriteringer, lagrePrioriteringer, hentKommentar, lagreKommentar,
     hentUtkast, lagreSvar, leverRunde, hentOmgivelser, lagreOmgivelser,
     hentPlan, hentManeder, lagreManed, hentForslag, hentLaget,

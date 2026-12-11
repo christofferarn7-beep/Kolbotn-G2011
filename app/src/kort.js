@@ -22,7 +22,7 @@ export function spillerkort({ spiller, kort, kanLeggeInnBilde = false, kanStarte
   const portrett = spiller.bilde
     ? `<img src="${esc(spiller.bilde)}" alt="">`
     : `<span class="kort-initialer" aria-hidden="true">${esc(initialer(spiller.navn))}</span>`;
-  const pos = [spiller.posisjon, spiller.fot === 'venstre' ? 'venstrebeint' : spiller.fot === 'hoyre' ? 'høyrebeint' : ''].filter(Boolean).join(', ');
+  const pos = [spiller.posisjon, spiller.fot === 'venstre' ? 'venstrebeint' : spiller.fot === 'hoyre' ? 'høyrebeint' : spiller.fot === 'begge' ? 'tobeint' : ''].filter(Boolean).join(', ');
 
   const stolper = tomt
     ? `<div class="soyler" aria-hidden="true">${OMR.map(() => '<div class="soyle"></div>').join('')}</div>`

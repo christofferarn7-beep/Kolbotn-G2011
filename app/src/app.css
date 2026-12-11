@@ -376,6 +376,10 @@ button { font: inherit; color: inherit; }
 .sjekk + .sjekk { border-top: 1px solid var(--tavle-linje); }
 .boks { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--tavle-ramme); display: grid; place-items: center; flex: none; background: var(--flate); color: var(--lag-pa-primar); }
 .boks.pa { background: var(--lag-primar); border-color: var(--lag-primar); }
+button.boks { padding: 0; cursor: pointer; position: relative; touch-action: manipulation; }
+button.boks::after { content: ""; position: absolute; inset: -10px; } /* større trykkflate */
+button.boks:focus-visible { outline: 2px solid var(--lag-primar); outline-offset: 2px; }
+button.boks:disabled { cursor: progress; }
 .forslag { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 1.5px dashed var(--tavle-ramme); border-radius: var(--r-2); }
 
 /* ---------- I dag (C) ---------- */

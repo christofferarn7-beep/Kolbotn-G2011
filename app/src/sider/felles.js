@@ -45,3 +45,32 @@ export function kobleKommentar(rot, data, ferdig) {
     }
   }));
 }
+
+/** Avkrysningsboks for et fokuspunkt. gjort == null: ikke lagret i databasen, vises uten boks.
+ *  Bare spilleren selv kan krysse av (knapp); andre ser en stille boks. */
+export function boks(punkt, i, kanEndre) {
+  if (punkt.gjort == null) return '';
+  const inni = punkt.gjort ? ikon('sjekk', 'ikon-liten') : '';
+  if (!kanEndre) return `<span class="boks${punkt.gjort ? ' pa' : ''}" aria-hidden="true">${inni}</span>`;
+  return `<button type="button" class="boks${punkt.gjort ? ' pa' : ''}" data-avkryss="${i}" aria-pressed="${punkt.gjort}" aria-label="${esc(punkt.tekst)}">${inni}</button>`;
+}
+
+/** Kobler boksene til lagring. Endrer med en gang, angrer hvis lagringen feiler. */
+export function kobleAvkrysning(rot, data, liste, status, etter = () => {}) {
+  rot.querySelectorAll('[data-avkryss]').forEach((k) => k.addEventListener('click', async () => {
+    const punkt = liste[Number(k.dataset.avkryss)];
+    const vis = (gjort) => { k.classList.toggle('pa', gjort); k.setAttribute('aria-pressed', String(gjort)); k.innerHTML = gjort ? ikon('sjekk', 'ikon-liten') : ''; };
+    const ny = !punkt.gjort;
+    vis(ny);
+    k.disabled = true;
+    try {
+      await data.lagreAvkrysning(punkt.mal, ny);
+      punkt.gjort = ny;
+      etter();
+      if (status) { status.dataset.tilstand = 'ok'; status.textContent = 'Lagret'; }
+    } catch (err) {
+      vis(punkt.gjort);
+      if (status) { status.dataset.tilstand = 'feil'; status.textContent = err.message; }
+    } finally { k.disabled = false; }
+  }));
+}

@@ -2,7 +2,7 @@
 import { data } from '../data/index.js';
 import { esc, kortDato, idagStr } from '../util.js';
 import { ikon } from '../ikoner.js';
-import { topp, kommentar, lesMerke, kommentarSkjema, kobleKommentar } from './felles.js';
+import { topp, kommentar, lesMerke, kommentarSkjema, kobleKommentar, boks, kobleAvkrysning } from './felles.js';
 
 export async function hentSpiller(ctx, param) {
   return ctx.meg.rolle === 'trener' ? data.finnSpiller(param[0]) : ctx.meg.spiller;
@@ -33,11 +33,15 @@ export async function vis(ctx, param) {
           </div></li>`).join('')}</ol>
         ${egen ? '<p class="meta">Du kan ha maks 3. Bytt dem i neste egenevaluering.</p>' : ''}</section>`
     + (plan.fokus.length ? `<section class="tavle" aria-labelledby="fokus"><h2 class="tavle-etikett" id="fokus">Fokus i hverdagen</h2>
-        <ul>${plan.fokus.map((f) => f.gjort == null ? `<li class="sjekk">${esc(f.tekst)}</li>` : `<li class="sjekk"><span class="boks${f.gjort ? ' pa' : ''}" aria-hidden="true">${f.gjort ? ikon('sjekk', 'ikon-liten') : ''}</span>${esc(f.tekst)}<span class="skjult">${f.gjort ? ', klart' : ', ikke ennå'}</span></li>`).join('')}</ul></section>` : '')
+        <ul>${plan.fokus.map((f, i) => `<li class="sjekk">${boks(f, i, egen)}<span>${esc(f.tekst)}${f.gjort == null || egen ? '' : `<span class="skjult">${f.gjort ? ', klart' : ', ikke ennå'}</span>`}</span></li>`).join('')}</ul>
+        ${egen ? '<p class="lagret" aria-live="polite"></p>' : ''}</section>` : '')
     + `<section class="tavle glatt" aria-labelledby="eval"><h2 class="tavle-etikett" id="eval">Evaluering</h2>
         ${plan.evaluering ? `<p>${esc(plan.evaluering)}</p>` : apen ? '<p>Perioden er ferdig. Evalueringen kommer i neste versjon av appen.</p>'
           : `<p class="las">${ikon('las')}Åpner ${esc(kortDato(plan.evalueringApner))}, når perioden er ferdig.</p>`}</section>`
     + kommentar(komm)
     + (ctx.meg.rolle === 'trener' ? kommentarSkjema('plan', spiller.id) : '');
-  return { html, koble: (rot) => { kobleKommentar(rot, data, ctx.oppfrisk); } };
+  return { html, koble: (rot) => {
+    kobleKommentar(rot, data, ctx.oppfrisk);
+    kobleAvkrysning(rot, data, plan.fokus, rot.querySelector('[aria-labelledby="fokus"] .lagret'));
+  } };
 }

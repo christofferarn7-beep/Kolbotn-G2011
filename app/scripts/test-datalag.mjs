@@ -23,9 +23,14 @@ function falskKlient(svar) {
     q.then = (ok, nei) => Promise.resolve(svar(kall) || { data: null, error: null }).then(ok, nei);
     return q;
   };
+  const rpc = (schema, navn, args) => {
+    const kall = { schema, rpc: navn, args, ops: [] };
+    logg.push(kall);
+    return { then: (ok, nei) => Promise.resolve(svar(kall) || { data: null, error: null }).then(ok, nei) };
+  };
   return {
     logg,
-    schema: (s) => ({ from: (t) => bygg(s, t) }),
+    schema: (s) => ({ from: (t) => bygg(s, t), rpc: (navn, args) => rpc(s, navn, args) }),
     from: (t) => bygg('(standard)', t),
     auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: null } }), signOut: async () => {} },
     functions: { invoke: async () => ({ data: null, error: new Error('ikke i test') }) }
@@ -94,8 +99,33 @@ await test('lagre vurdering med venstre', async () => {
   assert.deepEqual(rad, { runde_id: 'r1', punkt_id: 'C4', niva: 4, onsket_niva: 4, niva_venstre: 2, onsket_venstre: 3 });
 });
 
-await test('levere: plan, prioriteringer, så levert_at på egen åpen runde', async () => {
-  const sb = falskKlient((k) => (k.tabell === 'planer' && har(k, 'insert') ? { data: { id: 'plan1' } } : standard(k)));
+const MANGLER_RPC = { data: null, error: { code: 'PGRST202', message: 'Could not find the function v3.lever_runde' } };
+const MANGLER_KOL = { data: null, error: { code: '42703', message: 'column does not exist' } };
+const MANGLER_KOL_SKRIV = { data: null, error: { code: 'PGRST204', message: "Could not find the 'side' column" } };
+const MANGLER_TAB = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'v3.x' in the schema cache" } };
+const velger = (k, kol) => (har(k, 'select')?.[1] || '').split(',').includes(kol);
+
+await test('levere: ett rpc-kall lever_runde med side per prioritering', async () => {
+  const sb = falskKlient((k) => (k.rpc ? { data: 'plan1' } : standard(k)));
+  await lagKilde(sb, lag).leverRunde('r1', { prioriteringer: ['C4:venstre', 'C4:hoyre', 'B4'], resultatmal: '' });
+  const r = sb.logg.find((k) => k.rpc);
+  assert.equal(r.schema, 'v3'); assert.equal(r.rpc, 'lever_runde');
+  assert.deepEqual(r.args, { p_runde_id: 'r1', p_resultatmal: null, p_prioriteringer: [
+    { plass: 1, punkt_id: 'C4', side: 'venstre', strategi: null },
+    { plass: 2, punkt_id: 'C4', side: 'hoyre', strategi: null },
+    { plass: 3, punkt_id: 'B4', side: null, strategi: null }] });
+  assert.equal(skriv(sb.logg).length, 0, 'ingen andre skriv');
+  await assert.rejects(lagKilde(sb, lag).leverRunde('r1', { prioriteringer: ['A1', 'B4', 'C4', 'D2'] }), /Maks 3/);
+});
+
+await test('levere: feil fra rpc (f.eks. allerede levert) vises, ingen tilbakefall', async () => {
+  const sb = falskKlient((k) => (k.rpc ? { data: null, error: { code: 'P0001', message: 'Runden er allerede levert.' } } : standard(k)));
+  await assert.rejects(lagKilde(sb, lag).leverRunde('r1', { prioriteringer: [] }), /allerede levert/);
+  assert.equal(skriv(sb.logg).length, 0);
+});
+
+await test('levere uten rpc (PGRST202): tre steg som før', async () => {
+  const sb = falskKlient((k) => (k.rpc ? MANGLER_RPC : k.tabell === 'planer' && har(k, 'insert') ? { data: { id: 'plan1' } } : standard(k)));
   await lagKilde(sb, lag).leverRunde('r1', { prioriteringer: ['C4:venstre', 'B4'], resultatmal: 'Mål' });
   const s = skriv(sb.logg);
   assert.deepEqual(s.map((k) => k.tabell), ['planer', 'prioriteringer', 'prioriteringer', 'runder'], 'rekkefølge');
@@ -107,16 +137,116 @@ await test('levere: plan, prioriteringer, så levert_at på egen åpen runde', a
   assert.ok(!s.some((k) => JSON.stringify(k.ops).includes('player_id')), 'player_id sendes aldri');
 });
 
-await test('lagre 3 prioriteringer: plass 1–3, upsert på (plan_id, plass), maks 3', async () => {
+await test('lagre 3 prioriteringer: plass 1–3 med side, upsert på (plan_id, plass), maks 3', async () => {
   const sb = falskKlient((k) => standard(k));
   const kilde = lagKilde(sb, lag);
-  await kilde.lagrePrioriteringer('plan1', ['C4:venstre', 'C4:hoyre', 'B4', 'D2']); // C4 to ganger = ett punkt
+  await kilde.lagrePrioriteringer('plan1', ['C4:venstre', 'C4:hoyre', 'B4']);
   const up = skriv(sb.logg).find((k) => har(k, 'upsert'));
   const [, rader, valg] = har(up, 'upsert');
   assert.equal(up.tabell, 'prioriteringer');
-  assert.deepEqual(rader, [{ plan_id: 'plan1', plass: 1, punkt_id: 'C4' }, { plan_id: 'plan1', plass: 2, punkt_id: 'B4' }, { plan_id: 'plan1', plass: 3, punkt_id: 'D2' }]);
+  assert.deepEqual(rader, [
+    { plan_id: 'plan1', plass: 1, punkt_id: 'C4', side: 'venstre' },
+    { plan_id: 'plan1', plass: 2, punkt_id: 'C4', side: 'hoyre' },
+    { plan_id: 'plan1', plass: 3, punkt_id: 'B4', side: null }]);
   assert.equal(valg.onConflict, 'plan_id,plass');
   await assert.rejects(kilde.lagrePrioriteringer('plan1', ['A1', 'B4', 'C4', 'D2']), /Maks 3/);
+});
+
+await test('prioriteringer uten side-kolonne (PGRST204): høyre/venstre slås sammen som før', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'prioriteringer' && har(k, 'upsert') && 'side' in har(k, 'upsert')[1][0] ? MANGLER_KOL_SKRIV : standard(k)));
+  await lagKilde(sb, lag).lagrePrioriteringer('plan1', ['C4:venstre', 'C4:hoyre', 'B4']);
+  const ups = skriv(sb.logg).filter((k) => har(k, 'upsert'));
+  assert.equal(ups.length, 2);
+  assert.deepEqual(har(ups[1], 'upsert')[1], [{ plan_id: 'plan1', plass: 1, punkt_id: 'C4' }, { plan_id: 'plan1', plass: 2, punkt_id: 'B4' }]);
+});
+
+const medPlan = (ekstra = {}) => (k) => standard(k, {
+  planer: () => ({ data: [{ id: 'plan1', runde_id: 'r-levert', fra: '2026-08-01', til: '2027-01-31', resultatmal: 'x', fokus_hverdag: 'Legge meg tidlig\nSpise etter økta', evaluering: null }] }),
+  vurderinger: () => ({ data: [{ punkt_id: 'C4', niva: 4, onsket_niva: 5, niva_venstre: 2, onsket_venstre: 3 }] }),
+  ...ekstra
+});
+
+await test('lese prioriteringer: side fra databasen', async () => {
+  const sb = falskKlient(medPlan({ prioriteringer: (k) => ({ data: [{ plass: 1, punkt_id: 'C4', side: 'hoyre', strategi: 'Vegg' }] }) }));
+  const [p] = await lagKilde(sb, lag).hentPrioriteringer('p1');
+  assert.ok(velger(sb.logg.find((k) => k.tabell === 'prioriteringer'), 'side'));
+  assert.equal(p.nokkel, 'C4:hoyre'); assert.equal(p.fra, 4); assert.equal(p.tiltak, 'Vegg');
+});
+
+await test('lese prioriteringer uten side-kolonne (42703): gammel select og svak fot', async () => {
+  const sb = falskKlient(medPlan({ prioriteringer: (k) => (velger(k, 'side') ? MANGLER_KOL : { data: [{ plass: 1, punkt_id: 'C4', strategi: null }] }) }));
+  const [p] = await lagKilde(sb, lag).hentPrioriteringer('p1');
+  assert.equal(p.nokkel, 'C4:venstre'); assert.equal(p.fra, 2);
+});
+
+await test('avkrysning: leses for plan og månedsplaner, lagres med upsert uten player_id', async () => {
+  const sb = falskKlient(medPlan({
+    maanedsplaner: () => ({ data: [{ id: 'm2', maned: 2, hovedfokus: 'H', jobbe_med: 'j1\nj2', spesielle_aktiviteter: null, evaluering: null }] }),
+    fokus_avkrysning: (k) => ({ data: har(k, 'in')?.[1] === 'plan_id'
+      ? [{ plan_id: 'plan1', maanedsplan_id: null, punkt_id: null, tekst: 'Legge meg tidlig', gjort: true }]
+      : [{ plan_id: null, maanedsplan_id: 'm2', punkt_id: null, tekst: 'j2', gjort: true }] })
+  }));
+  const kilde = lagKilde(sb, lag);
+  const plan = await kilde.hentPlan('p1');
+  assert.deepEqual(plan.fokus.map((f) => f.gjort), [true, false]);
+  assert.deepEqual(plan.fokus[1].mal, { planId: 'plan1', tekst: 'Spise etter økta' });
+  const m = await kilde.hentManeder('p1');
+  assert.deepEqual(m[1].jobbeMed.map((j) => j.gjort), [false, true]);
+  assert.equal(m[0].jobbeMed.length, 0);
+  const les = sb.logg.filter((k) => k.tabell === 'fokus_avkrysning');
+  assert.equal(har(les[0], 'select')[1], 'plan_id,maanedsplan_id,punkt_id,tekst,gjort');
+  assert.deepEqual(har(les[1], 'in'), ['in', 'maanedsplan_id', ['m2']]);
+
+  await kilde.lagreAvkrysning(m[1].jobbeMed[0].mal, true);
+  const up = skriv(sb.logg).at(-1);
+  assert.equal(up.schema, 'v3'); assert.equal(up.tabell, 'fokus_avkrysning');
+  assert.deepEqual(har(up, 'upsert')[1], { plan_id: null, maanedsplan_id: 'm2', punkt_id: null, tekst: 'j1', gjort: true });
+  assert.equal(har(up, 'upsert')[2].onConflict, 'plan_id,maanedsplan_id,punkt_id,tekst');
+});
+
+await test('avkrysning uten tabell (PGRST205): ingen bokser, lagring gir rolig feil', async () => {
+  const sb = falskKlient(medPlan({ fokus_avkrysning: () => MANGLER_TAB }));
+  const kilde = lagKilde(sb, lag);
+  const plan = await kilde.hentPlan('p1');
+  assert.deepEqual(plan.fokus.map((f) => f.gjort), [null, null]);
+  await assert.rejects(kilde.lagreAvkrysning({ planId: 'plan1', tekst: 'x' }, true), /kan ikke lagres ennå/);
+});
+
+await test('trenernavn: skrevet_av_navn, og «Treneren» uten kolonnen (42703)', async () => {
+  const rad = { tekst: 'Bra', created_at: '2026-12-01T10:00:00Z' };
+  const sb = falskKlient((k) => standard(k, { trenerkommentarer: () => ({ data: [{ ...rad, skrevet_av_navn: 'Trener Test' }] }) }));
+  assert.equal((await lagKilde(sb, lag).hentKommentar('p1', 'evaluering')).hvem, 'Trener Test');
+  assert.ok(velger(sb.logg.find((k) => k.tabell === 'trenerkommentarer'), 'skrevet_av_navn'));
+  const sb2 = falskKlient((k) => standard(k, { trenerkommentarer: (q) => (velger(q, 'skrevet_av_navn') ? MANGLER_KOL : { data: [rad] }) }));
+  const k2 = await lagKilde(sb2, lag).hentKommentar('p1', 'evaluering');
+  assert.equal(k2.hvem, 'Treneren'); assert.equal(k2.tekst, 'Bra');
+});
+
+await test('spillerprofil: nummer og fot i finnSpiller og hentLaget, lagring med upsert', async () => {
+  const sb = falskKlient((k) => standard(k, {
+    players: () => ({ data: [{ id: 'p1', full_name: 'Test Spiller', position: 'midtbane' }, { id: 'p2', full_name: 'Test To', position: 'spiss' }] }),
+    spillerprofil: () => ({ data: [{ player_id: 'p1', draktnummer: 7, foretrukket_fot: 'venstre' }] })
+  }));
+  const kilde = lagKilde(sb, lag);
+  const s = await kilde.finnSpiller('p1');
+  assert.equal(s.nr, 7); assert.equal(s.fot, 'venstre');
+  const laget = await kilde.hentLaget();
+  assert.deepEqual(laget.map((x) => x.spiller.nr), [7, null]);
+  const prof = sb.logg.filter((k) => k.tabell === 'spillerprofil');
+  assert.equal(prof[0].schema, 'v3');
+  assert.deepEqual(har(prof.at(-1), 'in'), ['in', 'player_id', ['p1', 'p2']]);
+  await kilde.lagreSpillerprofil('p1', { draktnummer: 8 });
+  const up = skriv(sb.logg).at(-1);
+  assert.deepEqual(har(up, 'upsert').slice(1), [{ player_id: 'p1', draktnummer: 8 }, { onConflict: 'player_id' }]);
+});
+
+await test('spillerprofil uten tabell (PGRST205): nr og fot er null, ingen krasj', async () => {
+  const sb = falskKlient((k) => standard(k, {
+    players: () => ({ data: [{ id: 'p1', full_name: 'Test Spiller', position: 'midtbane' }] }),
+    spillerprofil: () => MANGLER_TAB
+  }));
+  const s = await lagKilde(sb, lag).finnSpiller('p1');
+  assert.equal(s.nr, null); assert.equal(s.fot, null); assert.equal(s.posisjon, 'Midtbane');
 });
 
 await test('månedsplan: upsert i maanedsplaner på (plan_id, maned)', async () => {
