@@ -19,7 +19,7 @@ h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 a { color: var(--lag-blekk); text-underline-offset: 3px; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: none; box-shadow: var(--fokus); border-radius: var(--r-2); }
+:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--fokus); border-radius: var(--r-2); }
 
 .ikon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ikon-liten { width: 18px; height: 18px; }
@@ -543,11 +543,11 @@ button.boks:disabled { cursor: progress; }
   font: inherit; color: var(--blekk);
   background: var(--flate); border: 1px solid var(--tavle-ramme); border-radius: var(--r-2);
 }
-.felt input:focus-visible, .felt textarea:focus-visible { outline: none; box-shadow: var(--fokus); border-color: var(--lag-primar); }
+.felt input:focus-visible, .felt textarea:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--fokus); border-color: var(--lag-primar); }
 .felt label { font-weight: 600; font-size: 0.9375rem; }
 .hjelp { color: var(--blekk-3); font-size: var(--t-liten); }
 textarea.felt-tekst { width: 100%; border: 0; resize: vertical; font: inherit; font-size: var(--t-ingress); color: var(--blekk); }
-textarea.felt-tekst:focus-visible { outline: none; box-shadow: var(--fokus); }
+textarea.felt-tekst:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--fokus); }
 .feilmelding { padding: var(--s-3); border-radius: var(--r-2); background: var(--feil-bg); color: var(--feil); font-size: 0.9375rem; }
 .melding-ok { padding: var(--s-3); border-radius: var(--r-2); background: var(--ok-bg); color: var(--ok); font-size: 0.9375rem; }
 .lenker { display: grid; justify-items: start; }
@@ -718,3 +718,12 @@ h2.rad-tittel { font-size: var(--t-brod); }
 details.tavle > summary { list-style: none; cursor: pointer; }
 details.tavle > summary::-webkit-details-marker { display: none; }
 details.tavle:not([open]) { padding-block: var(--s-2); }
+
+/* Små tekstlenker ("Endre", ukefokus): minst 24 px trykkflate (WCAG 2.5.8) */
+.lenke-trykk { display: inline-flex; align-items: center; min-height: 2rem; min-width: 2.75rem; padding-inline: .25rem; margin-inline: -.25rem; }
+
+/* Windows høykontrast: box-shadow vises ikke der, så fokus får en ekte ramme */
+@media (forced-colors: active) {
+  :focus-visible, .valg-boks input:focus-visible + span, .rpe input:focus-visible + span,
+  .kort-knapp:focus-visible, .valg:focus-visible, .kamp-knapp:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+}

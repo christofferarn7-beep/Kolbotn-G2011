@@ -6,6 +6,7 @@ import lag from 'virtual:lag';
 import { data, erDemo } from './data/index.js';
 import { leggInnIkoner, ikon } from './ikoner.js';
 import { esc } from './util.js';
+import { lastOppstart, oppstartFeilHtml } from './oppstart.js';
 import { visInngang, sendInngang } from './sider/inngang.js';
 import * as idag from './sider/idag.js';
 import * as utvikling from './sider/utvikling.js';
@@ -53,7 +54,11 @@ function nyAdresse(r) {
 let ctx = null;
 let rydd = () => {};
 
-async function loggUt() { await data.loggUt(); ctx = null; location.hash = '#/logg-inn'; }
+async function loggUt() {
+  try { await data.loggUt(); } catch (e) { console.warn(e); } // logg ut lokalt selv uten nett
+  ctx = null;
+  if (location.hash === '#/logg-inn') vis(); else location.hash = '#/logg-inn';
+}
 function oppfrisk() { ctx = null; data.glemLag?.(); vis(); }
 
 const rute = () => location.hash.replace(/^#\/?/, '');
@@ -78,14 +83,27 @@ async function vis() {
   const gammel = nyAdresse(rute());
   if (gammel) { location.replace('#/' + gammel); return; }
   const r = rute().split('?')[0];
-  if (!(await data.innlogget())) {
+  let inne = false;
+  try { inne = await data.innlogget(); } catch (e) { console.warn(e); }
+  if (!inne) {
     ctx = null;
     app.innerHTML = visInngang(r, { gaTil: start });
     return;
   }
-  if (!ctx) ctx = { meg: await data.hentMeg(), gaTil, lag, loggUt, oppfrisk };
-  // Lagdelen fra 2.0 (økter, logger, høyde, samtykker, samtaler, feed …), lastet én gang per innlogging.
-  if (!ctx.L) ctx.L = await data.lastLag(ctx.meg);
+  // Hvem jeg er + lagdelen fra 2.0 (økter, logger, høyde, samtykker, samtaler, feed …), én gang per innlogging.
+  if (!ctx?.L) {
+    const o = await lastOppstart(data);
+    if (o.feil) {
+      console.error(o.feil);
+      ctx = null;
+      app.innerHTML = oppstartFeilHtml(o.feil.message, esc);
+      app.querySelector('[data-proev-igjen]').addEventListener('click', () => { data.glemLag?.(); vis(); });
+      app.querySelector('[data-logg-ut]').addEventListener('click', loggUt);
+      app.querySelector('h1').focus();
+      return;
+    }
+    ctx = { meg: o.meg, L: o.L, gaTil, lag, loggUt, oppfrisk };
+  }
   const treff = finnSide(r) || { side: idag, param: [] };
   const fane = r.split('/')[0] in SIDER ? r.split('/')[0] : 'i-dag';
   try {

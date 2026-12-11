@@ -81,7 +81,9 @@ export function lagKilde(sb, lag) {
   }
   async function konto(kropp) {
     const { data, error } = await sb.functions.invoke('konto', { body: kropp });
-    if (error || !data?.ok) throw new Error(data?.feil || 'Noe gikk galt. Prøv igjen.');
+    // Ved 400/409 gir supabase-js data = null; feilteksten fra funksjonen ligger i error.context (Response).
+    const feilData = error?.context?.json ? await error.context.json().catch(() => null) : null;
+    if (error || !data?.ok) throw new Error(data?.feil || feilData?.feil || 'Noe gikk galt. Prøv igjen.');
     return data;
   }
   async function forsteGang({ kode, brukernavn, passord }) {
@@ -417,7 +419,20 @@ export function lagKilde(sb, lag) {
   // personal_entries, heights, consents) slik 2.0 gjør. Nå: tom tilstand.
   const hentIDag = async () => ({ ikkeLogget: null, neste: null, ukefokus: null, beskjed: null, kommer: [], lagstatus: null });
   const hentKalender = async () => [];
-  const hentTrening = async () => ({ demo: null, tilPrioriteringer: [] });
+  /** Trening: 3D-demo fra public.demos (som 2.0). Først en demo koblet til prioriteringene (punkt_koblinger type demo),
+   *  ellers den første i tabellen. Ingen demoer: demo = null, og siden skjuler 3D-blokken. */
+  async function hentTrening(spillerId) {
+    const forslag = spillerId ? await hentForslag(spillerId) : [];
+    const prio = spillerId ? await hentPrioriteringer(spillerId) : [];
+    const koblet = prio.length ? await trygg(v3().from('punkt_koblinger').select('punkt_id,ref').eq('type', 'demo').in('punkt_id', prio.map((p) => p.kode)).order('sort'), []) : [];
+    const demoer = await trygg(v2().from('demos').select('id,title').order('id'), []);
+    const valgt = demoer.find((d) => d.id === koblet[0]?.ref) || demoer[0] || null;
+    return {
+      demo: valgt && { id: valgt.id, tittel: valgt.title || 'Øvelse i 3D', tekst: 'Se øvelsen i 3D, steg for steg med stemme.' },
+      demoer: demoer.map((d) => ({ id: d.id, tittel: d.title || d.id })),
+      tilPrioriteringer: forslag
+    };
+  }
   const hentMegData = async () => ({ belastning: [], hoyde: null, samtykke: null });
 
   return {

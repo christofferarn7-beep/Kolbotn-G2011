@@ -463,4 +463,56 @@ await test('samtykke, samtale-rpc-er, koder og passord som i 2.0', async () => {
   await assert.rejects(k.byttPassord('x'), /for svakt/);
 });
 
+// ---------- Oppsettet som når nettleseren (virtual:lag) ----------
+await test('virtual:lag for kolbotn-g2011: forrigeOkt er med, ingen hemmelige felt', async () => {
+  const { lagPlugin, lesLag } = await import('../lag-plugin.js');
+  const kode = lagPlugin('kolbotn-g2011').load('\0virtual:lag');
+  assert.match(kode, /^export default /);
+  const ut = JSON.parse(kode.replace(/^export default /, '').replace(/;\s*$/, ''));
+  const fil = lesLag('kolbotn-g2011');
+  assert.equal(ut.supabase.forrigeOkt, fil.supabase.forrigeOkt, 'forrigeOkt sendes med (henter inn 2.0-innloggingen)');
+  assert.ok(ut.supabase.forrigeOkt, 'kolbotn-g2011 har forrigeOkt');
+  assert.deepEqual(Object.keys(ut.supabase).sort(), ['epostDomene', 'forrigeOkt', 'nokkel', 'skjema', 'url']);
+  assert.match(ut.supabase.nokkel, /^sb_publishable_/);
+  const tekst = JSON.stringify(ut);
+  assert.ok(!/sb_secret|service_role|hemmelig|secret/i.test(tekst), 'ingen hemmelige nøkler');
+  assert.equal(ut.csp, undefined, 'CSP brukes bare i bygget');
+});
+
+// ---------- Oppstart: hentMeg + lastLag, aldri «Laster» for alltid ----------
+await test('oppstart: feil i hentMeg/lastLag gir { feil }, ikke unntak', async () => {
+  const { lastOppstart } = await import('../src/oppstart.js');
+  const { lagLagKilde } = await import('../src/data/lag-kilde.js');
+  // Ikke innlogget lenger (getUser gir ingen bruker)
+  const sb = falskKlient(() => ({ data: [] }));
+  const data = { ...lagKilde(sb, lag), ...lagLagKilde(sb, lag) };
+  const a = await lastOppstart(data);
+  assert.match(a.feil.message, /logget ut/);
+  // Bruker finnes, men ingen profil
+  sb.auth.getUser = async () => ({ data: { user: { id: 'u1' } } });
+  assert.match((await lastOppstart(data)).feil.message, /profilen/);
+  // Nettfeil underveis
+  const nett = await lastOppstart({ hentMeg: async () => ({ id: 'u1', rolle: 'trener' }), lastLag: async () => { throw new TypeError('Failed to fetch'); } });
+  assert.match(nett.feil.message, /kontakt med serveren/);
+  // Alt i orden, for hver rolle
+  const sb2 = falskKlient((k) => (k.tabell === 'profiles' ? { data: [{ id: 'u1', username: 'x', full_name: 'X', role: 'trener', player_id: null }] } : { data: [] }));
+  sb2.auth.getUser = async () => ({ data: { user: { id: 'u1' } } });
+  const ok = await lastOppstart({ ...lagKilde(sb2, lag), ...lagLagKilde(sb2, lag) });
+  assert.equal(ok.feil, undefined);
+  assert.equal(ok.meg.rolle, 'trener');
+  assert.ok(ok.L.trener);
+});
+
+await test('trening: 3D-demoer fra public.demos; ingen demoer gir demo = null', async () => {
+  const sb = falskKlient((k) => (k.tabell === 'demos' ? { data: [{ id: 'vending', title: 'Vending' }, { id: 'mottak', title: 'Mottak' }] } : standard(k)));
+  const t = await lagKilde(sb, lag).hentTrening('p1');
+  assert.equal(t.demo.id, 'vending');
+  assert.equal(t.demoer.length, 2);
+  const d = kun(sb, 'demos', 'select');
+  assert.equal(d.schema, 'public');
+  assert.equal(har(d, 'select')[1], 'id,title');
+  const tom = await lagKilde(falskKlient((k) => standard(k)), lag).hentTrening('p1');
+  assert.equal(tom.demo, null);
+});
+
 console.log(`\n${ok} tester ok${process.exitCode ? ', noen feilet' : ''}.`);

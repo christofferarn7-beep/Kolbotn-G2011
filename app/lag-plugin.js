@@ -87,7 +87,7 @@ export function lagPlugin(id) {
     logo: lag.logo, logoAlt: lag.logoAlt || lag.navn, tidssone: lag.tidssone, sted: lag.sted || '',
     sesong: lag.sesong || { navn: '', perioder: [] },
     resultater: lag.resultater || null,
-    supabase: { url: lag.supabase.url, nokkel: lag.supabase.nokkel, epostDomene: lag.supabase.epostDomene, skjema: lag.supabase.skjema || 'v3' }
+    supabase: { url: lag.supabase.url, nokkel: lag.supabase.nokkel, epostDomene: lag.supabase.epostDomene, skjema: lag.supabase.skjema || 'v3', forrigeOkt: lag.supabase.forrigeOkt || null }
   };
   let bygg = false;
   return {

@@ -26,7 +26,7 @@ export async function vis(ctx, param) {
     + beskjedHtml() + (meg.rolle === 'forelder' ? lesMerke : '')
     + spillerkort({ spiller, kort, kanLeggeInnBilde: egen, kanStarte: egen })
     + (prio.length ? `<section class="seksjon" aria-labelledby="prio">
-        <div class="seksjon-hode"><h2 class="h3" id="prio">${egen ? 'Mine 3 prioriteringer' : 'Prioriteringer'}</h2>${egen ? '<a class="meta" href="#/utvikling/plan">Endre</a>' : ''}</div>
+        <div class="seksjon-hode"><h2 class="h3" id="prio">${egen ? 'Mine 3 prioriteringer' : 'Prioriteringer'}</h2>${egen ? '<a class="meta lenke-trykk" href="#/utvikling/plan" aria-label="Endre prioriteringene">Endre</a>' : ''}</div>
         ${brikker(prio)}</section>` : '')
     + kommentar(komm)
     + (meg.rolle === 'trener' ? kommentarSkjema('evaluering', spiller.id) : '')

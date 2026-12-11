@@ -41,6 +41,12 @@ jobs:
         run: |
           if [ -d img/feed ]; then mkdir -p app/dist/img && cp -r img/feed app/dist/img/; fi
           touch app/dist/.nojekyll
+      - name: Send gamle 2.0-sider videre til 3.0
+        # En 2.0-index.html i nettleserens hurtigbuffer (opptil 10 min hos GitHub Pages)
+        # ber om app.js. Da laster vi siden på nytt med en ny adresse, så 3.0 hentes.
+        run: |
+          printf '%s\n' "location.replace(location.pathname + '?v=' + Date.now() + location.hash);" > app/dist/app.js
+          [ -f app/dist/style.css ] || : > app/dist/style.css
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist

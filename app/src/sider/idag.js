@@ -58,7 +58,7 @@ export async function vis(ctx, sti) {
     const d = await data.hentIDag();
     if (d.ukefokus) {
       html += `<section class="fokus-blokk" aria-labelledby="ukefokus"><div class="seksjon-hode"><h2 class="h3" id="ukefokus">Ukens fokus</h2><span class="kode liten">${esc(d.ukefokus.kode)}</span></div>
-        <p>${esc(d.ukefokus.tekst)}</p><a class="meta" href="#/trening">${esc(d.ukefokus.lenke)}</a></section>`;
+        <p>${esc(d.ukefokus.tekst)}</p><a class="meta lenke-trykk" href="#/trening">${esc(d.ukefokus.lenke)}</a></section>`;
     }
   }
 

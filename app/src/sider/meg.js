@@ -26,7 +26,7 @@ export async function vis(ctx, sti) {
   const s = meg.spiller;
   const rolle = meg.rolle;
 
-  const profil = `<section class="profil" aria-label="Profil"><div class="mini-kort" aria-hidden="true">${esc(initialer(meg.navn || s?.navn || ''))}${s?.nr != null ? `<span class="kort-nr-merke">${esc(s.nr)}</span>` : ''}</div>
+  const profil = `<section class="profil" aria-label="Profil"><div class="mini-kort" aria-hidden="true">${esc(initialer(meg.navn || s?.navn || ''))}${meg.rolle === 'spiller' && s?.nr != null ? `<span class="kort-nr-merke">${esc(s.nr)}</span>` : ''}</div>
       <div class="rad-tekst"><span class="h3">${esc(meg.navn || s?.navn || '')}</span>
       <span class="rad-under">${esc([rolle === 'spiller' ? (POSISJON_NAVN[s?.posisjon] || s?.posisjon || '') : ROLLE_NAVN[rolle], meg.brukernavn].filter(Boolean).join(' · '))}</span></div></section>`;
 

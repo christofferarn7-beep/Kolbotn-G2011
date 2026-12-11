@@ -39,7 +39,7 @@ Gamle lenker: `GAMLE` i `src/main.js` sender `#/hjem`, `#/uke`, `#/kalender`, `#
 | 28 | Samtale for forelder (barnets tid/svar) | forelder | samme | Kalender (samtale) | ferdig |
 | 29 | Samtale trener: åpne/stenge påmelding, oversikt, sett inn spiller, frigjør tid, fjern svar | trener | samtaler, samtale_tider, samtale_svar, rpc book_samtaletid | Kalender (samtale) | ferdig |
 | 30 | #/egentrening: programmer med filter, programside (md) | alle | programs | Trening | ferdig |
-| 31 | 3D-demoer i programmene (`[demo:id]`) | alle | demos + 2.0 `demo3d.js` | Trening | ferdig (2.0-motoren `src/vendor/demo3d.js` åpnes over siden; i demo vises en melding) |
+| 31 | 3D-demoer i programmene (`[demo:id]`) | alle | demos + 2.0 `demo3d.js` | Trening | ferdig (2.0-motoren `src/vendor/demo3d.js` åpnes over siden; i demo vises en melding). Trening-fanen henter også demoene fra `public.demos` (koblet til prioriteringene via `punkt_koblinger` type demo, ellers den første); finnes ingen, skjules 3D-blokken |
 | 32 | #/treningsbank: øvelser fra pages(treningsbank), filter, øvelsesside, video-lenke | alle | pages | Trening | ferdig |
 | 33 | #/spillmodell: grunnformasjon, prinsipper per fase, felles språk, tekniske standarder | alle | pages(spillmodell) | Trening | delvis (tekstene; de animerte tavlene er ikke flyttet) |
 | 34 | #/plan: utviklingsplan + årshjul | alle | pages(utviklingsplan), periods | Trening | ferdig |
