@@ -104,7 +104,9 @@ select test.ok((select count(*) from v3.punkter where omrade = 'B') = 15, 'B har
 select test.ok((select count(*) from v3.punkter where omrade = 'C') = 13, 'C har 13 punkter');
 select test.ok((select count(*) from v3.punkter where omrade = 'C' and har_sider) = 7, 'C har 7 punkter med høyre/venstre');
 select test.ok((select count(*) from v3.punkter where omrade = 'D') = 9, 'D har 8+1 punkter');
-select test.ok((select count(*) from v3.punkter where omrade = 'F') = 0, 'F har ingen nivåpunkter (fritt felt)');
+select test.ok((select count(*) from v3.punkter where omrade = 'E') = 7, 'E har 7 rutiner');
+select test.ok((select count(*) from v3.punkter where omrade = 'F') = 6
+  and (select type from v3.omrader where kode = 'F') = 'fritt', 'F har 6 hjelpespørsmål og er fritt felt (ingen nivå)');
 
 select test.ok((select count(*) from pg_policies where schemaname = 'public' and policyname like 'v3:%') = :forventet_v3_regler,
   'grunnmur: riktig antall v3-regler på felles tabeller (0 når 2.0 finnes, 5 på tomt prosjekt)');
@@ -125,7 +127,7 @@ select test.feiler($$insert into v3.runder (player_id) values ('10000000-0000-00
 reset role; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
 set role authenticated;
 
-select test.ok((select count(*) from v3.punkter) = 59, 'spiller leser alle 59 punktene');
+select test.ok((select count(*) from v3.punkter) = 65, 'spiller leser alle 65 punktene (59 + F1–F6)');
 select test.ok(test.endrer($$insert into v3.runder (id) values ('20000000-0000-0000-0000-0000000000a1')$$) = 1,
   'spiller A lager egen runde');
 select test.ok((select player_id from v3.runder where id = '20000000-0000-0000-0000-0000000000a1')

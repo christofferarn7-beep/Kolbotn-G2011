@@ -1,8 +1,9 @@
-﻿# Kjører v3-migrasjonene, startinnholdet og testene (v3_tilgang_test.sql og v3_justeringer_test.sql) i en egen, midlertidig
+﻿# Kjører v3-migrasjonene, startinnholdet og testene (v3_tilgang, v3_justeringer, v3_fpn) i en egen, midlertidig
 # lokal Postgres-klynge. Rører verken Postgres-tjenesten, postgres-passordet eller
 # den ekte Supabase-databasen.
 #
 # Bruk:  powershell -ExecutionPolicy Bypass -File supabase\tests\kjor_lokalt.ps1 [-Mappe <scratch>] [-Port 54329]
+#        [-EkstraSeed <sti til privat seed-fil utenfor repoet, f.eks. ..\plan\seed_fpn_punkter.sql>]
 #
 # To scenarier kjøres:
 #   tom   - tomt prosjekt (nytt lag): grunnmuren lager de felles tabellene
@@ -11,7 +12,8 @@
 param(
   [string]$Mappe = (Join-Path $env:TEMP 'pg-v3'),
   [int]$Port = 54329,
-  [string]$PgBin = 'C:\Program Files\PostgreSQL\17\bin'
+  [string]$PgBin = 'C:\Program Files\PostgreSQL\17\bin',
+  [string]$EkstraSeed = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +58,7 @@ try {
     $steg += $migrasjoner.FullName
     $steg += $seed
     $steg += $seed   # to ganger: startinnholdet skal tåle å kjøres på nytt
+    if ($EkstraSeed) { $steg += $EkstraSeed; $steg += $EkstraSeed }   # privat punkttekst, også to ganger
 
     foreach ($fil in $steg) {
       $kode = Invoke-Psql $scenario $fil $ut
@@ -70,9 +73,9 @@ try {
     $forventet = if ($scenario -eq 'tom') { '5' } else { '0' }
     $testUt = Join-Path $Mappe "$scenario-test.txt"
     if (Test-Path $testUt) { Remove-Item $testUt }
-    # Testfilene kjøres i rekkefølge i samme database; v3_justeringer_test.sql bygger på
+    # Testfilene kjøres i rekkefølge i samme database; de to siste bygger på
     # testhjelperne og de oppdiktede personene fra v3_tilgang_test.sql.
-    foreach ($testfil in @('v3_tilgang_test.sql', 'v3_justeringer_test.sql')) {
+    foreach ($testfil in @('v3_tilgang_test.sql', 'v3_justeringer_test.sql', 'v3_fpn_test.sql')) {
       $psqlArg = @('-X', '-d', $scenario, '-v', 'ON_ERROR_STOP=0', '-v', "forventet_v3_regler=$forventet", '-f', (Join-Path $tests $testfil))
       $kmd = '"' + (Join-Path $PgBin 'psql.exe') + '" ' + (($psqlArg | ForEach-Object { '"' + $_ + '"' }) -join ' ') + ' >> "' + $testUt + '" 2>&1'
       cmd /c $kmd
