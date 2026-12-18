@@ -9,7 +9,7 @@ import { esc, fil, langDato } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp, rad } from './felles.js';
 import {
-  beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, nesteOkt, hendelseRad, oktTavle, kobleNedtelling,
+  beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, MANGLER_SAMTYKKE, harModul, nesteOkt, hendelseRad, oktTavle, kobleNedtelling,
   feedKort, monterFeed, param
 } from './lag-felles.js';
 import { samtaleKort } from './samtale.js';
@@ -59,7 +59,7 @@ export async function vis(ctx, sti) {
   }
 
   if (trener && L.trener) html += lagstatus(L);
-  html += samtaleKort(L, rolle);
+  if (harModul('samtaler')) html += samtaleKort(L, rolle);
 
   if (spiller) {
     const d = await data.hentIDag();
@@ -137,7 +137,7 @@ function visLogg(ctx) {
   const { L, meg } = ctx;
   const tilbake = { tilbake: 'i-dag', tilbakeNavn: 'I dag' };
   if (meg.rolle !== 'spiller') return { html: topp('Logg økta', '', tilbake) + '<p class="brod-2">Bare spilleren logger økta.</p>' };
-  if (!harSamtykke(L, meg.spiller?.id)) return { html: topp('Logg økta', '', tilbake) + '<section class="tavle"><p>Foresatte må gi samtykke før du kan logge økter. Be dem godkjenne under Meg.</p></section>' };
+  if (!harSamtykke(L, meg.spiller?.id)) return { html: topp('Logg økta', '', tilbake) + `<section class="tavle"><p>${MANGLER_SAMTYKKE}</p></section>` };
   const h = L.hendelser.find((x) => x.id === param('okt'));
   if (!h || !kanLogges(h)) return { html: topp('Logg økta', '', tilbake) + '<section class="tavle"><p>Denne økta kan ikke logges lenger. Du kan logge i sju dager etter økta.</p></section>' };
   const l = loggFor(L, h.id);

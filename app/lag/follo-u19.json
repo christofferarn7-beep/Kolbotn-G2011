@@ -1,0 +1,65 @@
+{
+  "id": "follo-u19",
+  "navn": "Follo U19",
+  "kortnavn": "U19",
+  "klubb": "Follo FK",
+  "undertittel": "Utviklingsappen for juniorlaget",
+  "logo": "logo.svg",
+  "logoAlt": "Follo FK",
+  "farger": {
+    "primar": "#005A9C",
+    "paPrimar": "#FFFFFF",
+    "sekundar": "#FFFFFF",
+    "aksent": "#80ADCE",
+    "blekk": "#005A9C",
+    "kort": {
+      "bakgrunn": "#00223B",
+      "bakgrunn2": "#00365E",
+      "tekst": "#FFFFFF",
+      "tekst2": "#B3CEE1",
+      "na": "#8CB5D2",
+      "forrige": "#337BB0",
+      "spor": "rgba(255, 255, 255, 0.14)"
+    }
+  },
+  "supabase": {
+    "url": "https://qxxntywrehgnwxavogks.supabase.co",
+    "nokkel": "sb_publishable_R7D7J0H2aGhK3d695Sm_Bg_nPa4SnUR",
+    "epostDomene": "brukere.qxxntywrehgnwxavogks.invalid",
+    "skjema": "v3"
+  },
+  "csp": {
+    "img": [
+      "https://i.ytimg.com"
+    ],
+    "frame": [
+      "https://www.youtube-nocookie.com",
+      "https://player.vimeo.com",
+      "https://www.tiktok.com",
+      "https://www.instagram.com"
+    ]
+  },
+  "sesong": {
+    "navn": "2027",
+    "perioder": [
+      {
+        "id": "var-2027",
+        "navn": "Vår 2027",
+        "fra": "2027-01-01",
+        "til": "2027-06-30"
+      },
+      {
+        "id": "host-2027",
+        "navn": "Høst 2027",
+        "fra": "2027-07-01",
+        "til": "2027-12-31"
+      }
+    ]
+  },
+  "tidssone": "Europe/Oslo",
+  "sted": "Ski stadion",
+  "samtykke": "spiller",
+  "moduler": {
+    "samtaler": false
+  }
+}

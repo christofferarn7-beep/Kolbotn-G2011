@@ -53,6 +53,11 @@ export function kobleHandling(rot, navn, gjor, sporsmal) {
 }
 
 export const harSamtykke = (L, pid) => (L.samtykker || []).some((c) => c.player_id === pid && !c.withdrawn_at);
+// Oppsettfila: "samtykke": "spiller" = spilleren samtykker selv (databasen må ha samme valg i lag_innstillinger).
+export const SAMTYKKE_SELV = lag.samtykke === 'spiller';
+export const MANGLER_SAMTYKKE = SAMTYKKE_SELV ? 'Du må gi samtykke under Meg først.' : 'Foresatte må gi samtykke først. Be dem godkjenne under Meg.';
+// Oppsettfila: "moduler": { "samtaler": false } skjuler spillersamtalene.
+export const harModul = (navn) => lag.moduler?.[navn] !== false;
 export const param = ruteParam;
 
 // ---------- Økter ----------

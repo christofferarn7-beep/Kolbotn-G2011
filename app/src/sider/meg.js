@@ -6,7 +6,7 @@ import { data, erDemo } from '../data/index.js';
 import { esc, initialer } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp, rad } from './felles.js';
-import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke } from './lag-felles.js';
+import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, SAMTYKKE_SELV, harModul } from './lag-felles.js';
 import * as trener from './trener.js';
 import { mindreValgt, settMindreBevegelse } from '../bevegelse.js';
 import { stemmePa, settStemme } from '../plass/stemme.js';
@@ -36,12 +36,15 @@ export async function vis(ctx, sti) {
   // Samme rekkefølge som 2.0: perioden så langt, belastning, mine mål, mine økter, høyde.
   if (rolle === 'spiller') html += harSamtykke(L, s?.id)
     ? periodeHtml(L) + belastningHtml(L) + malSeksjon(L, L.mal || [], s?.id, false) + okterHtml(L) + hoydeHtml(L)
-    : '<section class="tavle"><h2 class="tavle-etikett">Logg og høyde</h2><p>Foresatte må gi samtykke før du kan logge økter og legge inn høyden.</p><p class="meta">Be dem logge inn med koden de har fått fra treneren, og godkjenne under «Meg».</p></section>';
+      + (SAMTYKKE_SELV ? samtykkeHtml(L, { id: s?.id, full_name: meg.navn || s?.navn || '' }, true) : '')
+    : SAMTYKKE_SELV
+      ? samtykkeHtml(L, { id: s?.id, full_name: meg.navn || s?.navn || '' }, true)
+      : '<section class="tavle"><h2 class="tavle-etikett">Logg og høyde</h2><p>Foresatte må gi samtykke før du kan logge økter og legge inn høyden.</p><p class="meta">Be dem logge inn med koden de har fått fra treneren, og godkjenne under «Meg».</p></section>';
   if (rolle === 'forelder') html += forelderHtml(L);
   if (rolle === 'trener') {
     html += `<nav class="liste" aria-label="Laget">${rad('#/meg/trener', 'las', 'Trenerverktøy', 'Koder, kontoer, samtykker og vekstsoner')}
       ${rad('#/utvikling', 'utvikling', 'Spillerne', 'Mål, logger, høyde og kalender per spiller')}
-      ${rad('#/kalender/samtale', 'kalender', 'Spillersamtaler', 'Åpne påmelding og se timeplanen')}</nav>`;
+      ${harModul('samtaler') ? rad('#/kalender/samtale', 'kalender', 'Spillersamtaler', 'Åpne påmelding og se timeplanen') : ''}</nav>`;
   }
 
   html += hjelpHtml(rolle)
@@ -108,7 +111,7 @@ export async function vis(ctx, sti) {
         await data.trekkSamtykke(d.spiller, meg.id);
         settBeskjed('Samtykket er trukket.');
         ctx.oppfrisk();
-      }, 'Trekke samtykket? Da kan ikke barnet logge økter eller legge inn høyde før det er gitt på nytt.');
+      }, SAMTYKKE_SELV && rolle === 'spiller' ? 'Trekke samtykket? Da kan du ikke logge økter eller legge inn høyde før du gir det på nytt.' : 'Trekke samtykket? Da kan ikke barnet logge økter eller legge inn høyde før det er gitt på nytt.');
     }
   };
 }
@@ -208,16 +211,21 @@ function hoydeHtml(L) {
 // ---------- Forelder ----------
 function forelderHtml(L) {
   if (!L.barn?.length) return '<section class="tavle"><p>Kontoen din er ikke koblet til en spiller ennå. Ta kontakt med treneren.</p></section>';
+  return L.barn.map((b) => samtykkeHtml(L, b, false)).join('');
+}
+
+/** Samtykkeboksen. selv = spilleren samtykker for seg selv (oppsettfila "samtykke": "spiller"). */
+function samtykkeHtml(L, b, selv) {
   const tekst = L.sider.samtykke ? md(L.sider.samtykke.body) : '<p>Samtykketeksten er ikke lagt inn ennå.</p>';
-  return L.barn.map((b) => {
-    const gitt = L.samtykker.find((c) => c.player_id === b.id && !c.withdrawn_at);
-    return `<section class="tavle"><div class="seksjon-hode"><h2 class="tavle-etikett">Samtykke for ${esc(b.full_name.split(' ')[0])}</h2>
+  {
+    const gitt = (L.samtykker || []).find((c) => c.player_id === b.id && !c.withdrawn_at);
+    return `<section class="tavle"><div class="seksjon-hode"><h2 class="tavle-etikett">${selv ? 'Ditt samtykke' : 'Samtykke for ' + esc(b.full_name.split(' ')[0])}</h2>
       ${gitt ? `<span class="merke ok">Gitt ${esc(datoUtenAar(osloDatoStr(new Date(gitt.accepted_at))))}</span>` : '<span class="merke varsel">Ikke gitt</span>'}</div>
       <p class="meta">${esc(b.full_name)}</p>
       <details><summary class="knapp tekst">Les hva samtykket gjelder</summary><div class="tekst-md">${tekst}</div></details>
       ${gitt ? `<button type="button" class="knapp sekundar" data-handling="samtykke-trekk" data-spiller="${esc(b.id)}">Trekk samtykket</button>`
-        : `<button type="button" class="knapp primar" data-handling="samtykke-gi" data-spiller="${esc(b.id)}">Jeg samtykker</button>`}</section>`;
-  }).join('');
+        : `${selv ? '<p>Før du kan logge økter og legge inn høyden, må du samtykke til at laget lagrer det.</p>' : ''}<button type="button" class="knapp primar" data-handling="samtykke-gi" data-spiller="${esc(b.id)}">Jeg samtykker</button>`}</section>`;
+  }
 }
 
 // ---------- Slik bruker du appen ----------

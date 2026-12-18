@@ -3,11 +3,13 @@
 // Funksjonen sjekker koden selv, derfor er JWT-sjekk slått av (verify_jwt = false).
 //
 // Hentet fra Kolbotn-prosjektet (versjon 1) 18.12.2026. Endret siden:
-//  - e-postdomenet kommer fra hemmeligheten EPOST_DOMENE, så samme kode virker for alle lag
+//  - e-postdomenet kommer fra hemmeligheten EPOST_DOMENE (ellers brukere.<prosjekt-ref>.invalid)
 //  - feilsvar sender ikke lenger med intern feiltekst (detalj)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const EMAIL_DOMAIN = Deno.env.get('EPOST_DOMENE') ?? '';
+// Uten hemmeligheten: brukere.<prosjekt-ref>.invalid (samme verdi står som supabase.epostDomene i oppsettfila).
+const PROSJEKT = new URL(Deno.env.get('SUPABASE_URL') ?? 'https://ukjent.supabase.co').hostname.split('.')[0];
+const EMAIL_DOMAIN = Deno.env.get('EPOST_DOMENE') || `brukere.${PROSJEKT}.invalid`;
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

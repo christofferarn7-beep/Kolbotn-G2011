@@ -6,7 +6,7 @@ import { data } from '../data/index.js';
 import { esc } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp } from './felles.js';
-import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, hendelseRad, param, ukeFra, ukeNav, ukeplan } from './lag-felles.js';
+import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harSamtykke, MANGLER_SAMTYKKE, harModul, hendelseRad, param, ukeFra, ukeNav, ukeplan } from './lag-felles.js';
 import * as samtale from './samtale.js';
 import { periodeStripeHtml } from './periode.js';
 import {
@@ -18,21 +18,21 @@ import {
 let valgtPeriode = null;
 
 export async function vis(ctx, sti) {
-  if (sti[0] === 'samtale') return samtale.vis(ctx);
+  if (sti[0] === 'samtale' && harModul('samtaler')) return samtale.vis(ctx);
   if (sti[0] === 'okt') return visHendelse(ctx);
   if (sti[0] === 'oppforing') return visOppforing(ctx);
   const { L, meg } = ctx;
   const trener = meg.rolle === 'trener';
   const min = meg.rolle === 'spiller' && param('vis') === 'min';
-  const harSamtale = samtale.aktiveSamtaler(L).length > 0;
+  const harSamtale = harModul('samtaler') && samtale.aktiveSamtaler(L).length > 0;
   const valg = `<nav class="segment" aria-label="Velg kalender"><a href="#/kalender"${min ? '' : ' aria-current="page"'}>Laget</a>`
     + (meg.rolle === 'spiller' ? `<a href="#/kalender?vis=min"${min ? ' aria-current="page"' : ''}>Min kalender</a>` : '')
-    + (harSamtale || trener ? '<a href="#/kalender/samtale">Samtale</a>' : '') + '</nav>';
+    + (harSamtale || (trener && harModul('samtaler')) ? '<a href="#/kalender/samtale">Samtale</a>' : '') + '</nav>';
   let html = topp('Kalender', min ? 'Lagets økter og det du har lagt inn selv' : 'Treninger, kamper og periodene i årshjulet') + beskjedHtml() + valg;
 
   if (min) {
     if (!harSamtykke(L, meg.spiller?.id)) {
-      return { html: html + '<section class="tavle"><p>Foresatte må gi samtykke før du kan bruke Min kalender. Be dem godkjenne under Meg.</p></section>' };
+      return { html: html + `<section class="tavle"><p>${MANGLER_SAMTYKKE}</p></section>` };
     }
     const mandag = ukeFra(param('uke'));
     html += ukeNav(mandag, '#/kalender?vis=min&uke=')
@@ -161,7 +161,7 @@ function visOppforing(ctx) {
   const trener = meg.rolle === 'trener';
   const tilbake = { tilbake: trener ? 'kalender' : 'kalender?vis=min', tilbakeNavn: 'Kalender' };
   if (meg.rolle === 'forelder') return { html: topp('Min kalender', '', tilbake) + '<p class="brod-2">Bare spilleren og treneren legger inn her.</p>' };
-  if (!trener && !harSamtykke(L, meg.spiller?.id)) return { html: topp('Min kalender', '', tilbake) + '<section class="tavle"><p>Foresatte må gi samtykke først.</p></section>' };
+  if (!trener && !harSamtykke(L, meg.spiller?.id)) return { html: topp('Min kalender', '', tilbake) + `<section class="tavle"><p>${MANGLER_SAMTYKKE}</p></section>` };
   const liste = trener ? L.trener?.kalender || [] : L.kalender || [];
   const id = param('id');
   const o = id ? liste.find((x) => x.id === id) : null;
