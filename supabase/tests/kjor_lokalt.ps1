@@ -1,4 +1,4 @@
-﻿# Kjører v3-migrasjonene, startinnholdet og testene (v3_tilgang, v3_justeringer, v3_fpn) i en egen, midlertidig
+# Kjører v3-migrasjonene, startinnholdet og testene (v3_tilgang, v3_justeringer, v3_fpn) i en egen, midlertidig
 # lokal Postgres-klynge. Rører verken Postgres-tjenesten, postgres-passordet eller
 # den ekte Supabase-databasen.
 #
@@ -45,7 +45,9 @@ if ($LASTEXITCODE -ne 0) { throw "Klarte ikke å starte testklyngen (se $logg)" 
 
 $totalOk = 0; $totalFeil = 0; $feilLinjer = @()
 try {
-  $migrasjoner = Get-ChildItem (Join-Path $supabase 'migrations') -Filter *.sql | Sort-Object Name
+  # Bare v3-migrasjonene: scenariene etterligner selv et tomt prosjekt og et 2.0-prosjekt (lokal_2_0_stub.sql).
+  # 2.0-migrasjonene trenger hele Supabase (auth, pg_net) og testes mot en ekte Supabase-database.
+  $migrasjoner = Get-ChildItem (Join-Path $supabase 'migrations') -Filter *_v3_*.sql | Sort-Object Name
   $seed = Join-Path $supabase 'seed\felles_startinnhold.sql'
 
   foreach ($scenario in @('tom', 'som20')) {

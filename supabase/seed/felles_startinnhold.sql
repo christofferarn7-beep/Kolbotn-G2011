@@ -86,7 +86,7 @@ insert into v3.punkt_koblinger (punkt_id, type, ref, notat, sort) values
   ('C2',  'program', 'fpn-8-blikk',         'Forslag, bekreft', 1)
 on conflict (punkt_id, type, ref) do nothing;
 
--- Alle B-punktene peker til spillmodellen (samme som migrasjon 20261211120000).
+-- Alle B-punktene peker til spillmodellen (samme som migrasjon 20261211081921).
 insert into v3.punkt_koblinger (punkt_id, type, ref, notat, sort)
 select p.id, 'spillmodell', 'spillmodell', 'Lagets spillmodell', 1
 from v3.punkter p where p.omrade = 'B'

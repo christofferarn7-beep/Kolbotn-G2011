@@ -1,4 +1,4 @@
--- Tester migrasjonen 20261211090000_v3_justeringer.sql. Bare oppdiktede testdata, bare lokal Postgres.
+-- Tester migrasjonen 20261211075118_v3_justeringer.sql. Bare oppdiktede testdata, bare lokal Postgres.
 -- Kjøres av kjor_lokalt.ps1 ETTER v3_tilgang_test.sql i samme database, og bruker
 -- testhjelperne (skjema test) og de oppdiktede personene derfra:
 --   Spiller A ...a1, Spiller B ...b1, Forelder F ...f1 (til A), Trener T ...c1.

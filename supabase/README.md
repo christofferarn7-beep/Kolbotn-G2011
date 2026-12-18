@@ -3,10 +3,10 @@
 ## Filer
 | Fil | Hva |
 |---|---|
-| `migrations/20261210230000_v3_felles_grunnmur.sql` | Lager de felles tabellene (`players`, `profiles`, `parent_links`, `programs`, `demos`) **bare hvis de mangler**, og skjemaet `v3_intern` med hjelpefunksjoner for tilgang. Endrer ingenting på 2.0-tabeller som finnes. |
-| `migrations/20261210230100_v3_utvikling.sql` | Skjemaet `v3`: tabeller, kontrolltriggere, RLS og rettigheter. |
-| `migrations/20261211090000_v3_justeringer.sql` | Justeringer: side i prioriteringer, rpc `v3.lever_runde`, `fokus_avkrysning`, `trenerkommentarer.skrevet_av_navn`, `spillerprofil`. |
-| `migrations/20261211120000_v3_fpn.sql` | Struktur etter lagets bruk av FPN-skjemaet: `punkter.kilde` (E1 fra belastningsloggen), rutinesjekk avviser E1, `fpn_ref` for E, B-punktene kobles til spillmodellen. |
+| `migrations/20261210211732_v3_felles_grunnmur.sql` | Lager de felles tabellene (`players`, `profiles`, `parent_links`, `programs`, `demos`) **bare hvis de mangler**, og skjemaet `v3_intern` med hjelpefunksjoner for tilgang. Endrer ingenting på 2.0-tabeller som finnes. |
+| `migrations/20261210211833_v3_utvikling.sql` | Skjemaet `v3`: tabeller, kontrolltriggere, RLS og rettigheter. |
+| `migrations/20261211075118_v3_justeringer.sql` | Justeringer: side i prioriteringer, rpc `v3.lever_runde`, `fokus_avkrysning`, `trenerkommentarer.skrevet_av_navn`, `spillerprofil`. |
+| `migrations/20261211081921_v3_fpn.sql` | Struktur etter lagets bruk av FPN-skjemaet: `punkter.kilde` (E1 fra belastningsloggen), rutinesjekk avviser E1, `fpn_ref` for E, B-punktene kobles til spillmodellen. |
 | `seed/felles_startinnhold.sql` | Felles startinnhold, bare struktur: nivåskala, områdene A–F, punktkodene (A 15, B 15, C 13, D 9, E 7, F 6) med nøytrale plassholdere, og forslag til koblinger. Tåler å kjøres flere ganger. **Punkttekstene ligger ikke i repoet** (se under). |
 | `tests/lokal_oppsett.sql` | Etterligner Supabase lokalt: rollene `anon`, `authenticated`, `service_role`, `auth.users`, `auth.uid()`. |
 | `tests/lokal_2_0_stub.sql` | Etterligner et prosjekt der 2.0 finnes (for å vise at 2.0 ikke røres). |

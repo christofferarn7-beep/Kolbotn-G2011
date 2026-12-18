@@ -1,7 +1,7 @@
 -- 3.0 · migrasjon 3: justeringer etter ønsker fra app-boten
 --
--- Kjøres én gang på toppen av 20261210230000_v3_felles_grunnmur.sql og
--- 20261210230100_v3_utvikling.sql (som ikke endres). Bruker if not exists /
+-- Kjøres én gang på toppen av 20261210211732_v3_felles_grunnmur.sql og
+-- 20261210211833_v3_utvikling.sql (som ikke endres). Bruker if not exists /
 -- create or replace / drop ... if exists der det går, så et nytt forsøk etter
 -- en halvferdig kjøring ikke knekker.
 --

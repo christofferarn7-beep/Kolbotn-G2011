@@ -1,4 +1,4 @@
--- Tester migrasjonen 20261211120000_v3_fpn.sql og strukturen i startinnholdet.
+-- Tester migrasjonen 20261211081921_v3_fpn.sql og strukturen i startinnholdet.
 -- Bare oppdiktede testdata, bare lokal Postgres. Kjøres av kjor_lokalt.ps1 etter
 -- v3_tilgang_test.sql og v3_justeringer_test.sql i samme database (bruker
 -- testhjelperne og de oppdiktede personene derfra).

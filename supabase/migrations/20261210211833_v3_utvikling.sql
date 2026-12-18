@@ -15,7 +15,7 @@
 --   anon:      ingenting.
 --
 -- Ingen 1–10-felt finnes i dette skjemaet.
--- Krever migrasjon 20261210230000_v3_felles_grunnmur.sql.
+-- Krever migrasjon 20261210211732_v3_felles_grunnmur.sql.
 
 create schema if not exists v3;
 revoke all on schema v3 from public;
