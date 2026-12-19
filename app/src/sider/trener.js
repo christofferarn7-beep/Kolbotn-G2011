@@ -5,7 +5,7 @@ import { data } from '../data/index.js';
 import { esc } from '../util.js';
 import { ikon } from '../ikoner.js';
 import { topp } from './felles.js';
-import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil } from './lag-felles.js';
+import { beskjedHtml, settBeskjed, kobleSkjema, kobleHandling, skjemaFeil, harModul } from './lag-felles.js';
 import {
   ROLLE_NAVN, POSISJON_NAVN, SONE, SONE_REKKEFOLGE, LOGG_TYPER, KAL_KATEGORI, BELASTNING_KAT, DAG_MS, dagInfo, sluttTid, idagStr, datoFraStr,
   datoUtenAar, osloDatoStr, medFortegn, visKode, invitasjonTekst, snitt, desimal, apnePerioder
@@ -96,20 +96,23 @@ export async function vis(ctx) {
       ${sk && sone.sone !== 'mangler' ? `<span class="merke ${sone.sone === 'rød' ? 'varsel' : sone.sone === 'gul' ? 'noytral' : 'ok'}">${esc(sk.navn)}</span>` : ''}</a>`;
   }).join('')}</nav></section>`;
 
-  // Vekstsoner
-  const malte = t.soner.filter((s) => s.sist_malt);
-  html += '<section class="seksjon" id="vekstsoner"><h2 class="h3">Vekstsoner</h2>';
-  html += !malte.length ? '<p class="tomt-tekst">Ingen høydemålinger ennå. Sonene vises når spillerne har lagt inn høyden minst to ganger.</p>'
-    : `<div class="liste">${malte.slice().sort((a, b) => (SONE_REKKEFOLGE[a.sone] - SONE_REKKEFOLGE[b.sone]) || a.full_name.localeCompare(b.full_name, 'nb')).map((s) => {
-      const sk = SONE[s.sone] || SONE.mangler;
-      const deler = ['Sist målt ' + datoUtenAar(s.sist_malt)];
-      if (s.vekst_siste_mnd != null) deler.push(medFortegn(s.vekst_siste_mnd) + ' cm siste mnd');
-      if (s.snitt_per_mnd_3 != null) deler.push(medFortegn(s.snitt_per_mnd_3) + ' cm/mnd snitt 3 mnd');
-      return `<div class="rad"><span class="rad-tekst"><span class="rad-tittel">${esc(s.full_name)}</span><span class="rad-under">${esc(deler.join(' · '))}</span></span>
-        <span class="merke ${s.sone === 'rød' ? 'varsel' : s.sone === 'gul' ? 'noytral' : 'ok'}">${esc(sk.navn)}</span>${s.maling_forfalt ? '<span class="merke noytral">Måling forfalt</span>' : ''}</div>`;
-    }).join('')}</div>`;
-  html += `<div class="tavle"><h3 class="tavle-etikett">Tiltak fra skaderisikoplanen</h3><dl class="forklaringsliste">${['rød', 'gul', 'grønn'].map((n) => `<dt>${esc(SONE[n].navn)}</dt><dd>${esc(SONE[n].tiltak)}</dd>`).join('')}</dl>
-    <p class="meta">Rød: over 1,0 cm siste måned eller over 0,6 cm per måned i snitt siste tre måneder. Gul: akkurat på en av grensene. Under tre måneders historikk brukes bare siste måned.</p></div></section>`;
+  // Vekstsoner (av med "moduler": { "hoyde": false })
+  if (harModul('hoyde')) {
+    const malte = t.soner.filter((s) => s.sist_malt);
+    html += '<section class="seksjon" id="vekstsoner"><h2 class="h3">Vekstsoner</h2>';
+    html += !malte.length ? '<p class="tomt-tekst">Ingen høydemålinger ennå. Sonene vises når spillerne har lagt inn høyden minst to ganger.</p>'
+      : `<div class="liste">${malte.slice().sort((a, b) => (SONE_REKKEFOLGE[a.sone] - SONE_REKKEFOLGE[b.sone]) || a.full_name.localeCompare(b.full_name, 'nb')).map((s) => {
+        const sk = SONE[s.sone] || SONE.mangler;
+        const deler = ['Sist målt ' + datoUtenAar(s.sist_malt)];
+        if (s.vekst_siste_mnd != null) deler.push(medFortegn(s.vekst_siste_mnd) + ' cm siste mnd');
+        if (s.snitt_per_mnd_3 != null) deler.push(medFortegn(s.snitt_per_mnd_3) + ' cm/mnd snitt 3 mnd');
+        return `<div class="rad"><span class="rad-tekst"><span class="rad-tittel">${esc(s.full_name)}</span><span class="rad-under">${esc(deler.join(' · '))}</span></span>
+          <span class="merke ${s.sone === 'rød' ? 'varsel' : s.sone === 'gul' ? 'noytral' : 'ok'}">${esc(sk.navn)}</span>${s.maling_forfalt ? '<span class="merke noytral">Måling forfalt</span>' : ''}</div>`;
+      }).join('')}</div>`;
+    html += `<div class="tavle"><h3 class="tavle-etikett">Tiltak fra skaderisikoplanen</h3><dl class="forklaringsliste">${['rød', 'gul', 'grønn'].map((n) => `<dt>${esc(SONE[n].navn)}</dt><dd>${esc(SONE[n].tiltak)}</dd>`).join('')}</dl>
+      <p class="meta">Rød: over 1,0 cm siste måned eller over 0,6 cm per måned i snitt siste tre måneder. Gul: akkurat på en av grensene. Under tre måneders historikk brukes bare siste måned.</p></div></section>`;
+
+  }
 
   // Aktive koder
   const koder = t.koder.filter((k) => !k.used_at && new Date(k.expires_at).getTime() > naa);

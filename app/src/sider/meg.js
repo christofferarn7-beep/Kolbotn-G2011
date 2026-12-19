@@ -35,7 +35,7 @@ export async function vis(ctx, sti) {
   let html = topp('Meg', lag.navn) + beskjedHtml() + profil;
   // Samme rekkefølge som 2.0: perioden så langt, belastning, mine mål, mine økter, høyde.
   if (rolle === 'spiller') html += harSamtykke(L, s?.id)
-    ? periodeHtml(L) + belastningHtml(L) + malSeksjon(L, L.mal || [], s?.id, false) + okterHtml(L) + hoydeHtml(L)
+    ? periodeHtml(L) + belastningHtml(L) + malSeksjon(L, L.mal || [], s?.id, false) + okterHtml(L) + (harModul('hoyde') ? hoydeHtml(L) : '')
       + (SAMTYKKE_SELV ? samtykkeHtml(L, { id: s?.id, full_name: meg.navn || s?.navn || '' }, true) : '')
     : SAMTYKKE_SELV
       ? samtykkeHtml(L, { id: s?.id, full_name: meg.navn || s?.navn || '' }, true)

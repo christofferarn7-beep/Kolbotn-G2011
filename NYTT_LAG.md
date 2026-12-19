@@ -23,11 +23,13 @@ Regler som alltid gjelder:
 | Adresse | Egen adresse for laget: eget domene eller underdomene, eller en egen `*.vercel.app` eller `*.pages.dev`. Aldri `christofferarn7-beep.github.io`. |
 | Hovedtrener | Chris. |
 | Face ID / fingeravtrykk | På, med brukernavn og passord som reserve. |
-| Samtykke | Spillere som er 18 eller eldre, samtykker selv. For yngre spillere avklarer Chris med klubben om foresatte eller spilleren selv skal samtykke. I dag kan bare foresatte samtykke, så dette må bygges. |
-| Moduler | Alt på, unntatt det laget ikke trenger. U19 trenger neppe høydemåling og vekstsoner. Moduler kan ikke slås av i dag; legg til `moduler` i oppsettfila. Data som ikke samles inn, kan ikke komme på avveie. |
+| Samtykke | Spillere som er 18 eller eldre, samtykker selv. For yngre spillere avklarer Chris med klubben om foresatte eller spilleren selv skal samtykke. Velges med `"samtykke": "spiller"` i oppsettfila og `lag_innstillinger.samtykke_spiller_selv` i databasen. |
+| Moduler | Alt på, unntatt det laget ikke trenger. U19 trenger neppe høydemåling og vekstsoner. Slås av i oppsettfila med `"moduler": { "hoyde": false, "samtaler": false }`. Andre moduler kan ikke slås av ennå. Data som ikke samles inn, kan ikke komme på avveie. |
 | Database | Eget Supabase-prosjekt i EU. Se «Mange lag» om pris. |
 
 ## Fase 0 – Hele databasen inn i repoet (én gang)
+
+**Ferdig 18. desember 2026** (steg 1–3 og 6). Steg 4 er gjort ved at hele databasen er satt opp fra repoet i Follo U19-prosjektet. Steg 5 (`ny-database.mjs`) gjenstår. Teksten under står som dokumentasjon.
 
 Status 18. desember: Kolbotn-databasen har 15 migrasjoner, repoet bare de fire `v3_*`. Disse mangler:
 

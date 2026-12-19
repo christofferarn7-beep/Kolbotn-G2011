@@ -53,7 +53,7 @@ export async function vis(ctx, sti) {
         ${ulogget.length > 1 ? `<p class="meta">Du har ${ulogget.length - 1} ${ulogget.length === 2 ? 'økt' : 'økter'} til som ikke er logget. Se Meg.</p>` : ''}</section>`;
     }
     const siste = (L.hoyder || [])[0];
-    if (!siste || dagerSiden(siste.measured_on) >= 30) {
+    if (harModul('hoyde') && (!siste || dagerSiden(siste.measured_on) >= 30)) {
       html += `<nav class="liste" aria-label="Påminnelse">${rad('#/meg', 'hoyde', 'Tid for å måle høyden', siste ? 'Siste måling var ' + datoUtenAar(siste.measured_on) + '.' : 'Du har ikke lagt inn høyden ennå.')}</nav>`;
     }
   }
@@ -122,7 +122,7 @@ function lagstatus(L) {
   const logget = h ? new Set(t.logger.filter((l) => l.event_id === h.id).map((l) => l.player_id)).size : 0;
   const uke = Date.now() - 7 * DAG_MS;
   const smerter = new Set(t.logger.filter((l) => l.pain !== 'nei' && new Date(l.created_at).getTime() >= uke).map((l) => l.player_id)).size;
-  const vekst = t.soner.filter((s) => s.sone === 'rød' || s.sone === 'gul').length;
+  const vekst = harModul('hoyde') ? t.soner.filter((s) => s.sone === 'rød' || s.sone === 'gul').length : 0;
   const varsler = [smerter ? `${smerter} ${smerter === 1 ? 'spiller har' : 'spillere har'} meldt smerter siste uke` : '',
     vekst ? `${vekst} i gul eller rød vekstsone` : ''].filter(Boolean);
   return `<section class="logg" aria-labelledby="lagstatus"><div class="logg-hode"><span class="rad-ikon">${ikon('sjekk')}</span><div class="rad-tekst">
